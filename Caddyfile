@@ -1,0 +1,16 @@
+# DNS의 A 레코드가 이 VPS를 가리키면 Caddy가 HTTPS 인증서를 알아서 발급·갱신합니다.
+www.staywith.tech {
+	redir https://staywith.tech{uri} permanent
+}
+
+staywith.tech {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

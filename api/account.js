@@ -1,0 +1,84 @@
+/* ROR Labs — accounts: an ID for the feed plus recovery, without the server ever learning the passphrase in normal use.
+   No e-mail is stored (privacy policy): the address is typed at recovery time, used once for sending, and dropped.
+   Stored per account: ID encrypted at rest (AES-256-GCM, server key), a keyed-hash lookup (HMAC with a server pepper),
+   an account token hash for authorised updates, and the recovery seal the client made:
+   the passphrase encrypted five times, once per security answer (key = PBKDF2-SHA256 250k over the normalised answer
+   plus its question index). Any ONE correct answer opens its seal (product decision). The server holds no answers.
+   E-mail recovery: the user submits ID, answers and the address to send to; the server tries each answer against its
+   seal in memory, mails the passphrase to that address and discards both. Attempts are limited to 5 per hour per ID. */
+'use strict';
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+const ID_RE = /^[가-힣A-Za-z0-9_]{2,20}$/;
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
+const normAns = s => String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, '');
+const normId = s => String(s || '').normalize('NFC').trim().toLowerCase();
+const normEmail = s => String(s || '').trim();
+
+function init(dataDir, mail) {
+  const KFILE = path.join(dataDir, 'server-key.json'), AFILE = path.join(dataDir, 'accounts.json');
+  let keys;
+  try { keys = JSON.parse(fs.readFileSync(KFILE, 'utf8')); } catch (e) {
+    keys = { enc: crypto.randomBytes(32).toString('hex'), pepper: crypto.randomBytes(32).toString('hex') };
+    fs.writeFileSync(KFILE, JSON.stringify(keys), { mode: 0o600 });
+  }
+  const ENC = Buffer.from(keys.enc, 'hex'), PEPPER = keys.pepper;
+  let store = {};
+  try { store = JSON.parse(fs.readFileSync(AFILE, 'utf8')); } catch (e) { store = {}; }
+  let saveT = null;
+  function persist() { clearTimeout(saveT); saveT = setTimeout(() => { fs.writeFile(AFILE + '.tmp', JSON.stringify(store), () => fs.rename(AFILE + '.tmp', AFILE, () => {})); }, 300); }
+  const h = s => crypto.createHmac('sha256', PEPPER).update(String(s)).digest('hex');
+  function seal(s) { const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', ENC, iv); const ct = Buffer.concat([c.update(String(s), 'utf8'), c.final(), c.getAuthTag()]); return iv.toString('base64') + '.' + ct.toString('base64'); }
+  function unseal(s) { const [iv, ct] = String(s).split('.').map(x => Buffer.from(x, 'base64')); const d = crypto.createDecipheriv('aes-256-gcm', ENC, iv); d.setAuthTag(ct.subarray(ct.length - 16)); return Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]).toString('utf8'); }
+  function validRec(r) { return !!(r && typeof r.salt === 'string' && r.salt.length <= 64 && Array.isArray(r.seals) && r.seals.length === 5 && r.seals.every(x => x && typeof x.iv === 'string' && x.iv.length <= 32 && typeof x.ct === 'string' && x.ct.length <= 512)); }
+  function copyRec(r) { return { salt: r.salt, seals: r.seals.map(x => ({ iv: x.iv, ct: x.ct })) }; }
+  function validToken(t) { return typeof t === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(t); }
+
+  function check(id) { id = String(id || ''); if (!ID_RE.test(id)) return { ok: false, reason: 'format' }; return { ok: true, available: !store[h(normId(id))] }; }
+  function register(b) {
+    b = b || {}; const id = String(b.id || '');
+    if (!ID_RE.test(id)) return { error: 'id' };
+    if (!validRec(b.rec)) return { error: 'rec' };
+    if (!validToken(b.token)) return { error: 'token' };
+    const k = h(normId(id)); if (store[k]) return { error: 'taken' };
+    store[k] = { id_enc: seal(id), rec: copyRec(b.rec), token_hash: h(b.token), at: Date.now() };
+    persist(); return { ok: true };
+  }
+  function auth(id, token) { const r = store[h(normId(id))]; return r && validToken(token) && r.token_hash === h(token) ? r : null; }
+  function update(b) {
+    b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' };
+    if (b.rec) { if (!validRec(b.rec)) return { error: 'rec' }; r.rec = copyRec(b.rec); }
+    r.upd = Date.now(); persist(); return { ok: true };
+  }
+  function remove(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; delete store[h(normId(b.id))]; persist(); return { ok: true }; }
+
+  const attempts = new Map();                                                     /* idHash → timestamps within the last hour */
+  function limited(k) { const now = Date.now(); const a = (attempts.get(k) || []).filter(t => now - t < 3600000); a.push(now); attempts.set(k, a); return a.length > 5; }
+  async function recoverPass(id, answers, email, lang) {
+    const e = normEmail(email); if (!EMAIL_RE.test(e)) return { error: 'email' };
+    const k = h(normId(String(id || '')));
+    if (limited(k)) return { error: 'rate' };
+    const r = store[k];
+    if (!r || !Array.isArray(answers) || answers.length !== 5) return { error: 'answers' };
+    let pass = null;
+    const salt = Buffer.from(r.rec.salt, 'base64');
+    for (let i = 0; i < 5 && pass == null; i++) {
+      const a = normAns(answers[i]); if (!a) continue;
+      try {
+        const key = crypto.pbkdf2Sync(Buffer.from(a + '\n' + i, 'utf8'), salt, 250000, 32, 'sha256');
+        const ct = Buffer.from(r.rec.seals[i].ct, 'base64');
+        const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(r.rec.seals[i].iv, 'base64')); d.setAuthTag(ct.subarray(ct.length - 16));
+        pass = Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]).toString('utf8');
+      } catch (e) { /* wrong answer for this seal; try the next */ }
+    }
+    if (pass == null) return { error: 'answers' };
+    const res = await mail.send(e, lang === 'en' ? 'Your ROR Labs passphrase' : 'ROR Labs 비밀구절 안내', lang === 'en' ? 'Your passphrase: ' + pass + '\n\nChange it after signing in.' : '비밀구절: ' + pass + '\n\n열고 나서 새 비밀구절로 바꿔 주세요. 본인이 요청한 것이 아니라면 이 메일은 무시하세요.');
+    pass = null;
+    return { ok: true, sent: res.sent, configured: res.configured };
+  }
+  function stats() { return { accounts: Object.keys(store).length, mail: mail.configured }; }
+  return { check, register, update, remove, recoverPass, stats };
+}
+module.exports = { init, ID_RE, EMAIL_RE };

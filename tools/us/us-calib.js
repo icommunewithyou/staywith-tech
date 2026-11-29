@@ -1,0 +1,296 @@
+/* ROR Labs — U.S. national calibration: yearly loss per adult for each of the nine areas, built the same way as the Korean
+   calibration (api/calib-data.js) so the two baselines mean the same thing. Every figure below was checked on 2026-11-28;
+   `checked` says how: 'page' = read on the publisher's own web page that day, 'search' = taken from a search summary only
+   (re-check against the original before relying on it), 'assumption' = our own assumption, not a statistic.
+   Pure data and arithmetic: no network, no files. Used by build-us-calib.js, covered by us-calib.test.js. */
+'use strict';
+
+const BN = 1e9;
+
+/* people and income the losses are scaled by */
+const BASIS = {
+  adults: { value: 267181678, year: 2024, source: 'U.S. Census Bureau, American Community Survey 2024 1-year estimates, table DP05 · total population 18 years and over (DP05_0021E), read from the Census data API', checked: 'api' },
+  avgCreditScore: { value: 715, year: 2025, source: 'FICO, press release “Average U.S. FICO Score Drops to 715” (April 2025) · national average FICO Score', checked: 'page' },
+  meanWage: { value: 67920, year: 2024, source: 'U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics · annual mean wage, all occupations, May 2024', checked: 'page' },
+};
+
+/* raw national figures, in dollars a year unless noted */
+const FIGURES = {
+  healthOutOfPocket: { value: 556.6 * BN, year: 2024, source: 'Centers for Medicare & Medicaid Services, National Health Expenditure Accounts · out-of-pocket spending', checked: 'page' },
+  workersCompBenefits: { value: 64.1 * BN, year: 2023, source: 'National Academy of Social Insurance, Workers’ Compensation: Benefits, Costs, and Coverage · medical and cash benefits paid', checked: 'page' },
+  injuryCostWork: { value: 181.4 * BN, year: 2023, source: 'National Safety Council, Injury Facts · societal cost of work injuries', checked: 'page' },
+  injuryCostHome: { value: 440.3 * BN, year: 2023, source: 'National Safety Council, Injury Facts · societal cost of home injuries', checked: 'page' },
+  injuryCostPublic: { value: 193.7 * BN, year: 2023, source: 'National Safety Council, Injury Facts · societal cost of public injuries', checked: 'page' },
+  crashCost: { value: 340 * BN, year: 2019, source: 'National Highway Traffic Safety Administration, The Economic and Societal Impact of Motor Vehicle Crashes, 2019 (Revised) · economic cost', checked: 'page' },
+  unemployed: { value: 6761000, year: 2024, unit: 'people', source: 'U.S. Bureau of Labor Statistics, Current Population Survey · unemployed, annual average', checked: 'page' },
+  fireAll: { value: 19 * BN, year: 2024, source: 'National Fire Protection Association, Fire Loss in the United States During 2024 · direct property damage', checked: 'page' },
+  fireHome: { value: 11.4 * BN, year: 2024, source: 'National Fire Protection Association, Fire Loss in the United States During 2024 · home structure fires, direct property damage', checked: 'page' },
+  propertyCrime: { value: 17.5 * BN, year: 2020, source: 'Federal Bureau of Investigation, Crime in the United States 2020 · losses of property-crime victims (excluding arson)', checked: 'page' },
+  fraudReported: { value: 12.5 * BN, year: 2024, source: 'Federal Trade Commission, Consumer Sentinel Network · reported fraud losses (“more than $12.5 billion”)', checked: 'page' },
+  mentalTreatment: { value: 106.5 * BN, year: 2019, source: 'Agency for Healthcare Research and Quality, Medical Expenditure Panel Survey · spending on treatment of mental disorders, adults (Statistical Brief 539)', checked: 'page' },
+  civilCases: { value: 13e6, year: 2022, unit: 'cases', source: 'The Pew Charitable Trusts, State Courts Play a Key Role in American Life (national estimate from National Center for State Courts data) · civil cases about money or property, “roughly 13 million” a year', checked: 'page' },
+  /* the Korean table assumes a typical small civil dispute of 5,000,000 won of which a party loses half: 2,500,000 ÷ 43,560,000 won mean wage */
+  disputeLossShareOfWage: { value: 2500000 / 43560000, unit: 'share', source: 'Same assumption as the Korean calibration: one civil case costs a party 5.7% of the mean yearly wage', checked: 'assumption' },
+};
+
+/* Age: how fraud losses and road injuries differ over adult life. The publishers print their own age bands (the FTC by decade,
+   NHTSA mostly by decade from 15); ageTables() regroups them into the life stages below so that both steps speak of the same
+   stages. Read on 2026-11-29. */
+const AGE = {
+  /* our own grouping of adult life, not a statistic: young adult · early career · midlife · pre-retirement · early retirement · later life */
+  stages: [{ from: 18, to: 24 }, { from: 25, to: 34 }, { from: 35, to: 54 }, { from: 55, to: 64 }, { from: 65, to: 74 }, { from: 75, to: null }],
+  population: { year: 2024, checked: 'api', source: 'U.S. Census Bureau, American Community Survey 2024 1-year estimates, table S0101 · total population by five-year age group (S0101_C01_002E to _019E), read from the Census data API',
+    bands: [[0, 18365047], [5, 19806742], [10, 21346363], [15, 22449564], [20, 22232555], [25, 22323951], [30, 23874454], [35, 23255856], [40, 22701029], [45, 20348201], [50, 20474684],
+      [55, 19958796], [60, 21728465], [65, 19356883], [70, 16228208], [75, 11962541], [80, 7354498], [85, 6343153]].map(([from, n]) => ({ from, to: from === 85 ? null : from + 4, n })) },
+  /* only 45% of the 2,600,678 fraud reports of 2024 gave a usable age: the age pattern is taken from those */
+  fraud: { year: 2024, checked: 'page', source: 'Federal Trade Commission, Consumer Sentinel Network Data Book 2024, page 13 · Reported Frauds and Losses by Age, total dollars lost',
+    bands: [[0, 19, 55], [20, 29, 430], [30, 39, 810], [40, 49, 971], [50, 59, 1006], [60, 69, 1180], [70, 79, 887], [80, null, 319]].map(([from, to, millions]) => ({ from, to, usd: millions * 1e6 })) },
+  road: { year: 2023, checked: 'page', source: 'National Highway Traffic Safety Administration, Traffic Safety Facts 2023 (DOT HS 813 738), Tables 55 and 57 · people killed and injured by age group and injury severity, and population',
+    /* k killed · a incapacitating · b non-incapacitating · c other injury · pop residents */
+    bands: [[0, 4, 311, 1381, 11628, 25334, 18511160], [5, 9, 262, 2500, 16729, 34843, 20152757], [10, 14, 446, 5944, 25420, 37699, 20834564], [15, 20, 3632, 19855, 107643, 161578, 26419372],
+      [21, 24, 3311, 17213, 87371, 129933, 17467280], [25, 34, 7583, 39942, 179847, 282223, 45542516], [35, 44, 6416, 30397, 135160, 234100, 44390693], [45, 54, 5247, 24656, 101060, 177828, 40493781],
+      [55, 64, 5641, 21169, 94478, 157166, 41854411], [65, 74, 4268, 13784, 59896, 98774, 34685284], [75, null, 3623, 8152, 42630, 55989, 24563077]].map(([from, to, k, a, b, c, pop]) => ({ from, to, k, a, b, c, pop })),
+    all: { k: 40901, a: 185067, b: 861937, c: 1395577, pop: 334914895 },   /* the Total rows, which include people of unknown age */
+    /* cost of one person killed or injured, without congestion and property damage (2019 dollars; only the proportions matter here) */
+    unit: { k: 1584326, a: 130320, b: 27053, c: 14714 },
+    unitSource: 'National Highway Traffic Safety Administration, The Economic and Societal Impact of Motor Vehicle Crashes, 2019 (Revised) (DOT HS 813 403), Appendix Table D-1 · unit costs by police-reported severity, subtotal before congestion and property damage',
+    /* Table 1-1 of the same report, millions: every cost except congestion and property damage, and the total */
+    injuryCost: 188558, totalCost: 339809 },
+};
+
+const inStage = (stage, age) => age >= stage.from && (stage.to == null || age <= stage.to);
+
+/**
+ * Relative risk by life stage: fraud loss per person and road-casualty cost per person, each ÷ its national figure.
+ * Fraud: a five-year population group counts in the stage it lies wholly inside, at the per-person loss of the FTC decade it
+ * belongs to (assumed even within a decade); the reference is everyone aged 20 and over. Road: an NHTSA band counts in the
+ * stage that holds its last year of age (so 15–20 goes to young adults); the reference is all ages.
+ * @param {typeof AGE} [input]  overrides, for tests
+ * @returns {{stages: Array<[number, number|null]>, fraud: {rr: number[]}, road: {s: number, rr: number[]}}}
+ */
+function ageTables(input) {
+  const A = input || AGE, sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
+  const groups = A.population.bands, decades = A.fraud.bands.filter((d) => d.from >= 20);
+  const decadeOf = (g) => decades.find((d) => inStage(d, g.from));
+  const perPerson = (d) => d.usd / sum(groups.filter((g) => decadeOf(g) === d), (g) => g.n);
+  const adults = groups.filter(decadeOf), fraudAll = sum(decades, (d) => d.usd) / sum(adults, (g) => g.n);
+  const cost = (x) => x.k * A.road.unit.k + x.a * A.road.unit.a + x.b * A.road.unit.b + x.c * A.road.unit.c;
+  const roadAll = cost(A.road.all) / A.road.all.pop;
+  const fraud = [], road = [];
+  for (const stage of A.stages) {
+    const mine = adults.filter((g) => g.from >= stage.from && (stage.to == null || (g.to != null && g.to <= stage.to)));
+    const bands = A.road.bands.filter((b) => inStage(stage, b.to == null ? b.from : b.to));
+    if (!mine.length || !bands.length) throw new Error('ageTables: no figures for the stage from age ' + stage.from);
+    fraud.push(round(sum(mine, (g) => g.n * perPerson(decadeOf(g))) / sum(mine, (g) => g.n) / fraudAll, 3));
+    road.push(round(sum(bands, cost) / sum(bands, (b) => b.pop) / roadAll, 3));
+  }
+  return { stages: A.stages.map((s) => [s.from, s.to]),
+    fraud: { rr: fraud, year: A.fraud.year, sources: [A.fraud.source, A.population.source].filter(Boolean) },
+    road: { s: round(A.road.injuryCost / A.road.totalCost, 3), rr: road, year: A.road.year, sources: [A.road.source, A.road.unitSource].filter(Boolean) } };
+}
+
+const round = (n, digits) => { const p = Math.pow(10, digits); return Math.round(n * p) / p; };
+
+/* ---- investments: what a dollar in each asset class has lost in an average year. The method is the Korean table's: add up
+   the declines of the years that ended lower, divide by all the years in the span. Stocks and crypto come from U.S. market
+   figures; futures and options have no U.S. statistic here, so they keep the Korean table's stated assumption (a 10% margin,
+   so 10 times the stock index's yearly decline, at most the whole stake). Stock returns include dividends, which the Korean
+   index figures do not. */
+const INVEST = {
+  leverage: 10, derivChecked: 'assumption',
+  depNote: 'bank deposits are counted as losing nothing (FDIC deposit insurance covers up to $250,000 per depositor, per bank)', depChecked: 'assumption',
+  stock: { checked: 'page', source: 'NYU Stern School of Business, Aswath Damodaran, Historical Returns on Stocks, Bonds and Bills (data of January 2026) · S&P 500 annual return including dividends',
+    returns: [[2005, 0.0483], [2006, 0.1561], [2007, 0.0548], [2008, -0.3655], [2009, 0.2594], [2010, 0.1482], [2011, 0.0210], [2012, 0.1589], [2013, 0.3215], [2014, 0.1352], [2015, 0.0138],
+      [2016, 0.1177], [2017, 0.2161], [2018, -0.0423], [2019, 0.3121], [2020, 0.1802], [2021, 0.2847], [2022, -0.1804], [2023, 0.2606], [2024, 0.2488], [2025, 0.1778]] },
+  coin: { checked: 'api', source: 'Coinbase, Coinbase Bitcoin (series CBBTCUSD), retrieved from FRED, Federal Reserve Bank of St. Louis · U.S. dollars per bitcoin, last value of each year',
+    yearEnd: [[2017, 13863.13], [2018, 3691.86], [2019, 7158.01], [2020, 29026.97], [2021, 46244.63], [2022, 16531.00], [2023, 42300.78], [2024, 94383.59], [2025, 87696.00]] },
+};
+
+/**
+ * Expected yearly loss rate by asset class (see INVEST).
+ * @param {typeof INVEST} [input]  overrides, for tests
+ * @returns {{dep: {rate: number}, stock: object, deriv: {rate: number, leverage: number}, coin: object, sources: string[]}}
+ */
+function investTable(input) {
+  const I = input || INVEST;
+  const fromPrices = (list) => list.slice(1).map((p, i) => [p[0], p[1] / list[i][1] - 1]);
+  const summary = (returns) => {
+    if (!returns.length || returns.some((r) => !Number.isFinite(r[1]))) throw new Error('investTable: yearly returns are missing');
+    const down = returns.filter((r) => r[1] < 0);
+    return { rate: round(down.reduce((s, r) => s - r[1], 0) / returns.length, 3), years: returns[0][0] + '–' + returns[returns.length - 1][0],
+      downYears: down.length, n: returns.length, worst: round(Math.min(0, ...returns.map((r) => r[1])), 3) };
+  };
+  const stockReturns = I.stock.returns, leveraged = stockReturns.reduce((s, r) => s + (r[1] < 0 ? Math.min(1, -r[1] * I.leverage) : 0), 0);
+  return { dep: { rate: 0 }, stock: summary(stockReturns), deriv: { rate: round(leveraged / stockReturns.length, 3), leverage: I.leverage },
+    coin: summary(fromPrices(I.coin.yearEnd)), sources: [I.stock.source, I.coin.source].filter(Boolean) };
+}
+
+/* ---- the person: how the kind of work, age and living alone change four of the areas. Read on 2026-11-29.
+   Work groups are the Standard Occupational Classification major groups (two-digit codes); which groups stand for which
+   answer of the site's work question is our own matching, not a statistic. */
+const PERSON = {
+  employed: { value: 161346000, year: 2024, checked: 'page', source: 'U.S. Bureau of Labor Statistics, Current Population Survey, 2024 annual averages, Table 1 · employed, 16 years and over' },
+  jobs: { year: 2024, checked: 'page', all: 4.0,
+    source: 'U.S. Bureau of Labor Statistics, Current Population Survey, 2024 annual averages, Table 25 · unemployed persons (thousands) and unemployment rate by occupation',
+    /* group: [unemployed, thousands · unemployment rate, %] */
+    groups: { 13: [281, 2.7], 15: [187, 2.8], 17: [63, 1.8], 19: [41, 2.1], 23: [27, 1.4], 25: [270, 2.7], 27: [167, 4.6], 29: [142, 1.3], 31: [215, 3.8], 41: [635, 4.3], 43: [576, 3.5], 47: [502, 5.6], 49: [140, 2.8], 51: [378, 4.5], 53: [730, 5.8] },
+    classSource: 'U.S. Bureau of Labor Statistics, Current Population Survey, 2024 annual averages, Table 26 · unemployment rate by class of worker',
+    classes: { government: 2.1, selfEmployed: 3.2 } },   /* selfEmployed: unincorporated self-employed and unpaid family workers */
+  /* cases with days away from work, restricted activity or job transfer (DART) per 10,000 full-time workers. The survey covers
+     private-industry employees only, so the self-employed and government workers are counted at the all-occupations rate. */
+  injury: { year: '2023–2024', checked: 'page', all: 140.8,
+    source: 'U.S. Bureau of Labor Statistics, Survey of Occupational Injuries and Illnesses, Table R100 (2023–2024) · DART cases per 10,000 full-time workers by occupation, private industry',
+    groups: { 13: 11.4, 15: 6.2, 17: 24.7, 19: 54.6, 23: 4.9, 25: 73, 27: 113.1, 29: 150.6, 31: 206.2, 41: 95.4, 43: 40.4, 47: 191.7, 49: 251.5, 51: 241.7, 53: 382.1 } },
+  /* the same table's column for roadway incidents involving motorized land vehicles (DART per 10,000 full-time workers). Legal
+     occupations (23) are not published (too few cases) and are left out of the answer they belong to. */
+  road: { year: '2023–2024', checked: 'page', all: 3.6,
+    source: 'U.S. Bureau of Labor Statistics, Survey of Occupational Injuries and Illnesses, Table R100 (2023–2024) · roadway incidents involving motorized land vehicles, DART cases per 10,000 full-time workers by occupation, private industry',
+    groups: { 13: 0.5, 15: 0.5, 17: 1.6, 19: 7.6, 25: 0.6, 27: 0.6, 29: 2.6, 31: 4.3, 41: 2.1, 43: 1.1, 47: 5.3, 49: 8.3, 51: 0.6, 53: 16 },
+    /* the share of road deaths that happen at work: all work transportation deaths (which include some off the road, so the
+       share is a little high) ÷ all road deaths (AGE.road.all.k, NHTSA) */
+    workDeaths: 1942, workDeathsYear: 2023, workDeathsChecked: 'page', workDeathsSource: 'U.S. Bureau of Labor Statistics, Census of Fatal Occupational Injuries 2023, news release of December 19, 2024 · fatal work injuries from transportation incidents' },
+  /* workers who were ever told they have depression, and workers with 14 or more mentally unhealthy days in the past 30
+     (frequent mental distress), %, unadjusted; currently employed adults in 37 states, 2015–2019 */
+  /* Mental health by employment status, for the answers the workers' table above has no figure for (self-employed, student,
+     homemaker, looking for work, retired): [ever told they had a depressive disorder %, frequent poor mental health (14+ days
+     of the past 30) %, weighted share of adults %]. Compared with employed-for-wages and self-employed people together. */
+  mindStatus: { year: 2024, checked: 'page',
+    source: 'Centers for Disease Control and Prevention, Behavioral Risk Factor Surveillance System 2024, Web Enabled Analysis Tool · cross tabulations of employment status (EMPLOY1) by depressive disorder (ADDEPEV3) and by frequent poor mental health (MENTHLTH, 14+ days), all locations, weighted row percentages (read on 2026-11-29)',
+    rows: { wages: [19.9, 14.6, 47.2], self: [14.9, 12.3, 9.7], out1: [32.8, 29.3, 2.6], out0: [29.3, 26.5, 3.3], homemaker: [22.3, 14.2, 5.1], student: [25.0, 20.0, 4.9], retired: [15.8, 8.7, 1] },
+    workers: ['wages', 'self'], occupations: { 8: ['self'], 11: ['student'], 12: ['homemaker'], 13: ['out1', 'out0'], 14: ['retired'] } },   /* retired stands alone, so its share is not used */
+  /* Fraud by sex: people aged 18 and over who experienced personal financial fraud in 2017 (the report rounds to 0.1 million),
+     over the adults of each sex that year. Prevalence, not dollars: an assumption that losses follow it. */
+  fraudSex: { year: 2017, checked: 'page', victims: { m: 1.4e6, f: 1.7e6 },
+    source: 'Bureau of Justice Statistics, Financial Fraud in the United States, 2017 (NCJ 255817), highlights · about 1.7 million females experienced financial fraud, compared to 1.4 million males',
+    adults: { m: 122729360, f: 129341135 }, adultsChecked: 'api',
+    adultsSource: 'U.S. Census Bureau, American Community Survey 2017 1-year estimates, table B05003 · males and females 18 years and over (B05003_008E, B05003_019E), read from the Census data API' },
+  mind: { year: '2015–2019', checked: 'page', all: [14.2, 9.6],
+    source: 'National Institute for Occupational Safety and Health (CDC), Sussell and others, US Workers’ Self-Reported Mental Health Outcomes by Industry and Occupation, JAMA Network Open 2025, Table 4 · Behavioral Risk Factor Surveillance System 2015–2019, lifetime diagnosed depression and frequent mental distress by occupation group',
+    groups: { 13: [14.6, 7.4], 15: [12.0, 7.1], 17: [9.0, 6.0], 19: [15.1, 5.5], 23: [16.1, 9.0], 25: [16.1, 7.9], 27: [18.6, 11.4], 29: [17.8, 8.2], 31: [20.9, 14.8], 41: [15.8, 11.7], 43: [18.5, 11.1], 47: [8.7, 8.7], 49: [10.3, 10.2], 51: [12.9, 9.4], 53: [11.5, 9.4] } },
+  /* the site's work answers, in order. groups: SOC major groups · cls: a class of worker · null: not working (no figure) */
+  occupations: [{ groups: [43] }, { groups: [29, 23, 13] }, { groups: [15, 17] }, { groups: [41] }, { groups: [25, 19] }, { groups: [29, 31] }, { groups: [47, 49, 51] }, { groups: [53] },
+    { cls: 'selfEmployed' }, { cls: 'government' }, { groups: [27] }, null, null, null, null],
+  /* out-of-pocket and all personal health care spending (millions) and all spending per person, by age group: people = all ÷ per person */
+  medical: { year: 2020, checked: 'page', source: 'Centers for Medicare & Medicaid Services, National Health Expenditure Accounts, Health Expenditures by Age and Sex (2020) · personal health care, out-of-pocket and total spending and spending per person by age group',
+    bands: [[19, 44, 77986, 759960, 6669], [45, 64, 119272, 1039838, 12577], [65, 84, 123608, 1003533, 20503], [85, null, 40969, 239402, 35995]].map(([from, to, oop, all, perPerson]) => ({ from, to, oop, all, perPerson })),
+    /* the same three figures for males and for females, same age groups */
+    m: [[30406, 298258, 5174], [53863, 516471, 12794], [54097, 476379, 21284], [13400, 83889, 34780]],
+    f: [[47580, 461702, 8200], [65409, 523367, 12370], [69511, 527153, 19844], [27569, 155513, 36686]] },
+  /* mean out-of-pocket spending per person, dollars, by how people rate their own health: excellent · very good · good · fair · poor.
+     The site's health question uses the same five answers. */
+  health: { year: 2022, checked: 'page', all: 921, levels: [600, 914, 1067, 1304, 1979],
+    source: 'Agency for Healthcare Research and Quality, Medical Expenditure Panel Survey, Household Component summary tables 2022 (data file DY2022.csv, AHRQ GitHub repository) · mean expenditure per person, out of pocket, by perceived health status' },
+  /* unemployed (thousands) and unemployment rate (%) of men and of women: married with spouse present, and everyone else
+     (widowed, divorced or separated; never married) */
+  /* Accidents by age and sex. Economic cost (medical care and lost work; the value put on a lost life or on lost quality of life
+     is left out, as it is in the area's national loss) of unintentional injuries other than transportation, in millions of
+     dollars, by five-year age group from 0–4 to 85+: nonfatal hospitalizations + emergency-department visits (medical and
+     work-loss costs) + deaths (medical costs), each read for all causes and for transportation and subtracted. */
+  accidents: { year: 2024, checked: 'page',
+    source: 'Centers for Disease Control and Prevention, WISQARS Cost of Injury, 2024 · unintentional injuries, all causes less transportation, by age group and sex: medical and work-loss costs of nonfatal hospitalizations and emergency-department visits, medical costs of deaths (six queries read in the tool on 2026-11-29; its data use agreement was accepted by the site owner)',
+    m: [10639.7, 6898.7, 7319.4, 9047.9, 8902.3, 10071, 12374.9, 13124.3, 12811, 11092.6, 11984.8, 13748.2, 16650.9, 15321.5, 13905.6, 14232.4, 12845.7, 17047.5],
+    f: [8105.2, 5065.8, 4874.7, 5784.8, 6343.2, 6145.7, 7473.6, 7356.4, 7448.4, 6929.4, 8070.4, 9503.2, 12775.1, 14716.9, 16768.3, 18708.5, 18515.3, 31431.1],
+    popSource: 'U.S. Census Bureau, American Community Survey 2024 1-year estimates, table S0101 · male and female population by five-year age group (S0101_C03_002E to _019E, S0101_C05_002E to _019E), read from the Census data API', popChecked: 'api',
+    popM: [9370856, 10123467, 10976815, 11503628, 11386304, 11310221, 12049960, 11736345, 11427109, 10142209, 10186138, 9826949, 10571031, 9189235, 7555183, 5403472, 3166864, 2368557],
+    popF: [8994191, 9683275, 10369548, 10945936, 10846251, 11013730, 11824494, 11519511, 11273920, 10205992, 10288546, 10131847, 11157434, 10167648, 8673025, 6559069, 4187634, 3974596] },
+  spouse: { year: 2024, checked: 'page', all: 4.0, married: [[969, 2.1], [887, 2.3]], others: [[420, 4.0], [2272, 7.2], [546, 3.9], [1666, 6.1]],
+    /* the site's household answers that include a spouse or partner (an unmarried partner is counted as a spouse here) */
+    withSpouse: [false, true, true, true, false, true, true, true],
+    source: 'U.S. Bureau of Labor Statistics, Current Population Survey, 2024 annual averages, Table 24 · unemployed persons and unemployment rate by marital status and sex' },
+  /* share of adults who reported feelings of depression, %, and the share of adults living alone, % */
+  alone: { year: 2021, checked: 'page', alone: 6.4, others: 4.1, share: 16.0,
+    source: 'National Center for Health Statistics, National Health Statistics Reports No. 199 (2024), Living Alone and Feelings of Depression Among Adults Age 18 and Older · 2021 National Health Interview Survey (figures read in the report’s abstract)' },
+};
+
+/**
+ * Relative risk by answer (see PERSON). Unemployment: the rate of the answer's occupation groups, weighted by their labor
+ * force (unemployed ÷ rate), ÷ the national rate. Injury: the DART rate, weighted the same way, ÷ the all-occupations rate
+ * ÷ the share of adults who work, so that it compares a worker with the average adult; people not working have no work
+ * injuries (0). Medical: out-of-pocket spending per person in the age group ÷ that of everyone aged 19 and over. Alone:
+ * feelings of depression among adults living alone, and with others, ÷ all adults.
+ * @param {number} adults  people aged 18 and over (BASIS.adults)
+ * @param {typeof PERSON} [input]  overrides, for tests
+ */
+function personTables(adults, input, roadDeaths) {
+  const P = input || PERSON, e = P.employed.value / adults;
+  if (!(e > 0 && e < 1)) throw new Error('personTables: the employed share of adults must be between 0 and 1');
+  const force = (g) => { const j = P.jobs.groups[g]; if (!j || !(j[0] > 0) || !(j[1] > 0) || !(P.injury.groups[g] >= 0)) throw new Error('personTables: no figures for occupation group ' + g); return j[0] / j[1]; };
+  const weighted = (groups, rateOf) => groups.reduce((s, g) => s + force(g) * rateOf(g), 0) / groups.reduce((s, g) => s + force(g), 0);
+  const jobs = P.occupations.map((o) => {
+    if (!o) return null;
+    const rate = o.cls ? P.jobs.classes[o.cls] : weighted(o.groups, (g) => P.jobs.groups[g][1]);
+    if (!(rate > 0)) throw new Error('personTables: no unemployment rate for ' + JSON.stringify(o));
+    return round(rate / P.jobs.all, 3);
+  });
+  const injury = P.occupations.map((o) => (!o ? 0 : round((o.cls ? P.injury.all : weighted(o.groups, (g) => P.injury.groups[g])) / P.injury.all / e, 3)));
+  /* a group without a published figure for the measure is left out of its answer; an answer with none has no figure (null) */
+  const partial = (o, table, valueOf) => { if (!o || !o.groups) return null; const g = o.groups.filter((x) => table[x] != null); return g.length ? weighted(g, (x) => valueOf(table[x])) : null; };
+  const road = P.occupations.map((o) => { if (!o) return 0; const r = o.cls ? P.road.all : partial(o, P.road.groups, (v) => v); return r == null ? null : round(r / P.road.all / e, 3); });
+  const deaths = roadDeaths == null ? AGE.road.all.k : roadDeaths, roadShare = P.road.workDeaths / deaths;
+  if (!(roadShare > 0 && roadShare < 1)) throw new Error('personTables: the work share of road deaths must be between 0 and 1');
+  const mindWorkers = P.occupations.map((o) => { const d = partial(o, P.mind.groups, (v) => v[0]), f = partial(o, P.mind.groups, (v) => v[1]); return d == null || f == null ? null : round((d / P.mind.all[0] + f / P.mind.all[1]) / 2, 3); });
+  /* the answers without a workers' figure: the employment-status survey, each measure ÷ the same measure among all workers */
+  const MS = P.mindStatus, pooled = (keys, i) => { const rows = keys.map((k) => { const r = MS.rows[k]; if (!r || !(r[0] > 0) || !(r[1] > 0) || !(r[2] > 0)) throw new Error('personTables: no mental-health figures for ' + k); return r; }); return rows.reduce((s, r) => s + r[i] * r[2], 0) / rows.reduce((s, r) => s + r[2], 0); };
+  const mind = mindWorkers.map((v, i) => { if (v != null || !MS || !MS.occupations || !MS.occupations[i]) return v; const keys = MS.occupations[i]; return round((pooled(keys, 0) / pooled(MS.workers, 0) + pooled(keys, 1) / pooled(MS.workers, 1)) / 2, 3); });
+  const FS = P.fraudSex;
+  if (!(FS && FS.victims && FS.adults && FS.victims.m > 0 && FS.victims.f > 0 && FS.adults.m > 0 && FS.adults.f > 0)) throw new Error('personTables: fraud by sex needs victims and adults of each sex');
+  const fraudAll = (FS.victims.m + FS.victims.f) / (FS.adults.m + FS.adults.f);
+  const rateOf = (list) => list.reduce((s, x) => s + x[0], 0) / list.reduce((s, x) => s + x[0] / x[1], 0);
+  const M = P.medical.bands, people = (b) => b.all / b.perPerson, allOop = M.reduce((s, b) => s + b.oop, 0) / M.reduce((s, b) => s + people(b), 0);
+  const bySex = (rows) => { if (rows.length !== M.length) throw new Error('personTables: medical figures by sex must cover the same age groups'); return rows.map(([oop, all, perPerson]) => round(oop / (all / perPerson) / allOop, 3)); };
+  /* accidents: cost per person of each life stage (the five-year groups lying wholly inside it, as for fraud) ÷ everyone aged 20 and over */
+  const C = P.accidents, GROUPS = 18;
+  if (!C || [C.m, C.f, C.popM, C.popF].some((a) => !Array.isArray(a) || a.length !== GROUPS || a.some((v) => !(v > 0)))) throw new Error('personTables: accident costs and population need ' + GROUPS + ' five-year groups for each sex');
+  const inside = (st) => Array.from({ length: GROUPS }, (_, i) => i).filter((i) => i * 5 >= st.from && (st.to == null || i * 5 + 4 <= st.to));
+  const perHead = (idx, sexes) => sexes.reduce((s, x) => s + idx.reduce((t, i) => t + C[x][i], 0), 0) / sexes.reduce((s, x) => s + idx.reduce((t, i) => t + C[x === 'm' ? 'popM' : 'popF'][i], 0), 0);
+  const grown = Array.from({ length: GROUPS }, (_, i) => i).filter((i) => i * 5 >= 20), accAll = perHead(grown, ['m', 'f']);
+  const accOf = (sexes) => AGE.stages.map((st) => { const idx = inside(st); if (!idx.length) throw new Error('personTables: no accident figures for the stage from age ' + st.from); return round(perHead(idx, sexes) / accAll, 3); });
+  const accBoth = accOf(['m', 'f']);
+  const A = P.alone, everyone = (A.share * A.alone + (100 - A.share) * A.others) / 100;
+  return { occ: { jobs: { rr: jobs, year: P.jobs.year }, injury: { rr: injury, e: round(e, 3), year: P.injury.year }, road: { rr: road, s: round(roadShare, 3), year: P.road.year }, mind: { rr: mind, year: P.mind.year } },
+    medAge: { bands: M.map((b) => [b.from, b.to, round(b.oop / people(b) / allOop, 3)]), m: bySex(P.medical.m), f: bySex(P.medical.f), year: P.medical.year },
+    health: { rr: P.health.levels.map((v) => round(v / P.health.all, 3)), year: P.health.year },
+    spouse: { rr: [round(rateOf(P.spouse.married) / P.spouse.all, 3), round(rateOf(P.spouse.others) / P.spouse.all, 3)], withSpouse: P.spouse.withSpouse, year: P.spouse.year },
+    accAge: { bands: AGE.stages.map((st, i) => [st.from, st.to, accBoth[i]]), m: accOf(['m']), f: accOf(['f']), year: C.year },
+    fraudSex: { m: round(FS.victims.m / FS.adults.m / fraudAll, 3), f: round(FS.victims.f / FS.adults.f / fraudAll, 3), year: FS.year },
+    alone: { rr: [round(A.alone / everyone, 3), round(A.others / everyone, 3)], year: A.year },
+    sources: [P.jobs.source, P.jobs.classSource, P.injury.source, P.employed.source, P.medical.source, P.alone.source, P.road.source, P.road.workDeathsSource, P.mind.source, P.health.source, P.spouse.source, C.source, C.popSource, MS && MS.source, FS.source, FS.adultsSource].filter(Boolean) };
+}
+
+/**
+ * @param {number} hazardLoss  FEMA expected annual building loss for the nation, dollars (from api/us/disaster-data.js)
+ * @param {{BASIS?: object, FIGURES?: object}} [input]  overrides, for tests
+ */
+function calibration(hazardLoss, input) {
+  const B = (input && input.BASIS) || BASIS, F = (input && input.FIGURES) || FIGURES, v = (k) => F[k].value;
+  if (!(hazardLoss > 0)) throw new Error('calibration: hazardLoss must be a positive dollar amount');
+  const adults = B.adults.value, Yref = B.meanWage.value;
+  const workShare = v('injuryCostWork') / (v('injuryCostWork') + v('injuryCostHome') + v('injuryCostPublic'));
+  const fireOther = v('fireAll') - v('fireHome');
+  const civilCases = v('civilCases');
+  /* quality and rel (relative error of the national figure) follow the Korean table's scale */
+  const areas = {
+    M1: { usd: v('healthOutOfPocket'), quality: 'official', rel: 0.2, uses: ['healthOutOfPocket'] },
+    M2: { usd: v('workersCompBenefits') / workShare, quality: 'proxy', rel: 0.35, uses: ['workersCompBenefits', 'injuryCostWork', 'injuryCostHome', 'injuryCostPublic'], note: 'workers’ compensation benefits ÷ the work share of injury costs' },
+    M3: { usd: v('crashCost'), quality: 'official', rel: 0.2, uses: ['crashCost'] },
+    M4: { usd: v('unemployed') * Yref, quality: 'proxy', rel: 0.35, uses: ['unemployed'], note: 'unemployed people × the mean yearly wage' },
+    M5: { usd: v('fireHome'), quality: 'narrow', rel: 0.5, uses: ['fireHome'], note: 'home fires only: the U.S. has no counterpart to the Korean deposit-loss figure' },
+    M6: { usd: v('propertyCrime') + v('fraudReported'), quality: 'narrow', rel: 0.5, uses: ['propertyCrime', 'fraudReported'], note: 'reported losses only' },
+    M7: { usd: hazardLoss + fireOther, quality: 'official', rel: 0.25, uses: ['fireAll', 'fireHome'], agencies: ['FEMA National Risk Index'], note: 'FEMA expected annual building loss + fires other than home fires' },
+    M8: { usd: v('mentalTreatment'), quality: 'narrow', rel: 0.5, uses: ['mentalTreatment'] },
+    M9: { usd: civilCases * v('disputeLossShareOfWage') * Yref, quality: 'assumption', rel: 0.8, uses: ['civilCases', 'disputeLossShareOfWage'] },
+  };
+  const L = Object.fromEntries(Object.keys(areas).map((k) => {
+    const a = areas[k], perAdult = a.usd / adults;
+    /* every source is written 'Publisher, dataset · detail': the publisher is what the site shows */
+    const agencies = [...new Set([...(a.agencies || []), ...a.uses.filter((u) => F[u].checked !== 'assumption').map((u) => F[u].source.split(',')[0])])];
+    return [k, { usd: Math.round(a.usd), perAdult: Math.round(perAdult), f: perAdult / Yref, quality: a.quality, rel: a.rel, agency: agencies.join(' · '), ...(a.note ? { note: a.note } : {}),
+      source: a.uses.map((u) => F[u].source + (F[u].year ? ' · ' + F[u].year : '')).join(' + '), checked: a.uses.map((u) => F[u].checked) }];
+  }));
+  const total = Object.keys(L).reduce((s, k) => s + L[k].f, 0);
+  const W = Object.fromEntries(Object.keys(L).map((k) => [k, round(L[k].f / total, 3)]));
+  return { meta: { Yref, creditRef: B.avgCreditScore.value, F: round(total, 6), adults, popYear: B.adults.year, incomeSource: B.meanWage.source, hazardShare: round(hazardLoss / (hazardLoss + fireOther), 3), workShare: round(workShare, 3), crimeShare: round(v('propertyCrime') / (v('propertyCrime') + v('fraudReported')), 3),
+    ...(input && !input.AGE ? {} : { age: ageTables(input && input.AGE) }), ...(input && !input.INVEST ? {} : { invest: investTable(input && input.INVEST) }), ...(input && !input.PERSON ? {} : { person: personTables(adults, input && input.PERSON) }) }, L, W };
+}
+
+module.exports = { BASIS, FIGURES, AGE, INVEST, PERSON, calibration, ageTables, investTable, personTables };

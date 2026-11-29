@@ -1,0 +1,54 @@
+# staywith.tech — 영어권(미국·영국·호주 등) 사이트
+# 구성: Caddy(자동 HTTPS) → nginx(정적 사이트) / node(API)
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: staywith_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data        # HTTPS 인증서가 저장되는 곳 (지우지 말 것)
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+
+  web:
+    image: nginx:alpine
+    container_name: staywith_web
+    restart: unless-stopped
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+  api:
+    image: node:20-alpine
+    container_name: staywith_api
+    restart: unless-stopped
+    working_dir: /app
+    command: node server.js
+    environment:
+      - PORT=3000
+      - DATA_DIR=/data
+      - PUSH_ADMIN_KEY=${PUSH_ADMIN_KEY:-}
+      - PUSH_SUBJECT=https://staywith.tech
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - MAIL_FROM=${MAIL_FROM:-ROR Labs <no-reply@staywith.tech>}
+      # 한국 공공데이터(기상특보·주소) 키 — 영어권 사이트에서는 비워 둠
+      - DATA_GO_KR_KEY=${DATA_GO_KR_KEY:-}
+      - JUSO_KEY=${JUSO_KEY:-}
+      - APNS_KEY_ID=${APNS_KEY_ID:-}
+      - APNS_TEAM_ID=${APNS_TEAM_ID:-}
+      - APNS_BUNDLE_ID=${APNS_BUNDLE_ID:-ai.rorlabs.app}
+      - APNS_SANDBOX=${APNS_SANDBOX:-0}
+    volumes:
+      - ./api:/app:ro
+      - ./api_data:/data
+
+volumes:
+  caddy_data:
+  caddy_config:

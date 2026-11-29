@@ -1,0 +1,46 @@
+# KVM4 — staywith.tech(영어) 전용 (rorlabs.ai는 2026-11-28 KVM2로 되돌렸다)
+# 구성: Caddy(자동 HTTPS) -> nginx(정적) / node(API)
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: ror_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web_en, api_en]
+
+  # ---------- staywith.tech (영어) ----------
+  web_en:
+    image: nginx:alpine
+    container_name: ror_web_en
+    restart: unless-stopped
+    volumes:
+      - ./site_en:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+  api_en:
+    image: node:20-alpine
+    container_name: ror_api_en
+    restart: unless-stopped
+    working_dir: /app
+    command: node server.js
+    environment:
+      - PORT=3000
+      - DATA_DIR=/data
+      - PUSH_ADMIN_KEY=${PUSH_ADMIN_KEY_EN:-}
+      - PUSH_SUBJECT=https://staywith.tech
+      - RESEND_API_KEY=${RESEND_API_KEY_EN:-}
+      - MAIL_FROM=${MAIL_FROM_EN:-ROR Labs <no-reply@staywith.tech>}
+    volumes:
+      - ./api:/app:ro
+      - ./data_en:/data
+
+volumes:
+  caddy_data:
+  caddy_config:

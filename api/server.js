@@ -1,0 +1,206 @@
+/* ROR Labs API — two jobs, deliberately small.
+   POST /api/compute  : no-store compute. Raw stage-2 inputs arrive, the engine runs in memory, the result goes back,
+                        nothing is written to disk or logs (Secure Processing, business plan §4.4).
+   POST /api/scores   : Risk Store. Accepts ONLY the whitelisted score payload (§4.5). Any raw field is rejected with 400.
+   GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 returns n only.
+   GET  /api/model    : the engine's calibration tables for on-device scoring, encrypted per response (model.js).
+                        Nothing personal is sent to get it; the tables are no longer published as static files.
+   DELETE /api/scores/:token : erase a token's record.
+   /api/push/*        : Web Push + native app push (FCM/APNs, push-native.js) subscriptions and operator broadcasts — see README-push.md.
+                        wrn.js polls 기상특보 every 10 min and alerts people in areas under a 경보 (max 2/day each).
+   /api/places/*      : phone ↔ PC sync of home/work district names via a one-time 6-digit code (places.js).
+   /api/account/*     : ID + recovery (account.js); mail via Resend when RESEND_API_KEY is set (mail.js). */
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const E = require('./engine.js');
+const PUSH = require('./push.js');
+const PLACES = require('./places.js');
+const MAIL = require('./mail.js');
+const ACCOUNT = require('./account.js');
+const MODEL = require('./model.js');
+
+const PORT = +process.env.PORT || 3000;
+const DATA_DIR = process.env.DATA_DIR || '/data';
+const FILE = path.join(DATA_DIR, 'scores.json');
+const MAX_BODY = 64 * 1024;
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+/* county code → [name, state] for alert wording; alerts still work without the file, naming only the state */
+function usCountyNames() { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'us', 'counties.json'), 'utf8')); } catch (e) { console.log('us county names not loaded: ' + e.message); return {}; } }
+const push = PUSH.init(DATA_DIR, { subject: process.env.PUSH_SUBJECT || "https://staywith.tech", env: process.env });
+const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
+const places = PLACES.init(DATA_DIR, push.cleanPlaces);
+/* 기상특보(경보) → push to people whose registered places are in the warned area; off without DATA_GO_KR_KEY */
+const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '');
+/* U.S. air-quality alerts (National Weather Service, no key) → push to people whose registered U.S. county is named; idle while nobody has one */
+const usAlerts = require('./us-alerts.js').init(DATA_DIR, push, { userAgent: process.env.NWS_USER_AGENT || '', names: usCountyNames() });
+const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
+const building = require('./building.js').init(process.env.JUSO_KEY || '', process.env.DATA_GO_KR_KEY || '');
+const mail = MAIL.init();
+const account = ACCOUNT.init(DATA_DIR, mail);
+function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
+let store = {};
+try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { store = {}; }
+let saveT = null;
+function persist() { clearTimeout(saveT); saveT = setTimeout(() => { fs.writeFile(FILE + '.tmp', JSON.stringify(store), () => fs.rename(FILE + '.tmp', FILE, () => {})); }, 300); }
+
+const ALLOWED = ['token', 'stage', 'score_total', 'score_modules', 'band_95', 'factors', 'cohort_key', 'data_completeness', 'source_mode', 'versions'];
+const FORBIDDEN = /income|asset|salary|health|address|birth|loan|repay|visit|chronic|credit|name|email|phone|age$|sex|sido|sgg|dep|stock|invest|deriv|coin/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function validateScore(p) {
+  if (!p || typeof p !== 'object') return 'body';
+  if (!UUID.test(p.token || '')) return 'token';
+  for (const k of Object.keys(p)) if (!ALLOWED.includes(k)) return 'field:' + k;
+  if (typeof p.score_total !== 'number' || p.score_total < 0 || p.score_total > 1000) return 'score_total';
+  if (!p.score_modules || typeof p.score_modules !== 'object') return 'score_modules';
+  for (const k of Object.keys(p.score_modules)) { if (!/^M[1-9]$/.test(k) || typeof p.score_modules[k] !== 'number') return 'score_modules:' + k; }
+  if (!Array.isArray(p.band_95) || p.band_95.length !== 2) return 'band_95';
+  if (!Array.isArray(p.factors) || p.factors.length > 5) return 'factors';
+  for (const f of p.factors) { if (!/^M[1-9]$/.test(f.aru || '') || typeof f.share_bucket !== 'string' || f.share_bucket.length > 8) return 'factor'; for (const k of Object.keys(f)) if (FORBIDDEN.test(k) && k !== 'aru') return 'factor:' + k; }
+  const c = p.cohort_key || {};
+  for (const k of Object.keys(c)) { if (!['country', 'age_band', 'region', 'occ'].includes(k)) return 'cohort:' + k; if (typeof c[k] !== 'string' || c[k].length > 40) return 'cohort:' + k; }
+  return null;
+}
+function cohortKey(c) { c = c || {}; return [c.country || '', c.age_band || '', c.region || '', c.occ || ''].join('|'); }
+function cohortStats(key) {
+  const vals = Object.values(store).filter(r => r.ck === key).map(r => r.score_total).sort((a, b) => a - b);
+  const n = vals.length;
+  if (n < 50) return { n, median: null, k_anonymous: false };
+  return { n, median: vals[Math.floor(n / 2)], k_anonymous: true };
+}
+
+function json(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.end(JSON.stringify(obj));
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > MAX_BODY) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null); } catch (e) { reject(new Error('bad json')); } });
+    req.on('error', reject);
+  });
+}
+
+/* light rate limit per ip */
+const hits = new Map();
+function limited(ip) { const now = Date.now(); const h = hits.get(ip) || []; const recent = h.filter(t => now - t < 60000); recent.push(now); hits.set(ip, recent); return recent.length > 120; }
+
+/* CORS: only the app shells (Capacitor local origins) call the API cross-origin; the web site is same-origin */
+const CORS_ORIGINS = new Set(["https://localhost", "capacitor://localhost", "http://localhost"]);
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://x");
+  const origin = req.headers.origin;
+  if (origin && CORS_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Admin-Key");
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+  if (req.method === "OPTIONS") { res.writeHead(origin && CORS_ORIGINS.has(origin) ? 204 : 403); return res.end(); }
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  if (limited(ip)) return json(res, 429, { error: 'rate' });
+  try {
+    if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, engine: E.VERSION, model: MODEL.version(), records: Object.keys(store).length });
+
+    if (req.method === 'GET' && url.pathname === '/api/model') {
+      if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
+      if (MODEL.limited(ip)) return json(res, 429, { error: 'rate' });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow' });
+      return res.end(JSON.stringify(MODEL.payload(MODEL.setFor(url.searchParams.get('set')))));
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/compute') {
+      const b = await readBody(req);
+      if (!b || !b.s1) return json(res, 400, { error: 's1' });
+      let result;
+      if (b.stage === 2 && b.s2) result = E.stage2(b.s1, b.s2); else result = E.stage1(b.s1);
+      /* raw inputs are dropped here; nothing about this request is logged or stored */
+      return json(res, 200, { result, mode: 'secure', stored: false });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/scores') {
+      const b = await readBody(req);
+      const err = validateScore(b);
+      if (err) return json(res, 400, { error: 'rejected', field: err });
+      const rec = { stage: b.stage, score_total: b.score_total, score_modules: b.score_modules, band_95: b.band_95, factors: b.factors, ck: cohortKey(b.cohort_key), data_completeness: b.data_completeness, source_mode: b.source_mode, versions: b.versions, updated_at: new Date().toISOString() };
+      store[b.token] = rec; persist();
+      return json(res, 200, { ok: true, cohort: cohortStats(rec.ck) });
+    }
+
+    const del = req.method === 'DELETE' && url.pathname.match(/^\/api\/scores\/([0-9a-f-]{36})$/i);
+    if (del) { const had = !!store[del[1]]; delete store[del[1]]; persist(); return json(res, 200, { ok: true, deleted: had }); }
+
+    if (req.method === 'GET' && url.pathname === '/api/cohort') {
+      const key = cohortKey({ country: url.searchParams.get('country') || '', age_band: url.searchParams.get('age_band') || '', region: url.searchParams.get('region') || '', occ: url.searchParams.get('occ') || '' });
+      return json(res, 200, cohortStats(key));
+    }
+    /* ---- accounts: ID for the feed + recovery. ID encrypted at rest, no e-mail stored; passphrase only inside the answer-sealed blob ---- */
+    if (req.method === 'POST' && url.pathname === '/api/account/check') { const b = await readBody(req); return json(res, 200, account.check(b && b.id)); }
+    if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); const r = account.register(b); return json(res, r.error ? (r.error === 'taken' ? 409 : 400) : 200, r); }
+    if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const r = account.remove(b); return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
+    /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */
+    if (req.method === 'POST' && url.pathname === '/api/places/pair') { const b = await readBody(req); return json(res, 200, places.pair(b || {})); }
+    if (req.method === 'POST' && url.pathname === '/api/places/claim') { const b = await readBody(req); const r = places.claim(b && b.code); return r ? json(res, 200, r) : json(res, 404, { error: 'code' }); }
+    const pm = url.pathname.match(/^\/api\/places\/([0-9a-f]{24})$/);
+    if (pm) {
+      if (req.method === 'GET') { const r = places.get(pm[1]); return r ? json(res, 200, r) : json(res, 404, { error: 'sid' }); }
+      if (req.method === 'PUT') { const b = await readBody(req); const r = places.put(pm[1], b || {}); return r ? json(res, 200, r) : json(res, 404, { error: 'sid' }); }
+      if (req.method === 'DELETE') return json(res, 200, places.remove(pm[1]));
+    }
+    /* ---- web push: the only channel that reaches a user who is not on the site ---- */
+    if (req.method === 'GET' && url.pathname === '/api/push/key') return json(res, 200, { key: push.publicKey });
+    if (req.method === 'POST' && url.pathname === '/api/push/subscribe') { const b = await readBody(req); const r = push.subscribe(b || {}); return json(res, r.error ? 400 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' }); return json(res, 200, push.unsubscribe(b.endpoint)); }
+    if (req.method === 'POST' && url.pathname === '/api/push/test') {
+      const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' });
+      const r = await push.deliver(push.idOf(b.endpoint), { t: 'ROR Labs', b: b.lang === 'en' ? 'Alerts are on. This is a test.' : '알림이 켜졌어요. 테스트 알림입니다.', u: '/', tag: 'test' }, 600);
+      return json(res, r === 'sent' ? 200 : 502, { result: r });
+    }
+    /* live road weather near a district (nearby expressway CCTVs); only district names come in */
+    if (req.method === 'GET' && url.pathname === '/api/road-weather') {
+      const sido = String(url.searchParams.get('sido') || '').slice(0, 12), sgg = String(url.searchParams.get('sgg') || '').slice(0, 12);
+      if (!/^[가-힣]+$/.test(sido) || !/^[가-힣]+$/.test(sgg)) return json(res, 400, { error: 'sido/sgg' });
+      return json(res, 200, await roadwx.near(sido, sgg));
+    }
+    /* building check: an address or lot number comes in, never the user's position; nothing is stored */
+    if (req.method === 'GET' && url.pathname === '/api/building/search') {
+      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
+      if (q.length < 2 || /[<>%=;'"]/.test(q)) return json(res, 400, { error: 'q' });
+      return json(res, 200, await building.search(q));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/building/info') {
+      const adm = String(url.searchParams.get('adm') || ''), bun = String(url.searchParams.get('bun') || ''), ji = String(url.searchParams.get('ji') || '0'), mt = url.searchParams.get('mt') === '1' ? 1 : 0;
+      if (!/^\d{10}$/.test(adm) || !/^\d{1,4}$/.test(bun) || !/^\d{1,4}$/.test(ji)) return json(res, 400, { error: 'adm/bun/ji' });
+      return json(res, 200, await building.info(adm, bun, ji, mt));
+    }
+    if (url.pathname === '/api/push/wrn' || url.pathname === '/api/push/wrn-dry') {
+      if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });
+      if (req.method === 'GET' && url.pathname === '/api/push/wrn') return json(res, 200, wrn.status());
+      if (req.method === 'POST' && url.pathname === '/api/push/wrn-dry') { const b = await readBody(req); if (!b || typeof b.text !== 'string') return json(res, 400, { error: 'text' }); return json(res, 200, await wrn.dryRun(b.text.slice(0, 4000))); }
+    }
+    if (url.pathname === '/api/push/us-alerts' || url.pathname === '/api/push/us-alerts-dry') {
+      if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });
+      if (req.method === 'GET' && url.pathname === '/api/push/us-alerts') return json(res, 200, usAlerts.status());
+      if (req.method === 'POST' && url.pathname === '/api/push/us-alerts-dry') { const b = await readBody(req); if (!b || !Array.isArray(b.features)) return json(res, 400, { error: 'features' }); return json(res, 200, await usAlerts.dryRun(b)); }
+    }
+    if (url.pathname === '/api/push/broadcast' || url.pathname === '/api/push/stats') {
+      if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });
+      if (req.method === 'GET' && url.pathname === '/api/push/stats') return json(res, 200, push.stats());
+      if (req.method === 'POST' && url.pathname === '/api/push/broadcast') {
+        const b = await readBody(req); if (!b || typeof b.title !== 'string' || typeof b.body !== 'string') return json(res, 400, { error: 'title/body' });
+        return json(res, 200, await push.broadcast({ topic: b.topic, sido: b.sido, sgg: b.sgg, title: b.title.slice(0, 80), body: b.body.slice(0, 300), url: typeof b.url === 'string' && b.url.startsWith('/') ? b.url : '/', tag: b.tag, ttl: b.ttl }));
+      }
+    }
+    return json(res, 404, { error: 'not found' });
+  } catch (e) {
+    return json(res, 400, { error: e.message === 'too large' ? 'too large' : 'bad request' });
+  }
+});
+server.listen(PORT, () => console.log('ror api on ' + PORT + ' · engine ' + E.VERSION));

@@ -1,0 +1,154 @@
+# KVM4 설정 사본 (staywith.tech 전용)
+
+2026-11-28 기준. rorlabs.ai(한국어)는 KVM2(187.52.118.77, Traefik)로 되돌렸고, KVM4(187.127.119.188)는 staywith.tech(영어)만 운영한다.
+
+- 서버 경로: /root/ror_sites/ (docker-compose.yml, Caddyfile, nginx.conf, .env, site_en, api, data_en)
+- 이 폴더의 docker-compose.yml, Caddyfile은 서버 현재 설정과 같다.
+- Caddyfile.cutover는 11-27 이전 작업용 파일이라 더 이상 쓰지 않는다 (삭제해도 된다).
+- setup.py는 이전 이력용이다.
+- 자세한 내용은 저장소 `배포/kvm4/README.md` 참고 (PR #3 병합 후 최신).
+- 서버 백업: /root/backup/ (KVM2 사이트 백업, 한국어 데이터 최종본, 배포 스크립트)
+
+## 배포 기록 (2026-11-29, 스물두 번째) — 직업·나이·가구 조정 일부를 미국 통계로, 엔진 2.9.0
+- 올린 파일: `api/engine.js`, `api/model.js`, `api/us/calib-data.js`, `site_en/index.html`(자산 버전 20261129n), `site_en/assets/` 의 ror-core·ror-risk `.js`
+- 미국 점수에 새 단계 네 가지: 직업별 실업률(BLS, 돈), 직업별 일터 부상률(BLS, 사고), 나이대별 의료비 본인부담(CMS, 건강), 혼자 사는지 여부와 우울감(NCHS, 마음). 주거, 나이→사고, 직업→교통·마음, 가구→돈은 아직 직접 정한 값
+- `ror_api_en` 재시작. 배포 전 임시 컨테이너에서 예전 엔진과 비교: 한국 계산 결과 동일. 실제 사이트 시험 입력 486점 → 507점
+- 자세한 출처와 방식: `docs/US-data-sources-and-API-spec.md` N절
+- 되돌리기: `/root/backup/staywith-pre-person-20261129.tgz` 를 `/root/ror_sites` 에서 풀고 `docker restart ror_api_en`
+
+## 배포 기록 (2026-11-29, 스물한 번째) — 영문 사이트에는 미국 계산표만 보냄, 엔진 2.8.1
+- 올린 파일: `api/engine.js`, `api/model.js`, `site_en/index.html`(자산 버전 20261129m), `site_en/assets/ror-core.js`
+- 서버의 `api/server.js` 는 올리지 않고 114번째 줄만 서버에서 고침: `MODEL.payload()` → `MODEL.payload(MODEL.setFor(url.searchParams.get('set')))`
+- 화면이 `/api/model?set=us` 로 요청할 때만 미국 표 하나를 보냄(약 84KB → 2.6KB). 요청하지 않는 예전 화면 파일과 한국어 쪽은 전체 표를 그대로 받음. 미국 표가 불완전하면 전체 표를 보냄
+- `ror_api_en` 재시작. 배포 전 임시 컨테이너에서 예전 엔진과 비교: 한국·미국 계산 결과 동일. 실제 사이트 시험 입력 486점(변화 없음)
+- 되돌리기: `/root/backup/staywith-pre-usonly-20261129.tgz` 를 `/root/ror_sites` 에서 풀고 `docker restart ror_api_en`
+
+## 배포 기록 (2026-11-29, 스무 번째) — 이용약관의 "한국 통계" 문장 수정, 시행일 11월 29일
+- 올린 파일: `site_en/terms.html` 하나. 원문은 `tools/legal/terms.html`, 시행일은 `tools/build-legal.js` 의 약관 항목(`effective`)에만 지정. 개인정보처리방침은 그대로(시행일 11월 28일)
+- 내용: "some reference tables come from South Korean statistics" → "some adjustments are values we set ourselves rather than statistics"
+- 확인: 공개 주소 해시 일치, 새 문장과 "Effective November 29, 2026" 표시, "South Korean" 없음
+- 되돌리기: `/root/backup/staywith-pre-terms-20261129.tgz` 를 `/root/ror_sites` 에서 풀기
+
+## 배포 기록 (2026-11-29, 열아홉 번째) — 첫 화면 안내: 수작업 값을 "한국 통계"가 아니라 "우리가 정한 값"으로
+- 올린 파일: `site_en/index.html`(자산 버전 `20261129k`). 점수 계산 변화 없음, API 재시작 없음
+- 내용: 성별·직업·가구·건강 상태·주거·소득·저축·나이(건강·사고) 조정은 통계가 아닌 수작업 값(점수엔진 설명서 v2.1.0 11.1절). 첫 화면 세 문장을 "Set by us, not yet from statistics" 취지로 수정. 첫 화면에 "South Korean" 표현 없음
+- 확인: 공개 주소 해시 일치, 실제 사이트에 새 문장 세 곳 표시
+- 남은 일: 이용약관의 "some reference tables come from South Korean statistics" 한 문장(법적 문서라 보류). 서버가 한국 계산표 7개를 영문 브라우저에도 보냄
+- 되돌리기: `/root/backup/staywith-pre-handset-20261129.tgz` 를 `/root/ror_sites` 에서 풀기
+
+## 배포 기록 (2026-11-29, 열여덟 번째) — 미국 투자 손실률을 미국 자료로, 엔진 2.8.0
+- 올린 파일: `api/engine.js`, `api/model.js`(화면에 보내지 않을 항목 `meta.invest.sources` 추가), `api/us/calib-data.js`, `site_en/assets/` 의 ror-core·ror-risk `.js`, `site_en/index.html`(자산 버전 `20261129j`). `ror_api_en` 재시작
+- 내용: 미국 점수의 투자 단계가 주식 2.8%(NYU Stern Damodaran, S&P 500 배당 포함 2005–2025), 코인 18.1%(Coinbase 비트코인, FRED CBBTCUSD 2017–2025), 선물·옵션 11.5%(가정: 주가 낙폭 × 10), 예금 0 을 사용. 미국 표가 없거나 깨지면 한국 표로 계산. 한국 점수는 그대로
+- 확인: 일회용 컨테이너 시험(한국 같은 입력 402점으로 동일, 미국 시험 입력 423 → 444점), 서버·공개 주소 해시 일치, 실제 사이트 2단계에 예금 2만·투자 3만·옵션/코인 1만3천 달러 → 예상 손실 2,764달러, 돈 영역 출처에 NYU Stern·Coinbase 표시, 엔진 2.8.0
+- 남은 일: 직업·가구·주거·나이(건강·사고) 조정표의 출처 확인. 서버가 한국 계산표 7개를 영문 브라우저에도 보냄
+- 되돌리기: `/root/backup/staywith-pre-usinvest-20261129.tgz` 를 `/root/ror_sites` 에서 풀고 `docker restart ror_api_en`
+
+## 배포 기록 (2026-11-29, 열일곱 번째) — 한국 사이트 링크 두 개 차단, 첫 화면 안내 문구 정리
+- 올린 파일: `site_en/assets/ror-files.js`, `site_en/index.html`(자산 버전 `20261129i`). 점수 계산 변화 없음, API 재시작 없음
+- 내용: 영문 "Import with my login" 화면이 한국 기관 링크표를 쓰지 않음("Insurance aggregator"·"Vehicle history" 가 한국 사이트로 열리던 문제). 첫 화면 "Where the numbers come from" 과 개인정보 약속 구역 문구를 현재 상태로 수정(FBI 범죄·나이별 미국 자료 추가, "Still South Korean" 은 투자 손실률과 직업·가구·주거·나이(건강·사고) 표)
+- 확인: 공개 주소의 두 파일 해시 일치, 실제 사이트에 새 문구 표시·옛 문구 없음. 링크 화면은 계정이 필요해 직접 눌러 보지 않음
+- 남은 일: 미국 점수의 투자 손실률이 한국 수치(코스피·업비트·금융감독원). 서버가 한국 계산표 7개를 영문 브라우저에도 보냄
+- 되돌리기: `/root/backup/staywith-pre-krlinks-20261129.tgz` 를 `/root/ror_sites` 에서 풀기
+
+## 배포 기록 (2026-11-29, 열여섯 번째) — 재난 영역 설명에 한 줄 추가
+- 올린 파일: `site_en/assets/ror-risk.js`, `site_en/index.html`(자산 버전 `20261129h`). 점수 계산 변화 없음, API 재시작 없음
+- 내용: "Natural-disaster losses" 설명 끝에 "Rare but costly events, such as a major earthquake or hurricane, are counted as a yearly average." 추가
+- 배경: 킹(WA) 1.609배, 마이애미-데이드(FL) 0.688배는 FEMA NRI 2025년 12월판 그대로. 킹은 지진 건물 예상 손실 7.4억 달러, 마이애미는 허리케인 2.9억·내륙 홍수 2.7억 달러
+- 확인: 공개 주소의 두 파일 해시 일치, 실제 사이트 재난 영역 상세 화면에 새 문장 표시
+- 되돌리기: `/root/backup/staywith-pre-hazardnote-20261129.tgz` 를 `/root/ror_sites` 에서 풀기
+
+## 배포 기록 (2026-11-29, 열다섯 번째) — "Places & alerts" 패널을 미국용으로, 한국 건물 확인 기능 제거
+- 올린 파일: `site_en/assets/ror-places.js`, `site_en/assets/ror-onboard.js`, `site_en/index.html`(자산 버전 `20261129g`). 점수 계산 변화 없음, API 재시작 없음
+- 서버에서 지운 파일: `site_en/assets/` 의 `building-data.js`, `ror-building.js`. 이 PC에서는 `_unused/kr-reference/` 에 보관
+- 내용: 미국 화면은 집(8개 질문의 ZIP 카운티)·직장(ZIP 입력)·비교·현재 위치·알림·저장만 표시. 한국 시·도 선택, 지역 학습, 휴대폰↔PC 연결, 건물 확인은 미국 화면에서 숨김. 저장되는 것은 카운티 코드·주·이름
+- 확인: 공개 주소의 세 파일 해시 일치, 건물 파일 두 주소는 404, 실제 사이트에서 ZIP 98101 → 집 "King, WA", 직장 33101 → "Miami-Dade, FL" 와 비교표 표시, 한글·선택 상자 없음, 불러오기 실패 없음
+- 확인 못 한 것: "Check my location now" 버튼(브라우저 위치 권한 필요)
+- 되돌리기: `/root/backup/staywith-pre-places-20261129.tgz` 를 `/root/ror_sites` 에서 풀기(지운 두 파일 포함)
+
+## 배포 기록 (2026-11-29, 열네 번째) — 영문 사이트에서 한국 자료 파일 세 개 제거
+- 올린 파일: `site_en/index.html`(세 파일을 불러오는 줄 삭제, 자산 버전 `20261129e`)
+- 서버에서 지운 파일: `site_en/assets/` 의 `hotspot-data.js`, `npay-data.js`, `facts-data.js`. 이 PC에서는 `_unused/kr-reference/` 로 옮겨 보관(`npay-data.js` 는 한국 사이트 원본과 내용이 다름)
+- 확인: 공개 주소의 index.html 해시 일치, 세 파일 주소는 404, 실제 사이트가 불러오기 실패 없이 뜨고 상세 화면 정상
+- 참고: 예전 페이지를 보관 중인 브라우저는 잠시 세 파일을 요청해 404 를 받지만 화면 동작에는 영향 없음
+- 되돌리기: `/root/backup/staywith-pre-krfiles-20261129.tgz` 를 `/root/ror_sites` 에서 풀기(지운 세 파일 포함)
+
+## 배포 기록 (2026-11-29, 열세 번째) — 영문 사이트의 나머지 한국 참고 패널 제거
+- 올린 파일: `site_en/assets/ror-risk.js`, `site_en/index.html`(자산 버전 `20261129d`). 점수 계산 변화 없음, API 재시작 없음
+- 내용: 미국 점수 화면에서 건강(비급여 진료비)·돈(도산)·재난(풍수해 보험금)·법률(민사 사건) 한국 참고 패널과 그 출처 제거. 아홉 영역 모두 미국 기관 출처만 표시
+- 확인: 공개 주소의 파일 해시 일치, 실제 사이트에서 아홉 영역 상세 화면에 "Korea"·원화·한글 없음
+- 남은 일: 영문 페이지가 화면에 쓰지 않는 한국 자료 파일 세 개(`hotspot-data.js`, `npay-data.js`, `facts-data.js`)를 여전히 내려받음
+- 되돌리기: `/root/backup/staywith-pre-krpanel2-20261129.tgz` 를 `/root/ror_sites` 에서 풀기
+
+## 배포 기록 (2026-11-29, 열두 번째) — 영문 운전 영역의 한국 참고 항목 정리
+- 올린 파일: `site_en/assets/ror-risk.js`, `site_en/index.html`(자산 버전 `20261129c`). 점수 계산 변화 없음, API 재시작 없음
+- 내용: 미국 점수 화면의 운전 영역에서 한국 교통사고 비용 패널과 한국 기관 출처(국토교통부·기상청) 제거. 환율 안내 문구는 한국 기관이 출처에 있는 화면에만 표시
+- 확인: 공개 주소의 파일 해시 일치, 실제 사이트 샘플 화면에서 운전·범죄 영역에 한국 항목 없음(질문에 답한 상태는 같은 파일로 미리보기에서 확인)
+- 남은 일: 건강·돈·재난·법률 영역의 한국 참고 패널("South Korea" 표기)은 그대로
+- 되돌리기: `/root/backup/staywith-pre-krpanel-20261129.tgz` 를 `/root/ror_sites` 에서 풀기
+
+## 배포 기록 (2026-11-29, 열한 번째) — 미국 나이 조정을 미국 자료·생애주기 6단계로, 엔진 2.7.0
+- 올린 파일: `api/engine.js`, `api/model.js`(화면에 보내지 않을 출처 문구 두 항목 추가), `api/us/calib-data.js`, `site_en/index.html`(자산 버전 `20261129b`), `site_en/assets/` 의 ror-core·ror-risk `.js`. `ror_api_en` 재시작
+- 내용: 미국 점수의 사기(`usFraudAge`, FTC 2024 + Census 2024)·교통사고(`usRoadAge`, NHTSA 2023) 나이 조정. 단계 18–24 · 25–34 · 35–54 · 55–64 · 65–74 · 75+. 한국 나이 통계는 한국 점수에만 사용
+- 확인: 일회용 컨테이너 시험(한국 같은 입력 513점으로 동일), 서버 파일 해시 일치, 실제 사이트에서 40세·ZIP 98101 → `usRoadAge −10.2`, `usFraudAge +0.1`, 엔진 2.7.0 표시
+- 남은 일: 영문 사이트 운전 영역 상세 화면에 한국 참고 패널·한국 기관 출처·환율 문구가 그대로 나옴(점수와 무관)
+- 되돌리기: `/root/backup/staywith-pre-age-20261129.tgz` 를 `/root/ror_sites` 에서 풀고 `docker restart ror_api_en`
+
+## 배포 기록 (2026-11-29, 열 번째) — 영문 사이트의 한국어 연령대 표시 수정
+- 올린 파일: `site_en/assets/ror-risk.js`(사기 항목 연령대를 영어로: "40대" → "age 40–49"), `site_en/index.html`(자산 버전 `20261129a` 로만 변경). 점수 계산 변화 없음, API 재시작 없음
+- 확인: 공개 주소의 두 파일 해시 일치, 실제 사이트에서 "Phone scams · age 40–49" 표시, 화면에 한글 없음
+- 남은 일: 미국 점수에 한국 연령 통계 두 가지(전화 사기 +1.1, 교통사고 −12.8, 40세 기준)가 쓰임. 출처에는 표시되지만 근거가 약한 가정
+- 되돌리기: `/root/backup/staywith-pre-band-20261129.tgz` 를 `/root/ror_sites` 에서 풀기
+
+## 배포 기록 (2026-11-29, 아홉 번째) — 카운티 재산범죄 조정(FBI 2024) 켜짐
+- 올린 파일: `site_en/assets/us/regions.json` 하나 (sha256 `02d30bff…`, 296,598바이트). 엔진·화면 코드는 여덟 번째 배포 그대로, API 재시작 없음
+- 내용: 카운티 2,201곳·47개 주의 재산범죄 비율(전국 10만 명당 1,837건 대비). 값이 없는 카운티는 주 값, 주 값도 없으면(FL·LA·MS·WV) 조정 없음
+- 자료 규칙: 12개월 모두 보고한 기관만 합산, 기관이 카운티 인구의 80% 이상을 덮을 때만 채택. 보고 안 한 달이 0으로 나오는 문제로 기관 421곳 제외(연간 10만 명당 90건 미만 기준은 자체 판단값)
+- 확인: 공개 주소의 파일 해시 일치, 실제 사이트에서 ZIP 98101(킹 카운티, 1.968배) → 범죄 영역 `usCrime −64.6`
+- 참고: 브라우저가 regions.json 을 1시간 보관하므로 기존 방문자는 최대 1시간 뒤 반영
+- 되돌리기: `/root/backup/staywith-pre-crime-20261129.tgz` 를 `/root/ror_sites` 에서 풀기
+
+## 배포 기록 (2026-11-28, 여덟 번째) — 최신 실업률(BLS), 성인 인구(Census), 주별 물가 보정(BEA), 엔진 2.6.0
+- 올린 파일: `site_en/index.html`, `privacy.html`, `terms.html`(버전 표기만), `site_en/assets/` 의 ror-onboard·ror-risk·ror-core `.js`, `site_en/assets/us/regions.json`, `api/engine.js`, `api/us/calib-data.js`
+- `ror_api_en` 재시작. 한국 계산 결과는 동일(같은 입력 527점)
+- API 키는 이 PC의 `.env` 에만 있고 서버에는 올리지 않음 (표는 이 PC에서 만들어 결과 파일만 올림)
+- 범죄 조정(`usCrime`)은 엔진에 들어 있지만 자료가 없어 꺼져 있음. FBI 자료를 다 받은 뒤 `regions.json` 을 다시 올리면 켜짐
+- 되돌리기: `/root/backup/staywith-pre-keys-20261128.tgz` 를 `/root/ror_sites` 에서 풀고 `docker restart ror_api_en`
+
+### 23번째 배포 (2026-11-29) — 남은 수작업 값 다섯 가지를 미국 통계로 (엔진 2.10.0, 버전 o)
+- 올린 파일 6개: `api/engine.js`, `api/us/calib-data.js`, `site_en/index.html`, `site_en/assets/ror-core.js`, `ror-risk.js`, `ror-onboard.js`. `docker restart ror_api_en`.
+- 백업: `/root/backup/staywith-pre-round2-20261129.tgz` (600).
+- 올리기 전: 서버 7개 파일이 22번째 배포본과 같음을 해시로 확인, `ror-onboard.js` 는 서버 사본과 한 줄(건강 보기)만 다름을 확인. 컨테이너 시험(node:20-alpine, 네트워크 없음): 한국 225건 동일, `/api/model?set=us` 200(3,742바이트, 한글 없음), `/api/model` 200, health 200.
+- 올린 뒤: 해시 6개 일치, 로그 `engine 2.10.0`. 실제 사이트 확인: 버전 20261129o, 건강 보기 Excellent/Very good/Good/Fair/Poor, 새 단계 usOccRoad·usOccMind·usHouseJobs·usSelfHealth 와 출처(NIOSH 등) 영어 표시, 예시 총점 499.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-round2-20261129.tgz && docker restart ror_api_en`.
+- 근거: `docs/US-data-sources-and-API-spec.md` O절.
+
+### 24번째 배포 (2026-11-29) — 건강 질문 다시 묻기 (버전 p)
+- 영어 건강 보기가 바뀌기 전에 답을 저장한 방문자에게 그 질문 하나만 다시 묻는다. 저장된 답의 `hs: 2` 가 새 보기로 답했다는 표시(`ror-onboard.js` 의 `HEALTH_SCALE`, `healthStale`, `askHealthAgain`).
+- 올린 파일 2개: `site_en/index.html`(버전 표기), `site_en/assets/ror-onboard.js`. API 재시작 없음.
+- 백업: `/root/backup/staywith-pre-reask-20261129.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf` 그 파일.
+- 올리기 전 서버 2개 파일이 23번째 배포본과 같음을 확인, 올린 뒤 해시 일치. 실제 사이트 확인: 옛 답(표시 없음)을 넣고 열면 "One question to answer again" 창이 뜨고, 답하면 점수가 다시 계산되며 다시 묻지 않음.
+- 브라우저에서 눌러 보지 못한 것: 암호로 잠근 데이터의 잠금 해제 뒤 경로(코드 검토로만 확인).
+- (추가 확인, 같은 날) 암호로 잠근 데이터 경로를 미리보기(배포한 것과 같은 파일)에서 직접 확인: 잠금 해제 → ID 만들기 창이 열려 있는 동안은 끼어들지 않음 → 그 창을 닫으면 다시 묻기 → 답하면 금고가 새로 암호화되어 저장(따로 복호화해 `health`·`hs: 2` 확인, 평문 사본 없음) → 다시 열고 잠금을 풀어도 다시 묻지 않음.
+
+### 25번째 배포 (2026-11-29) — 나이·성별에 따른 사고 값을 CDC 통계로 (엔진 2.11.0, 버전 q)
+- 올린 파일 5개: `api/engine.js`, `api/us/calib-data.js`, `site_en/index.html`, `site_en/assets/ror-core.js`, `ror-risk.js`. `docker restart ror_api_en`.
+- 백업: `/root/backup/staywith-pre-accage-20261129.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf` 그 파일 `&& docker restart ror_api_en`.
+- 올리기 전: 서버 7개 파일이 24번째 배포본과 같음을 확인. 컨테이너 시험: 한국 225건 동일, `/api/model?set=us` 200(4,010바이트, 한글 없음), `/api/model` 200, health 200.
+- 올린 뒤: 해시 5개 일치, 로그 `engine 2.11.0`. 실제 사이트: 버전 20261129q, 사고 영역에 `usAccAge` 단계("Injury costs · men, midlife (age 35–54)")와 출처 "Centers for Disease Control and Prevention (WISQARS)" 표시, 예시 총점 503.
+- CDC WISQARS 자료 이용 약관은 사이트 소유자가 직접 동의. 전국 합계만 사용. 근거: `docs/US-data-sources-and-API-spec.md` P절.
+
+### 26번째 배포 (2026-11-29) — 엔진 2.12.0: 고용 상태별 마음, 성별 사기 피해
+- 내용: 자영업·학생·전업주부·구직 중·은퇴의 마음 점수를 CDC BRFSS 2024(고용 상태별 우울증 진단·잦은 정신적 고통)로, 성별 → 범죄를 BJS 2017 금융사기 피해율(`usFraudSex`)로 교체. 공무원 마음·주거·비근로자 돈·소득/저축 곡선은 수작업 유지(사이트 문구에 명시).
+- 올린 파일 5개: `api/engine.js`, `api/us/calib-data.js`, `site_en/index.html`, `site_en/assets/ror-core.js`, `ror-risk.js`. `docker restart ror_api_en`.
+- 백업: `/root/backup/staywith-pre-round4-20261129.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf` 그 파일 `&& docker restart ror_api_en`.
+- 올리기 전: 서버 9개 파일이 25번째 배포본과 같음을 확인. 컨테이너 시험: 한국 225건 동일, `/api/model?set=us` 200(4,078바이트, 한글 없음), `/api/model` 200, health 200.
+- 올린 뒤: 해시 5개 일치, 로그 `engine 2.12.0`. 실제 사이트: 버전 20261129r, 40세 여성·구직 중 예시에서 마음에 "Work · mental health… · Unemployed / job hunting"(CDC 출처), 범죄에 "Financial fraud · women"(Bureau of Justice Statistics) 표시, 예시 총점 491, 콘솔 오류 없음.
+- 근거: `docs/US-data-sources-and-API-spec.md` Q절. 로컬 시험 100개 통과.
+
+### 27번째 배포 (2026-11-29) — 화면 문구를 실제 동작에 맞춤, "전부 삭제" 보완
+- 내용: 서버로 가는 것 안내(상위 위험 영역 3개·그룹 표시 포함), 알림은 대기질만, 암호 복구 때 답이 한 번 전송됨, 수작업 값 안내, 피드의 9개 영역 이름을 실제대로 고침. "전부 삭제"는 점수·계정 삭제가 서버에서 확인된 뒤에만 브라우저 자료를 지우고, 알림 구독·연결한 장소 목록·브라우저 파일 보관함도 지움(실패 시 아무것도 지우지 않고 안내).
+- 올린 파일 5개: `site_en/index.html`, `site_en/privacy.html`, `site_en/assets/ror-onboard.js`, `ror-places.js`, `ror-account.js`. API 재시작 없음. 개인정보처리방침 원문은 `tools/legal/privacy.html`에도 같은 내용 반영(시행일 11월 29일).
+- 백업: `/root/backup/staywith-pre-wording-20261129.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf` 그 파일.
+- 올리기 전: 서버 5개 파일을 내려받아 로컬과 비교, 의도한 줄만 다름을 확인. 올린 뒤: 해시 5개 일치.
+- 실제 사이트: 버전 20261129t, 문구 변경 확인, 시험 점수 1건을 만들고 "전부 삭제" → 서버 기록 8→7건, 브라우저 자료 삭제, 콘솔 오류 없음. 계정·알림 구독 삭제는 실제 계정을 만들지 않아 실제 서버에서는 확인하지 않음(요청 형식은 코드 검토로 확인).
+- 남은 것: 2단계의 "서버에서 계산" 문구는 꺼진 경로라 그대로 둠.
