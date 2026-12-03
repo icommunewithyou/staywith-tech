@@ -46,7 +46,7 @@ try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { store = {
 let saveT = null;
 function persist() { clearTimeout(saveT); saveT = setTimeout(() => { fs.writeFile(FILE + '.tmp', JSON.stringify(store), () => fs.rename(FILE + '.tmp', FILE, () => {})); }, 300); }
 
-const ALLOWED = ['token', 'stage', 'score_total', 'score_modules', 'band_95', 'factors', 'cohort_key', 'data_completeness', 'source_mode', 'versions'];
+const ALLOWED = ['token', 'stage', 'index_total', 'index_modules', 'index_band_95', 'factors', 'cohort_key', 'data_completeness', 'source_mode', 'versions'];
 const FORBIDDEN = /income|asset|salary|health|address|birth|loan|repay|visit|chronic|credit|name|email|phone|age$|sex|sido|sgg|dep|stock|invest|deriv|coin/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,10 +54,11 @@ function validateScore(p) {
   if (!p || typeof p !== 'object') return 'body';
   if (!UUID.test(p.token || '')) return 'token';
   for (const k of Object.keys(p)) if (!ALLOWED.includes(k)) return 'field:' + k;
-  if (typeof p.score_total !== 'number' || p.score_total < 0 || p.score_total > 1000) return 'score_total';
-  if (!p.score_modules || typeof p.score_modules !== 'object') return 'score_modules';
-  for (const k of Object.keys(p.score_modules)) { if (!/^M[1-9]$/.test(k) || typeof p.score_modules[k] !== 'number') return 'score_modules:' + k; }
-  if (!Array.isArray(p.band_95) || p.band_95.length !== 2) return 'band_95';
+  /* the index has no ceiling by design (a bad tail is expressible); 5000 = 50 months of pay is the sanity bound */
+  if (typeof p.index_total !== 'number' || p.index_total < 0 || p.index_total > 5000) return 'index_total';
+  if (!p.index_modules || typeof p.index_modules !== 'object') return 'index_modules';
+  for (const k of Object.keys(p.index_modules)) { if (!/^M[1-9]$/.test(k) || typeof p.index_modules[k] !== 'number') return 'index_modules:' + k; }
+  if (!Array.isArray(p.index_band_95) || p.index_band_95.length !== 2) return 'index_band_95';
   if (!Array.isArray(p.factors) || p.factors.length > 5) return 'factors';
   for (const f of p.factors) { if (!/^M[1-9]$/.test(f.aru || '') || typeof f.share_bucket !== 'string' || f.share_bucket.length > 8) return 'factor'; for (const k of Object.keys(f)) if (FORBIDDEN.test(k) && k !== 'aru') return 'factor:' + k; }
   const c = p.cohort_key || {};
@@ -66,7 +67,7 @@ function validateScore(p) {
 }
 function cohortKey(c) { c = c || {}; return [c.country || '', c.age_band || '', c.region || '', c.occ || ''].join('|'); }
 function cohortStats(key) {
-  const vals = Object.values(store).filter(r => r.ck === key).map(r => r.score_total).sort((a, b) => a - b);
+  const vals = Object.values(store).filter(r => r.ck === key && typeof r.index_total === 'number').map(r => r.index_total).sort((a, b) => a - b);
   const n = vals.length;
   if (n < 50) return { n, median: null, k_anonymous: false };
   return { n, median: vals[Math.floor(n / 2)], k_anonymous: true };
@@ -127,7 +128,7 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const err = validateScore(b);
       if (err) return json(res, 400, { error: 'rejected', field: err });
-      const rec = { stage: b.stage, score_total: b.score_total, score_modules: b.score_modules, band_95: b.band_95, factors: b.factors, ck: cohortKey(b.cohort_key), data_completeness: b.data_completeness, source_mode: b.source_mode, versions: b.versions, updated_at: new Date().toISOString() };
+      const rec = { stage: b.stage, index_total: b.index_total, index_modules: b.index_modules, index_band_95: b.index_band_95, factors: b.factors, ck: cohortKey(b.cohort_key), data_completeness: b.data_completeness, source_mode: b.source_mode, versions: b.versions, updated_at: new Date().toISOString() };
       store[b.token] = rec; persist();
       return json(res, 200, { ok: true, cohort: cohortStats(rec.ck) });
     }

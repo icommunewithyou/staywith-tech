@@ -286,7 +286,7 @@ test('a missing or broken person table brings the hand-set values back, and noth
       for (const [mod, f] of [['M3', 'usOccRoad'], ['M8', 'usOccMind'], ['M4', 'usHouseJobs'], ['M1', 'usSelfHealth'], ['M2', 'usAccAge']]) assert.equal(step(r, mod, f), undefined, f);
       assert.equal(step(r, 'M2', 'sex').v, E.TABLES.SEX.m.M2);
       assert.equal(step(r, 'M1', 'health').v, E.TABLES.HEALTH[1]); assert.equal(step(r, 'M1', 'sex').v, E.TABLES.SEX.m.M1);
-      assert.ok(Number.isFinite(r.total));
+      assert.ok(Number.isFinite(r.idx));
     }
   } finally { USC.meta.person = saved; }
 });
@@ -297,8 +297,8 @@ test('answers outside the lists fall back the way the hand-set tables do', () =>
     assert.equal(step(r, 'M8', 'usAlone'), undefined, String(house));
     assert.equal(step(r, 'M8', 'house').v, E.TABLES.HOUSE[0][0]);
   }
-  for (const occ of [99, -1, 'abc']) { const r = E.stage1({ ...base, occ }); assert.ok(Number.isFinite(r.total)); assert.equal(step(r, 'M2', 'occ'), undefined); }
-  for (const age of [undefined, '', 18, 200]) assert.ok(Number.isFinite(E.stage1({ ...base, age }).total));
+  for (const occ of [99, -1, 'abc']) { const r = E.stage1({ ...base, occ }); assert.ok(Number.isFinite(r.idx)); assert.equal(step(r, 'M2', 'occ'), undefined); }
+  for (const age of [undefined, '', 18, 200]) assert.ok(Number.isFinite(E.stage1({ ...base, age }).idx));
 });
 
 test('Korean results carry no trace of the U.S. change', () => {
@@ -357,7 +357,7 @@ test('out-of-pocket spending by self-rated health replaces the hand-set Health v
   const at = (health) => step(E.stage1({ ...base, health }), 'M1', 'usSelfHealth');
   for (let h = 0; h <= 4; h++) { assert.equal(at(h).v, pts(0.5 + 0.5 * P.health.rr[h]), 'health ' + h); assert.equal(step(E.stage1({ ...base, health: h }), 'M1', 'health'), undefined); }
   assert.ok(at(0).v > at(2).v && at(2).v > at(4).v);
-  for (const health of [9, -1, 'x', undefined, '']) { const r = E.stage1({ ...base, health }); assert.equal(step(r, 'M1', 'usSelfHealth'), undefined, String(health)); assert.ok(Number.isFinite(r.total)); }
+  for (const health of [9, -1, 'x', undefined, '']) { const r = E.stage1({ ...base, health }); assert.equal(step(r, 'M1', 'usSelfHealth'), undefined, String(health)); assert.ok(Number.isFinite(r.idx)); }
 });
 
 test('stage 2: a chronic-condition record replaces exactly what stage 1 applied for self-rated health', () => {
@@ -372,7 +372,7 @@ test('stage 2: a chronic-condition record replaces exactly what stage 1 applied 
 
 test('answers outside the lists never reach the second-round steps either', () => {
   for (const house of [99, -1, 8, true, 'abc']) assert.equal(step(E.stage1({ ...base, house }), 'M4', 'usHouseJobs'), undefined, String(house));
-  for (const occ of [99, -1, 'abc']) { const r = E.stage1({ ...base, occ }); assert.ok(Number.isFinite(r.total)); }
+  for (const occ of [99, -1, 'abc']) { const r = E.stage1({ ...base, occ }); assert.ok(Number.isFinite(r.idx)); }
 });
 
 /* ---- third round: accidents by age and sex (CDC WISQARS) ---- */
@@ -408,7 +408,7 @@ test('accidents: a broken or missing table keeps the hand-set values, and odd ag
     const r = E.stage1({ ...base, age: 30, sex: 'm' });
     assert.equal(step(r, 'M2', 'usAccAge').x.sex, undefined); assert.equal(step(r, 'M2', 'sex').v, E.TABLES.SEX.m.M2);
   } finally { USC.meta.person = saved; }
-  for (const age of [undefined, '', 'x', -5, 0, 17, 150]) assert.ok(Number.isFinite(E.stage1({ ...base, age }).total), String(age));
+  for (const age of [undefined, '', 'x', -5, 0, 17, 150]) assert.ok(Number.isFinite(E.stage1({ ...base, age }).idx), String(age));
 });
 
 /* ---- fourth round: mental health of people not working and the self-employed (CDC BRFSS), fraud by sex (BJS) ---- */
@@ -428,7 +428,7 @@ test('financial fraud by sex replaces the hand-set Crime value of sex', () => {
     assert.equal(step(r, 'M6', 'sex'), undefined);
   }
   assert.ok(step(E.stage1({ ...base, sex: 'f' }), 'M6', 'usFraudSex').v < 0 && step(E.stage1({ ...base, sex: 'm' }), 'M6', 'usFraudSex').v > 0);
-  for (const sex of [undefined, '', 'x', 1]) { const r = E.stage1({ ...base, sex }); assert.equal(step(r, 'M6', 'usFraudSex'), undefined, String(sex)); assert.ok(Number.isFinite(r.total)); }
+  for (const sex of [undefined, '', 'x', 1]) { const r = E.stage1({ ...base, sex }); assert.equal(step(r, 'M6', 'usFraudSex'), undefined, String(sex)); assert.ok(Number.isFinite(r.idx)); }
   const saved = USC.meta.person;
   try {
     for (const fraudSex of [undefined, null, {}, { m: 0, f: 0 }, { m: 'a', f: 'b' }]) {

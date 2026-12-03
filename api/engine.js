@@ -1,5 +1,7 @@
 /* ROR Labs risk engine — runs on the device (browser and app) and in the API (no-store compute).
-   Score scale: 500 = the national average adult; every doubling of expected loss costs 100 points.
+   Scale: the ROR index. 100 = one month of your own pay lost per year (T below) — a fixed, published line that
+   does not move when other people change. The index is b/T, so 1 point = 1% of a month's pay, and the area
+   indices add up to the total exactly. Module points (m) stay internal: they are how the data steps compose.
    Expected yearly loss = your yearly income × the average loss rate of each area (calib-data.js), so the same risk
    is a bigger won amount for a bigger income.
    Data comes through one door, get(globalName, fileName): the server reads the files next to this one; the browser
@@ -10,7 +12,7 @@
   else root.ROREngine = factory(function (g) { return root[g] || null; });
 })(typeof self !== 'undefined' ? self : this, function (get) {
   'use strict';
-  var VERSION = '2.12.0';
+  var VERSION = '3.0.0';   /* 2.12.0 + the risk index (rorlabs-ai engine 3.0.0) */
   /* calibration (tools/build-calibration.js): national loss per adult for each area → weights W and the average loss
      rate C. Without it the engine falls back to the old hand-set starting points. */
   var CAL = get('RORCalib', 'calib-data.js');
@@ -33,6 +35,11 @@
   var KRCAL = { id: 'KR', W: W, C: C, L: CAL ? CAL.L : null };
   var USCAL = USOK ? { id: 'US', W: USC.W, C: USC.meta.F, L: USC.L } : KRCAL;
   function calOf(country) { return country === 'US' ? USCAL : KRCAL; }
+  /* T = the reference line: one month of income lost per year. Fixed and published; never recomputed from a
+     population. (For reference only: the national average adult sits at C = 8.57% = 1.03 months.) */
+  var T = 1 / 12;
+  var GRADES = [[50, 'safe+'], [75, 'safe'], [100, 'ok'], [150, 'watch'], [300, 'risk'], [Infinity, 'risk+']];
+  function gradeOf(idx) { for (var i = 0; i < GRADES.length; i++) if (idx < GRADES[i][0]) return GRADES[i][1]; return 'risk+'; }
 
   /* ---- Korea regions: 시·도 → 시·군·구 (특례시 marked with *) ---- */
   var KR_REGIONS = {
@@ -181,7 +188,8 @@
   function clip(v) { return Math.max(0, Math.min(1000, Math.round(v))); }
   function pts(factor) { return -100 * Math.log(factor) / Math.LN2; }        /* loss × factor → points */
   function r1(v) { return Math.round(v * 10) / 10; }
-  /* burden = expected yearly loss as a share of income. Every area at 500 → the national average adult (C). */
+  /* burden = expected yearly loss as a share of income. Module points m are the internal substrate; the index the
+     user sees is burden / T. Nothing in the index is anchored to the national average any more. */
   function burden(m, country) { var K = calOf(country), b = 0, k; for (k in m) b += K.C * K.W[k] * Math.pow(2, (500 - m[k]) / 100); return b; }
   function shares(m, country) { var K = calOf(country), b = burden(m, country), o = {}, k; for (k in m) o[k] = K.C * K.W[k] * Math.pow(2, (500 - m[k]) / 100) / b; return o; }
   function weights(country) { return calOf(country).W; }
@@ -215,10 +223,17 @@
   }
   function finish(m, A, meta, tr, tr2, country) {
     var k; for (k in m) m[k] = clip(m[k]);
-    var K = calOf(country), b = burden(m, country), total = clip(500 + 100 * Math.log2(K.C / b));
-    var sorted = Object.keys(m).sort(function (a, c) { return m[a] - m[c]; });
-    var sh = shares(m, country), band = bandOf(tr, sh, tr2, K);
-    var out = { m: m, total: total, lo: clip(total - band), hi: clip(total + band), band: band, el: b * A, A: A, top: sorted.slice(0, 3), best: sorted[sorted.length - 1], shares: sh, version: VERSION, cal: K.id };
+    var K = calOf(country), b = burden(m, country), idx = b / T * 100;
+    var mi = {}, k2; for (k2 in m) mi[k2] = r1(K.C * K.W[k2] * Math.pow(2, (500 - m[k2]) / 100) / T * 100);
+    /* top = where the money actually goes (biggest index), not the lowest module points: a small-weight area with
+       low points can cost less than a big-weight area with average points. */
+    var sorted = Object.keys(mi).sort(function (a, c) { return mi[c] - mi[a]; });
+    var sh = shares(m, country), bp = bandOf(tr, sh, tr2, K);
+    /* the uncertainty band is computed in points; ±p points is ×2^(∓p/100) on the index */
+    var lo = idx * Math.pow(2, -bp / 100), hi = idx * Math.pow(2, bp / 100);
+    var out = { m: m, mi: mi, idx: r1(idx), idxLo: r1(lo), idxHi: r1(hi), band: bp, grade: gradeOf(idx),
+      el: b * A, elLo: lo / 100 * T * A, elHi: hi / 100 * T * A, elMonths: Math.round(b * 1200) / 100,
+      A: A, T: T, top: sorted.slice(0, 3), best: sorted[sorted.length - 1], shares: sh, version: VERSION, cal: K.id };
     for (k in meta) out[k] = meta[k];
     return out;
   }
@@ -508,7 +523,7 @@
     if (+s2.screenHours > 0) add('M8', -Math.max(0, Math.min(20, ((+s2.screenHours) - 4) * 4)), 'screen', { h: +s2.screenHours });
     if (s2.propertyOwned) add('M5', 6, 'owned', true);
     var r = finish(m, A, { stage: 2, dsr: Math.round(dsr * 100) }, r1s.trace, tr2, s1.country);
-    r.stage1Total = r1s.total; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;   /* stage-1 steps, stage-2 changes, and the stage-1 module scores */
+    r.stage1Idx = r1s.idx; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;   /* stage-1 steps, stage-2 changes, and the stage-1 module scores */
     return r;
   }
 
@@ -518,12 +533,12 @@
   /* the only payload the server may keep (business plan §4.5) */
   function serverPayload(token, s1, r) {
     var factors = r.top.map(function (k) { return { aru: k, share_bucket: bucket(r.shares[k]), controllable: k === 'M3' || k === 'M4' || k === 'M1' }; });
-    var mods = {}; for (var k in r.m) mods[k] = r.m[k];
-    return { token: token, stage: r.stage, score_total: r.total, score_modules: mods, band_95: [r.lo, r.hi], factors: factors,
+    var mods = {}; for (var k in r.mi) mods[k] = r.mi[k];
+    return { token: token, stage: r.stage, index_total: r.idx, index_modules: mods, index_band_95: [r.idxLo, r.idxHi], factors: factors,
       cohort_key: { country: s1.country || 'KR', age_band: ageBand(s1.age), region: s1.sido || s1.regionName || '', occ: OCC_GROUP[s1.occ] || 'office' },
       data_completeness: r.stage === 2 ? 0.85 : 0.45, source_mode: r.stage === 2 ? 'secure' : 'local', versions: { engine: VERSION } };
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, shares: shares, weights: weights, baseline: baseline, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, usEffects: usEffects, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, shares: shares, weights: weights, baseline: baseline, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, usEffects: usEffects, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
 });

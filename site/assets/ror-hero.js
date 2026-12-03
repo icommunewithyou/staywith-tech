@@ -1,8 +1,8 @@
 /* ROR Labs — 첫 화면 위험 카드 터널 (CSS 3D). 사이트 기본 화면.
    카드 9장 = 계산 엔진의 위험 영역 M1~M9. 카메라는 수직 원통의 안쪽 벽 가까이에 서 있어서
-   먼 벽(가운데)은 작게, 옆 벽은 크게 다가온다(Melius식 복도). 복도 끝에 내 점수 구슬.
+   먼 벽(가운데)은 작게, 옆 벽은 크게 다가온다(Melius식 복도). 복도 끝에 내 지수 구슬.
    - 글자는 전부 HTML이라 늘 선명하다. Three.js 없음.
-   - 점수·비중은 시작할 때 RORLabs._.cur()로, 이후에는 document의 'ror:score' 이벤트로 받는다.
+   - 지수·비중은 시작할 때 RORLabs._.cur()로, 이후에는 document의 'ror:score' 이벤트로 받는다.
    - 움직임 줄이기면 자동 회전하지 않는다. 화면 밖이거나 탭이 숨겨지면 멈춘다.
    순수 계산 함수(heroFit·cardAngle·cardOpacity)는 node에서도 쓰도록 module.exports로 내보낸다. */
 (function(root){
@@ -71,11 +71,12 @@
   /* two stops of the brand wave per card, so the nine cards read as one family */
   var ART={M1:['#DFF4FE','#7FD3FB'],M2:['#E3EEFF','#7FB5FD'],M3:['#E6E8FF','#8F8DFD'],M4:['#ECE6FF','#A68BFF'],M5:['#F4ECFF','#D8C4FE'],
            M6:['#E1F6FE','#5CC8FB'],M7:['#E8ECFF','#9BB7FF'],M8:['#EEE8FF','#B59BFF'],M9:['#F6F0FF','#EED5FE']};
-  var T=KO?{loss:'1년 예상 손해 ',more:' · 자세히 보기',sample:'샘플'}:{loss:'Expected yearly loss ',more:' · see details',sample:'sample'};
+  var T=KO?{loss:'1년 예상 손해 ',more:' · 자세히 보기',sample:'샘플',inc:function(p){return '1년에 연소득의 '+p+'%';},rank:function(n){return '안전 순위 '+n.toLocaleString('ko-KR')+'위 / 1만 명';}}
+          :{loss:'Expected yearly loss ',more:' · see details',sample:'sample',inc:function(p){return p+'% of yearly income';},rank:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';}};
 
   var box=document.getElementById('hero-tunnel');
   if(!box)return;
-  var ring=box.querySelector('.ring'),numEl=box.querySelector('.score .num'),smpEl=box.querySelector('.score .smp');
+  var ring=box.querySelector('.ring'),numEl=box.querySelector('.score .num'),smpEl=box.querySelector('.score .smp'),incEl=box.querySelector('.score .inc'),rankEl=box.querySelector('.score .rank');
   var still=/[?&]still=1\b/.test(location.search);
   try{still=still||matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
 
@@ -90,11 +91,16 @@
     return {k:k,el:b,pct:b.querySelector('.pct'),won:b.querySelector('.won')};
   });
 
-  /* score, shares and yearly loss: r = {total, el, shares:{M1..M9}, stage} (stage 0 = sample) */
+  /* index, shares and yearly loss: r = {idx, el, shares:{M1..M9}, stage} (stage 0 = sample); the orb also shows the share of yearly income and the safety rank */
   function set(r){
     if(!r)return;
-    if(r.total)numEl.textContent=String(Math.round(r.total));
-    if(smpEl)smpEl.textContent=r.stage?'':T.sample;
+    if(r.idx!=null){
+      numEl.textContent=String(Math.round(r.idx));
+      /* share of yearly income and safety rank come from ror-onboard.js, which holds the rank table */
+      var I=root.RORLabs&&root.RORLabs._;
+      if(I&&I.rankOf){if(incEl)incEl.textContent=T.inc(I.incPct(r));if(rankEl)rankEl.textContent=T.rank(I.rankOf(r.idx));}
+    }
+    if(smpEl){smpEl.textContent=r.stage?'':T.sample;smpEl.hidden=!!r.stage;}
     var sh=r.shares||{};
     cards.forEach(function(c){
       var s=+sh[c.k]||0,p=Math.round(s*100);

@@ -10,8 +10,8 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ROR Labs · Your risk, in one score</title>
-<meta name="description" content="Health, money, driving, home and peace of mind, rolled into one score out of 1,000. The math runs on your phone, and you decide what gets shared.">
+<title>ROR Labs · What your risk costs you in a year</title>
+<meta name="description" content="Health, money, driving, home and peace of mind, worked out into what they could cost you in a year. Divide the index by 12 and you get the share of your yearly income at risk. The math runs on your phone, and you decide what gets shared.">
 <link rel="canonical" href="https://staywith.tech/">
 <link rel="alternate" hreflang="en" href="https://staywith.tech/">
 <link rel="alternate" hreflang="x-default" href="https://staywith.tech/">
@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261129t">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261203a">
 </head>
 <body>
 <nav class="nav">
@@ -50,29 +50,29 @@
     <button class="theme" id="themeBtn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
     </button>
-    <a class="btn btn-accent" href="#today">Get your score</a>
+    <a class="btn btn-accent" href="#today">Get your index</a>
   </div>
 </nav>
 
 <header class="hero">
   <div class="hero-head">
-    <ul class="chips" aria-label="What goes into the score"><li>Health</li><li>Money</li><li>Driving</li><li>Home</li><li>Mind</li><li><i class="ph ph-device-mobile" aria-hidden="true"></i>Calculated on your phone</li></ul>
-    <h1>Everything you worry about,<br><em>in one score.</em></h1>
+    <ul class="chips" aria-label="What goes into the index"><li>Health</li><li>Money</li><li>Driving</li><li>Home</li><li>Mind</li><li><i class="ph ph-device-mobile" aria-hidden="true"></i>Calculated on your phone</li></ul>
+    <h1>Everything you worry about,<br><em>in one number.</em></h1>
   </div>
   <div class="tunnel" id="hero-tunnel" role="group" aria-label="My nine risks">
     <div class="ring"></div>
-    <div class="score"><div class="orb"><div><div class="num">542</div><div class="cap">/ 1,000 <span class="smp">sample</span></div></div></div></div>
+    <div class="score"><div class="orb"><div><div class="lbl">Risk index <span class="smp">sample</span></div><div class="num">97</div><div class="inc">8.1% of yearly income</div><div class="rank">Safety rank 387 of 10,000</div></div></div></div>
   </div>
   <div class="hero-foot">
-    <p class="lead">Nine risks, one score out of 1,000. See what your score costs you each year, and why.</p>
+    <p class="lead">Nine risks, turned into what they could cost you in a year. An index of 97 means you could lose 8.1% of your yearly income in a year, and lower is better. We also show where you stand among 10,000 U.S. adults simulated from public statistics.</p>
     <div class="cta">
       <a class="btn btn-accent" href="#today"><span class="t">Start with 8 questions</span><span class="a"><i class="ph ph-arrow-up-right" aria-hidden="true"></i></span></a>
-      <a class="btn btn-ghost" href="#" data-stage2><span class="t">Get my full score from all my data</span><span class="a"><i class="ph ph-arrow-right" aria-hidden="true"></i></span></a>
+      <a class="btn btn-ghost" href="#" data-stage2><span class="t">Get a sharper number from all my data</span><span class="a"><i class="ph ph-arrow-right" aria-hidden="true"></i></span></a>
     </div>
   </div>
 </header>
 <div class="hero-band"><div class="wrap"><div class="proof">
-        <span><b>5</b> things reach our servers: an anonymous ID, your scores, your top three risk areas in broad ranges, a group label (country, age band, kind of work), and the model version. None of your answers as you typed them.</span>
+        <span><b>5</b> things reach our servers: an anonymous ID, your index and its range, your top three risk areas in broad ranges, a group label (country, age band, kind of work), and the model version. None of your answers as you typed them.</span>
       </div><a class="band-link" href="#share" data-share>See a share card <i class="ph ph-arrow-right" aria-hidden="true"></i></a></div></div>
 
 
@@ -80,25 +80,25 @@
 <section class="block" id="today">
   <div class="wrap">
     <div class="sec-head">
-      <div><h2>Your day starts with your score</h2><p>Your score comes first, then the reasons behind it. The % on each card above is that risk’s share of your expected loss for the year, and every number is calculated on your phone.</p></div>
+      <div><h2>Your day starts with what your risk costs</h2><p>The yearly cost comes first, then the reasons behind it. The % on each card above is that risk’s share of your expected loss for the year, and every number is calculated on your phone.</p></div>
       <a class="tag live" href="#" data-onboard>Sample view · make it mine</a>
     </div>
     <div class="bento">
       <div class="tile t-score">
-        <div class="eyebrow" style="color:#8C9BFF">Safety Score · higher is safer</div>
-        <div class="big num">542</div>
-        <div class="band">Range <span class="num">507-577</span> · costs you about <span class="num">$2,100</span> a year · concentration <span class="num">41</span></div>
-        <svg class="spark" viewBox="0 0 300 70" width="100%" height="70" aria-label="12-month score trend from 498 to 542">
-          <polyline fill="none" stroke="#8C9BFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="0,54 27,50 54,52 81,44 108,46 135,40 162,42 189,34 216,36 243,28 270,26 297,18"/>
-          <circle cx="297" cy="18" r="5" fill="#fff"/>
-          <text x="0" y="68" font-size="10" fill="#8C9BFF" font-family="Roboto Mono,monospace">Oct 2025 · 498</text>
-          <text x="297" y="68" font-size="10" fill="#fff" text-anchor="end" font-family="Roboto Mono,monospace">Sep 2026 · 542</text>
+        <div class="eyebrow" style="color:#8C9BFF">Expected loss this year</div>
+        <div class="big num">$4,360</div>
+        <div class="band"><span class="num">8.1%</span> of yearly income · index <span class="num">97</span> OK · safety rank 387 of 10,000 · range <span class="num">77-123</span></div>
+        <svg class="spark" viewBox="0 0 300 70" width="100%" height="70" aria-label="12-month index trend falling from 118 to 97">
+          <polyline fill="none" stroke="#8C9BFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="0,18 27,22 54,20 81,28 108,26 135,32 162,30 189,38 216,36 243,44 270,46 297,54"/>
+          <circle cx="297" cy="54" r="5" fill="#fff"/>
+          <text x="0" y="68" font-size="10" fill="#8C9BFF" font-family="Roboto Mono,monospace">Oct 2025 · index 118</text>
+          <text x="297" y="70" font-size="10" fill="#fff" text-anchor="end" font-family="Roboto Mono,monospace">Sep 2026 · 97</text>
         </svg>
-        <div class="foot">Tap the number to see why it’s 542</div>
+        <div class="foot">Tap the number to see why the index is 97</div>
       </div>
       <div class="tile t-story">
         <span class="tag">Weekly recap · stories</span>
-        <h3>Driving dropped 12 points this week</h3>
+        <h3>Driving cost you $40 more this week</h3>
         <p>Five cards, eight seconds each. Your commute got longer, you drove more at night, and there was one rain alert.</p>
         <div class="foot">See your week</div>
       </div>
@@ -106,7 +106,7 @@
         <span class="tag live">Group trends · 50+ people</span>
         <div class="pulse">
           <div><span>People like you who made a change</span><b class="num">2,140</b></div>
-          <div><span>How their score changed</span><b class="num" style="color:var(--good)">+14</b></div>
+          <div><span>How their index changed</span><b class="num" style="color:var(--good)">−4</b></div>
           <div><span>Where you rank</span><b class="num">top 34%</b></div>
         </div>
         <p>You only see totals from groups of 50 or more. What each person typed stays on their phone.</p>
@@ -114,24 +114,24 @@
       <div class="tile t-ask">
         <span class="tag phase">Ask · on device · coming soon</span>
         <h3>"Why is driving my worst area?"</h3>
-        <p>Because you drive 11 hours a week, 30% of it at night. Skip two commute days and this area gains 18 to 31 points.</p>
+        <p>Because you drive 11 hours a week, 30% of it at night. Skip two commute days and driving costs you $130 to $210 less a year.</p>
         <div class="foot">Ask anything</div>
       </div>
       <div class="tile t-mind">
         <span class="tag">Mind &amp; relationships</span>
         <div class="bars"><i style="height:40%"></i><i style="height:48%"></i><i style="height:44%"></i><i style="height:56%"></i><i style="height:60%"></i><i style="height:58%"></i><i style="height:66%"></i><i class="on" style="height:72%"></i></div>
-        <h3 style="font-size:17px">720 · steady 8 weeks</h3>
-        <p>Loneliness, work stress and caregiving are scored the same way as money.</p>
+        <h3 style="font-size:17px">Index 7.5 · steady 8 weeks</h3>
+        <p>Loneliness, work stress and caregiving are priced the same way as money.</p>
       </div>
       <div class="tile t-share">
         <span class="tag">Share card</span>
-        <h3>Just the score and the range</h3>
+        <h3>Just the index and the grade</h3>
         <p>Three designs and one switch for the dollar amount.</p>
         <div class="foot"><a href="#share">Open the studio</a></div>
       </div>
       <div class="tile t-future">
         <span class="tag phase">Future me · in the works</span>
-        <h3>Keep going as you are and 2036 looks like 690 to 760.</h3>
+        <h3>Keep going as you are and 2036 looks like index 95 to 145.</h3>
         <p>Slide out 5, 10 or 20 years and the range widens. Change one habit and watch the number move.</p>
         <div class="foot"><a href="#future">Try the slider</a></div>
       </div>
@@ -143,19 +143,19 @@
 <section class="block" id="feed">
   <div class="wrap">
     <div class="sec-head">
-      <div><h2>A feed of what people like you changed</h2><p>Posts come from groups of 50 or more people of similar age, area and job, plus the research behind each score. You see how much scores moved, never who moved them.</p></div>
+      <div><h2>A feed of what people like you changed</h2><p>Posts come from groups of 50 or more people of similar age, area and job, plus the research behind each one. You see how far the index moved, never who moved it.</p></div>
     </div>
     <div class="feedwrap">
       <div style="display:grid;gap:18px">
         <article class="post">
           <div class="who"><div class="av">G</div><div><b>Sample group · 50s · office workers</b>2,140 people · sample data</div><span style="margin-left:auto" class="tag">sample</span></div>
-          <div class="body">The most common change this month was <strong>driving less</strong>. Nothing else moved driving scores as much.</div>
-          <div class="stat"><div><div class="k">Did it</div><div class="v num">61%</div></div><div><div class="k">Score change</div><div class="v num" style="color:var(--good)">+14</div></div><div><div class="k">If you did it</div><div class="v num">+18 to +31</div></div></div>
+          <div class="body">The most common change this month was <strong>driving less</strong>. Nothing else cut what driving costs as much.</div>
+          <div class="stat"><div><div class="k">Did it</div><div class="v num">61%</div></div><div><div class="k">Index change</div><div class="v num" style="color:var(--good)">−4</div></div><div><div class="k">If you did it</div><div class="v num">−3 to −5</div></div></div>
           <div class="react"><button type="button">↑ 318</button><button type="button"><i class="ph ph-chat-circle" aria-hidden="true"></i> 42</button><button type="button">Add to my list</button></div>
         </article>
         <article class="post">
           <div class="who"><div class="av me">Me</div><div><b>You · private</b>Stays on your phone</div></div>
-          <div class="body">Scheduled my annual physical. Health should go up <strong>6 to 11 points</strong> when it recalculates next month.</div>
+          <div class="body">Scheduled my annual physical. My health index should drop <strong>by about 1</strong> when it recalculates next month.</div>
           <div class="react"><span>Three months in a row with at least one thing done</span></div>
         </article>
         <article class="post">
@@ -177,14 +177,14 @@
           <div class="react"><button type="button">↑ 92</button><button type="button">Save</button><button type="button">Share</button></div>
         </article>
         <article class="post">
-          <div class="who"><div class="av" style="background:var(--warn)">V</div><div><b>Up next</b>Tell us what we should score</div></div>
+          <div class="who"><div class="av" style="background:var(--warn)">V</div><div><b>Up next</b>Tell us what we should price</div></div>
           <div class="body">A sample group of delivery drivers in their 20s suggested "extreme heat on outdoor jobs." At 1,000 votes it goes to review.</div>
           <div class="vote"><button type="button" id="voteBtn">Vote</button><span class="cnt" id="voteCnt">998 / 1,000</span></div>
           <div class="react"><span>We build what people ask for most first.</span></div>
         </article>
         <article class="post">
           <div class="who"><div class="av" style="background:#201E1E">R</div><div><b>Your data receipt</b>As of Sep 1</div></div>
-          <div class="body">Left your phone: one anonymous ID, 10 scores and their range, your top 3 risk areas in broad ranges, a group label (country, age band, kind of work), and the model version. Never left: your income, your health answers, your address, or anything else as you typed it.</div>
+          <div class="body">Left your phone: one anonymous ID, 10 index values and their range, your top 3 risk areas in broad ranges, a group label (country, age band, kind of work), and the model version. Never left: your income, your health answers, your address, or anything else as you typed it.</div>
           <div class="react"><button type="button">See the details</button><button type="button">Delete everything</button></div>
         </article>
       </div>
@@ -198,27 +198,27 @@
     <div class="studio">
       <div class="card-share" id="shareCard" data-skin="aurora">
         <div class="orb"></div>
-        <div class="top"><span>Safety Score · Sep 2026</span><span>ROR Labs</span></div>
+        <div class="top"><span>Risk Index · Sep 2026</span><span>ROR Labs</span></div>
         <div>
-          <div class="num-big">542</div>
-          <div class="sub">Range <b>507-577</b> · higher is safer</div>
-          <div class="sub" id="shareAmt" hidden>About <b>$2,100</b> a year</div>
+          <div class="num-big">97</div>
+          <div class="sub">OK · 100 = 8.3% of yearly income · lower is safer</div>
+          <div class="sub" id="shareAmt" hidden>About <b>$4,360</b> a year</div>
         </div>
-        <div class="row3"><div>Safest<b>Disaster</b></div><div>Working on<b>Driving</b></div><div>This month<b>+6</b></div></div>
+        <div class="row3"><div>Safest<b>Disaster</b></div><div>Working on<b>Driving</b></div><div>This month<b>−2</b></div></div>
         <div class="bottom"><span>Calculated on my phone</span>
           <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="56 20" transform="rotate(135 16 16)"/><circle cx="16" cy="16" r="3.5" fill="currentColor"/></svg>
         </div>
       </div>
       <div class="controls">
-        <h2>A share card that shows only your score</h2>
-        <p>A share card is a 4:5 image built on your phone with your score, its range and three area names. You pick the design and whether to show the dollar amount. The card builder can’t read what you typed.</p>
+        <h2>A share card that shows only your index</h2>
+        <p>A share card is a 4:5 image built on your phone with your index, its grade and three area names. You pick the design and whether to show the dollar amount. The card builder can’t read what you typed.</p>
         <div class="skins" role="group" aria-label="Card skin">
           <button type="button" class="aurora on" data-skin="aurora" aria-label="Aurora skin"></button>
           <button type="button" class="ink" data-skin="ink" aria-label="Ink skin"></button>
           <button type="button" class="paper" data-skin="paper" aria-label="Paper skin"></button>
         </div>
         <label class="switch"><input type="checkbox" id="amtToggle"> Show the yearly cost on the card</label>
-        <div class="rules">On the card: score, range, area names, this month’s change, model version. Not on the card: what each area costs you, your risk factors, your group code, or anything you typed. The switch above is the only exception, and it’s off unless you turn it on.</div>
+        <div class="rules">On the card: index, grade, area names, this month’s change, model version. Not on the card: what each area costs you, your risk factors, your group code, or anything you typed. The switch above is the only exception, and it’s off unless you turn it on.</div>
         <div><a class="btn btn-navy" href="#">Save card as image</a></div>
       </div>
     </div>
@@ -231,17 +231,17 @@
     <div class="future">
       <div>
         <span class="tag phase">Coming later</span>
-        <h2>Your score 20 years from now</h2>
-        <p>Slide to see where your score is headed if nothing changes. The range widens the further out you look, and changing one habit moves the number right away.</p>
+        <h2>Your risk 20 years from now</h2>
+        <p>Slide to see where the index is headed if nothing changes. The range widens the further out you look, and changing one habit moves the number right away.</p>
         <input type="range" id="yrs" min="0" max="20" step="5" value="10" aria-label="Years ahead">
         <div class="yrs"><span>now</span><span>5y</span><span>10y</span><span>15y</span><span>20y</span></div>
         <label class="switch" style="margin-top:16px"><input type="checkbox" id="leverToggle"> Try this: drive 20% less</label>
       </div>
       <div class="fut-out">
         <div><div class="k">Year</div><div class="v num" id="fYear">2036</div></div>
-        <div><div class="k">Score then</div><div class="v num" id="fScore">725</div></div>
-        <div><div class="k">Range</div><div class="v num" id="fBand">690-760</div></div>
-        <div><div class="k">Cost per year</div><div class="v num" id="fLoss">$2,910</div></div>
+        <div><div class="k">Index then</div><div class="v num" id="fScore">118</div></div>
+        <div><div class="k">Range</div><div class="v num" id="fBand">95-145</div></div>
+        <div><div class="k">Cost per year</div><div class="v num" id="fLoss">$5,290</div></div>
         <div class="full"><div class="k">Why it moves</div><div class="v" id="fWhy">Getting older pushes health and accident risk up a little each year. Housing and disaster stay flat. Driving tracks how much you drive.</div></div>
       </div>
     </div>
@@ -252,11 +252,11 @@
   <div class="wrap">
     <div class="app-copy">
       <h2>It works like the apps you already use</h2>
-      <p class="lead">Stories up top, a feed in the middle, a chat that explains why, and a card you can post. The math runs on your phone, and only the score leaves it.</p>
+      <p class="lead">Stories up top, a feed in the middle, a chat that explains why, and a card you can post. The math runs on your phone, and only the index leaves it.</p>
       <ul>
         <li>Sign in with your face or fingerprint. No password to forget</li>
         <li>Dark mode by default on your phone, light on the web</li>
-        <li>We only notify you when a score drops</li>
+        <li>We only notify you when your index goes up</li>
         <li>Ask uses a small on-device model that reads your risk info and nothing else (coming soon)</li>
       </ul>
     </div>
@@ -269,7 +269,7 @@
             <div class="u">why is driving my worst area</div>
             <div class="a">You drive a lot. <b>11 hours a week</b>, 30% of it at night on major roads. That alone is 38% of what driving costs you.</div>
             <div class="u">what if I took the train twice a week</div>
-            <div class="a">Driving <b>505 → 523–536</b>, total <b>542 → 560–573</b>. That’s about <b>$310 a year</b> less. Want me to add it to your list?</div>
+            <div class="a">Driving index <b>24.5 → 19.7–21.6</b>, total <b>97 → 92–94</b>. That’s about <b>$130 to $210 a year</b> less. Want me to add it to your list?</div>
             <div class="u">yes</div>
             <div class="a">Added. I’ll check back on Oct 1 when it recalculates.</div>
           </div>
@@ -282,10 +282,10 @@
         <div class="sbar"><span>9:41</span><span>●●●</span></div>
         <div class="shead"><b>Feed</b><span class="tag live">50+ people</span></div>
         <div class="sbody">
-          <div class="mini"><div class="feedmini"><div class="av">G</div><div class="tx"><b>Sample group · 50s · office</b>61% cut their driving and gained 14 points.<div class="re"><span>↑ 318</span><span><i class="ph ph-chat-circle" aria-hidden="true"></i> 42</span><span>Add</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av">G</div><div class="tx"><b>Sample group · 50s · office</b>61% cut their driving and their index fell 4.<div class="re"><span>↑ 318</span><span><i class="ph ph-chat-circle" aria-hidden="true"></i> 42</span><span>Add</span></div></div></div></div>
           <div class="mini"><div class="feedmini"><div class="av" style="background:var(--warn);color:#fff">V</div><div class="tx"><b>Up next</b>"Extreme heat on outdoor jobs" · 998 / 1,000<div class="re"><span>Vote</span></div></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av" style="background:#201E1E;color:#fff">E</div><div class="tx"><b>Read · Social</b>Can loneliness be scored? How we turn isolation into a number.<div class="re"><span>4 min</span><span>Save</span></div></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--blue);color:#fff">Me</div><div class="tx"><b>You · private</b>Physical scheduled. +6 to +11 next month.<div class="re"><span>Streak 3 mo</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:#201E1E;color:#fff">E</div><div class="tx"><b>Read · Social</b>Can loneliness be priced? How we turn isolation into a number.<div class="re"><span>4 min</span><span>Save</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--blue);color:#fff">Me</div><div class="tx"><b>You · private</b>Physical scheduled. About −1 next month.<div class="re"><span>Streak 3 mo</span></div></div></div></div>
         </div>
         <div class="sfoot"><i></i>Groups post here, not people</div>
         <div class="tabs"><div><i></i>Today</div><div class="on"><i></i>Feed</div><div><i></i>Ask</div><div><i></i>Actions</div><div><i></i>Me</div></div>
@@ -295,7 +295,7 @@
         <div class="shead"><b>Me</b><span class="tag">My data</span></div>
         <div class="sbody">
           <div class="mini"><div class="row"><b>Share card</b><span class="tag">3 skins</span></div><div class="row"><b>Streak</b><span class="num">3 months</span></div><div class="row"><b>Vault backup</b><span class="tag live">on</span></div></div>
-          <div class="mini"><div class="t">Left your phone</div><div class="row"><b>Your anonymous ID</b><span class="num">1</span></div><div class="row"><b>Scores + ranges</b><span class="num">12 mo</span></div><div class="row"><b>Top risk areas, in broad ranges</b><span class="num">3</span></div><div class="row"><b>Group label · age band, kind of work</b><span class="num">1</span></div><div class="row"><b>Income · health · address</b><span style="color:var(--good);font-weight:700">never</span></div></div>
+          <div class="mini"><div class="t">Left your phone</div><div class="row"><b>Your anonymous ID</b><span class="num">1</span></div><div class="row"><b>Index + range</b><span class="num">12 mo</span></div><div class="row"><b>Top risk areas, in broad ranges</b><span class="num">3</span></div><div class="row"><b>Group label · age band, kind of work</b><span class="num">1</span></div><div class="row"><b>Income · health · address</b><span style="color:var(--good);font-weight:700">never</span></div></div>
           <div class="mini"><div class="row"><b>Download my data</b><span>›</span></div><div class="row"><b>Withdraw consent</b><span>›</span></div><div class="row"><b style="color:var(--bad)">Delete everything</b><span>›</span></div></div>
         </div>
         <div class="sfoot"><i></i>We can link this ID back to you, but only through a logged, audited request</div>
@@ -315,7 +315,7 @@
 
 <section class="block" id="sources">
   <div class="wrap">
-    <div class="sec-head"><div><h2>Where the numbers come from</h2><p>Every score starts from public statistics, not guesses. Here’s what powers the model today and what we’re still adding for U.S. users.</p></div></div>
+    <div class="sec-head"><div><h2>Where the numbers come from</h2><p>Every number starts from public statistics, not guesses. Here’s what powers the model today and what we’re still adding for U.S. users.</p></div></div>
     <div class="honest">
       <div class="col">
         <h3><i style="background:var(--good)"></i>In the model today</h3>
@@ -326,7 +326,7 @@
           <li><b>U.S. age data:</b> how fraud losses (Federal Trade Commission, U.S. Census Bureau) and crash costs (NHTSA) change with age.</li>
           <li><b>U.S. market data:</b> what stocks (S&amp;P 500 yearly returns, NYU Stern) and bitcoin (Coinbase price, via FRED) lost in down years. Options and futures use an assumption: ten times the stock decline.</li>
           <li><b>U.S. data about you:</b> unemployment, on-the-job injuries and road injuries at work for your kind of work, and unemployment with or without a spouse in the home (Bureau of Labor Statistics); out-of-pocket medical costs for your age group and sex (CMS) and for people who rate their health as you do (Agency for Healthcare Research and Quality); depression and mental distress among workers in your kind of work (NIOSH), or by employment status if you are self-employed or not working (CDC BRFSS); financial fraud by sex (Bureau of Justice Statistics); feelings of depression among adults who live alone or with others (National Center for Health Statistics); the cost of injuries other than road crashes for your life stage and sex (CDC WISQARS).</li>
-          <li><b>Set by us, not yet from statistics:</b> how the score changes with housing, income and savings; how Money changes with your situation if you are not working; how Mind changes if you work for the government; how much weight self-rated health gets (half). Several U.S. areas rest on narrow or proxy figures, so treat your score as an estimate.</li>
+          <li><b>Set by us, not yet from statistics:</b> how the index changes with housing, income and savings; how Money changes with your situation if you are not working; how Mind changes if you work for the government; how much weight self-rated health gets (half). Several U.S. areas rest on narrow or proxy figures, so treat your score as an estimate.</li>
         </ul>
       </div>
       <div class="col">
@@ -343,18 +343,18 @@
 
 <section class="block" id="privacy">
   <div class="wrap">
-    <div class="sec-head"><div><h2>What we say about privacy, and what we won’t say</h2><p>What you enter is encrypted on your device, and our server keeps only your score. Every line in the app, the feed and the share card follows these rules.</p></div></div>
+    <div class="sec-head"><div><h2>What we say about privacy, and what we won’t say</h2><p>What you enter is encrypted on your device, and our server keeps only your index. Every line in the app, the feed and the share card follows these rules.</p></div></div>
     <div class="honest">
       <div class="col">
         <h3><i style="background:var(--good)"></i>We say</h3>
         <ul>
           <li><b>Your income, assets and health answers are never stored on our servers.</b></li>
-          <li><b>The server holds your scores, your top risk areas, a group label (country, age band, kind of work) and an anonymous ID. Not your name. If you create an account, it also holds your ID, encrypted.</b></li>
+          <li><b>The server holds your index, your top risk areas, a group label (country, age band, kind of work) and an anonymous ID. Not your name. If you create an account, it also holds your ID, encrypted.</b></li>
           <li><b>Feed posts are totals from groups of at least 50 people.</b></li>
-          <li><b>The share card is built on your phone, from the score alone.</b></li>
-          <li><b>Your score is calculated on your device, on the web and in the app. We only fetch the reference values the calculation uses, and nothing about you is sent to get them.</b></li>
-          <li><b>This score is a statistical estimate, and we’re still validating it: stage 1 of 4.</b></li>
-          <li><b>The baseline is the average U.S. adult, built from U.S. public statistics. With a ZIP code we add county data from FEMA, BLS, the CDC, the EPA and the FBI and state price levels from the BEA, and the lookup happens on your device. How the score changes with housing, income and savings, and parts of the work adjustments, are still set by us, not taken from statistics.</b></li>
+          <li><b>The share card is built on your phone, from the index alone.</b></li>
+          <li><b>Your index is calculated on your device, on the web and in the app. We only fetch the reference values the calculation uses, and nothing about you is sent to get them.</b></li>
+          <li><b>These figures are statistical estimates, and we’re still validating them: stage 1 of 4.</b></li>
+          <li><b>The baseline is the average U.S. adult, built from U.S. public statistics. With a ZIP code we add county data from FEMA, BLS, the CDC, the EPA and the FBI and state price levels from the BEA, and the lookup happens on your device. How the index changes with housing, income and savings, and parts of the work adjustments, are still set by us, not taken from statistics.</b></li>
         </ul>
       </div>
       <div class="col">
@@ -372,7 +372,7 @@
 
 <footer>
   <div class="wrap">
-    <div>© 2026 ROR Labs · Scores, groups and polls on this page are samples, not real users.</div>
+    <div>© 2026 ROR Labs · The numbers, groups and polls on this page are samples, not real users.</div>
     <div><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Use</a></div>
   </div>
   <div class="wordmark" aria-hidden="true">ROR LABS</div>
@@ -406,21 +406,21 @@
   document.getElementById('amtToggle').addEventListener('change',function(){document.getElementById('shareAmt').hidden=!this.checked;});
   // future me
   var yrs=document.getElementById('yrs'),lever=document.getElementById('leverToggle');
-  var base={0:[542,507,577,2100],5:[534,495,572,2220],10:[525,490,560,2360],15:[512,472,552,2590],20:[496,450,542,2890]};
-  function fmt(n){return '$'+n.toLocaleString('en-US');}
+  var base={0:[97,77,123,4358],5:[118,95,145,5288],10:[118,95,145,5288],15:[119,97,147,5371],20:[119,97,147,5371]};
+  function fmt(n){return '$'+(Math.round(n/10)*10).toLocaleString('en-US');}
   function upd(){
-    var y=+yrs.value,d=base[y].slice(),lift=lever.checked?[24,18,30,-310]:[0,0,0,0];
+    var y=+yrs.value,d=base[y].slice(),lift=lever.checked?[-4,-3,-5,-170]:[0,0,0,0];
     document.getElementById('fYear').textContent=2026+y;
     document.getElementById('fScore').textContent=d[0]+lift[0];
     document.getElementById('fBand').textContent=(d[1]+lift[1])+'-'+(d[2]+lift[2]);
     document.getElementById('fLoss').textContent=fmt(d[3]+lift[3]);
-    document.getElementById('fWhy').textContent=(y===0?'That’s today’s score. ':'Getting older pushes health and accident risk up a little each year. Housing and disaster stay flat. ')+(lever.checked?'Drive 20% less and driving takes a smaller hit.':'Driving tracks how much you drive.');
+    document.getElementById('fWhy').textContent=(y===0?'That’s today’s index. ':'Getting older pushes health and accident risk up a little each year. Housing and disaster stay flat. ')+(lever.checked?'Drive 20% less and driving costs you less.':'Driving tracks how much you drive.');
   }
   yrs.addEventListener('input',upd);lever.addEventListener('change',upd);upd();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
 })();
 </script>
-<nav class="chap" aria-label="Sections"><a href="#today">Score</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#privacy">My data</a></nav>
-<script src="/assets/ror-core.js?v=20261129t" defer data-load="/assets/ror-onboard.js?v=20261129t|/assets/ror-files.js?v=20261129t|/assets/ror-places.js?v=20261129t|/assets/ror-account.js?v=20261129t|/assets/ror-risk.js?v=20261129t|/assets/ror-hero.js?v=20261129t"></script>
+<nav class="chap" aria-label="Sections"><a href="#today">Index</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#privacy">My data</a></nav>
+<script src="/assets/ror-core.js?v=20261203a" defer data-load="/assets/ror-onboard.js?v=20261203a|/assets/ror-files.js?v=20261203a|/assets/ror-places.js?v=20261203a|/assets/ror-account.js?v=20261203a|/assets/ror-risk.js?v=20261203a|/assets/ror-hero.js?v=20261203a"></script>
 </body>
 </html>

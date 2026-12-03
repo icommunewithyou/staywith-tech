@@ -36,7 +36,7 @@ test('a missing or incomplete U.S. table falls back to the Korean baseline witho
     const E = engineWith(table), r = E.stage1(person);
     assert.equal(E.baseline('US'), 'KR', name);
     assert.equal(r.cal, 'KR', name);
-    assert.ok(Number.isFinite(r.total) && Number.isFinite(r.el), name);
-    assert.ok(Number.isFinite(E.stage2(person, { credit: 700, annualIncome: 60000 }).total), name);
+    assert.ok(Number.isFinite(r.idx) && Number.isFinite(r.el), name);
+    assert.ok(Number.isFinite(E.stage2(person, { credit: 700, annualIncome: 60000 }).idx), name);
   }
 });
