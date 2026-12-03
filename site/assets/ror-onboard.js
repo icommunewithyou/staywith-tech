@@ -89,7 +89,7 @@
       {re:/(마음|관계|외로|스트레스)/,a:function(r){return '마음·관계에서 1년에 '+T.curr(r.el*r.shares.M8)+' 나가요. 주 1회 관계에 시간을 쓰면 연 '+T.curr(r.el*r.shares.M8*.034)+'~'+T.curr(r.el*r.shares.M8*.06)+' 줄어요.';}},
       {re:/(계산|어떻게|수식|왜 .*(점|지수))/,a:function(r){return '지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%고, 이 선은 고정이라 다른 사람이 어떻든 안 움직여요. 낮을수록 좋아요. 지금 내 지수 '+Math.round(r.idx)+'에서는 연소득의 '+incPct(r)+'%고, 이 지수는 영역 지수를 그대로 다 더한 값이에요. 돈으로는 1년에 '+T.curr(r.el)+'이에요.';}},
       {re:/(순위|몇 ?위|등수)/,a:function(r){return '통계로 만든 가상의 성인 1만 명 중에서 '+rankOf(r.idx).toLocaleString('ko-KR')+'번째로 안전해요. 실제 사용자 순위가 아니라, 나이·지역·소득 분포를 공개 통계에 맞춰 만든 1만 명과 비교한 참고값이에요.';}},
-      {re:/(정보|데이터|서버|저장|개인)/,a:function(){return '입력값은 이 브라우저에만 있어요. 서버에는 지수·오차 범위·위험 구간·가명 토큰만 가요. 피드 맨 아래 "영수증"에서 확인할 수 있어요.';}},
+      {re:/(정보|데이터|서버|저장|개인)/,a:function(){return '입력값은 이 브라우저에만 있어요. 마지막 질문에서 보관에 동의했을 때만 서버에 지수·오차 범위·위험 구간·가명 토큰이 가요. 피드 맨 아래 "영수증"에서 확인하고, 동의를 철회할 수 있어요.';}},
       {re:/(이사|집|주거)/,a:function(r){return '집 영역에서 1년에 '+T.curr(r.el*r.shares.M5)+' 나가요. 이사 시뮬레이션은 준비 중인 기능이라 아직 답할 수 없어요.';}}
     ],
     askFallback:'그 질문은 아직 규칙에 없어요. 교통·돈·건강·마음·지수 계산 방식·내 정보에 대해 물어보실 수 있어요.',
@@ -101,6 +101,7 @@
     rcLeftRows:function(s){return s.synced?[['가명 토큰','····'+s.token.slice(-4)],['점수·오차 범위 ('+(s.stage2?'1·2단계':'1단계')+')','있음'],['위험 구간 (금액 아님)','상위 3개'],['소득·건강·주소·입력값','없음'],['2단계 입력값','계산 후 즉시 삭제']]:[];},
     rcStayRows:function(s){return [['1단계 답변',s.s1?'있음':'없음'],['2단계 연결·입력값',s.s2?'있음':'없음'],['계산된 점수',s.res?'있음':'없음'],['내 할 일',s.list+'개'],['저장한 글',s.saved+'개'],['공감·댓글',s.reacts+'개']];},
     rcNote:'토큰과 계정의 연결고리는 운영자가 감사 기록 하에만 열 수 있어요. 소득·건강·주소는 어떤 경우에도 서버에 남지 않아요.',
+    hcLabel:'건강 영역 지수를 포함한 내 지수를 ROR Labs 서버에 보관해서 비슷한 사람들과 비교할 수 있게 할게요. 선택 사항이에요. 체크하지 않아도 결과는 볼 수 있어요.', hcLink:'소비자 건강정보 처리방침', hcRow:'서버에 내 지수 보관(건강 포함)', hcOn:'동의함', hcOff:'동의 안 함', hcGrant:'서버에 지수 보관하기', hcWithdraw:'동의 철회하고 서버에서 지우기', hcGranted:'이제 서버에 지수를 보관해요.', hcWithdrawn:'동의를 철회했어요. 서버의 지수 기록을 지웠어요.', hcFail:'서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.',
     delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보와 파일, 지수 결과, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지워요. 서버에 있는 내 지수 기록, 계정(복구 봉인 포함), 알림 등록, 장소 목록도 함께 지워요. 이 컴퓨터에서 직접 고른 폴더(ROR-vault)의 파일은 남으니 직접 지워 주세요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.', delFail:'서버에 연결하지 못해 아무것도 지우지 않았어요. 다시 시도해 주세요.', delLocked:'데이터가 잠겨 있어요. 기기 간에 장소를 연결했다면, 잠금을 먼저 풀어야 서버의 장소 목록도 지울 수 있어요.',
     vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버에 없고 우리도 모르기 때문에, 잊으면 복구할 수 없어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
     vPass:'비밀구절 (6자 이상)', vPass2:'한 번 더', vCreate:'잠그고 저장', vShort:'6자 이상 20자 이내로 만들어 주세요', vMismatch:'두 비밀구절이 달라요', vSkip:'암호화 없이 저장 (권장하지 않음)', vHint:'한글, 영문, 숫자, 기호 다 돼요. 띄어쓰기도 괜찮아요. 확인 칸은 눈 모양을 눌러 보이게 할 수 있어요.', vShow:'비밀구절 보기', vHide:'비밀구절 숨기기',
@@ -176,7 +177,7 @@
       {re:/(mind|relation|lonel|stress)/i,a:function(r){return 'Mind & relationships costs you '+T.curr(r.el*r.shares.M8)+' a year. One hour a week with friends or family saves '+T.curr(r.el*r.shares.M8*.034)+' to '+T.curr(r.el*r.shares.M8*.06)+'.';}},
       {re:/(comput|calculat|how|formula|why)/i,a:function(r){return 'Divide the index by 12 and you get the share of your yearly income you could lose in a year: 100 is 8.3%. That line is fixed, so it doesn’t move when other people change. Lower is better. Your '+Math.round(r.idx)+' is '+incPct(r)+'% of your yearly income, or '+T.curr(r.el)+' a year, and it’s the area indices added up.';}},
       {re:/(rank|position|compare)/i,a:function(r){return 'Among 10,000 simulated U.S. adults built from public statistics, you’re number '+rankOf(r.idx).toLocaleString('en-US')+' from the safest. It’s a reference, not a ranking of real users.';}},
-      {re:/(data|server|store|privacy|info)/i,a:function(){return 'Your answers stay in this browser. The server gets your index, its range, risk bands and a pseudonymous token. See the receipt at the bottom of the feed.';}},
+      {re:/(data|server|store|privacy|info)/i,a:function(){return 'Your answers stay in this browser. Only if you agreed on the last question does the server keep your index, its range, risk bands and a pseudonymous token. See the receipt at the bottom of the feed, where you can also withdraw consent.';}},
       {re:/(move|home|house)/i,a:function(r){return 'Home costs you '+T.curr(r.el*r.shares.M5)+' a year. A what-if for moving is on the roadmap.';}}
     ],
     askFallback:'I can’t answer that one yet. Try driving, money, health, mind, how the index works, your rank, or your data.',
@@ -188,6 +189,7 @@
     rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Index & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area indices','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, age band, job group)','yes'],['Income, health, address, your entries','never'],['Stage 2 entries','never']]:[];},
     rcStayRows:function(s){return [['Stage 1 answers',s.s1?'yes':'none'],['Stage 2 data',s.s2?'yes':'none'],['Calculated results',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts]];},
     rcNote:'Only audited staff can link a token to an account. Your income, health and address never reach the server.',
+    hcLabel:'Keep my index on ROR Labs’ server, including my health area index, so I can compare with people like me. This is optional. You’ll see your result either way.', hcLink:'Consumer Health Data Privacy Policy', hcRow:'Index kept on our server (incl. health)', hcOn:'Yes, you agreed', hcOff:'No', hcGrant:'Keep my index on the server', hcWithdraw:'Withdraw consent and delete it', hcGranted:'Your index will be kept on the server.', hcWithdrawn:'Consent withdrawn. Your index was deleted from our server.', hcFail:'Couldn’t reach the server. Please try again.',
     delTitle:'Delete everything?', delBody:'This removes your answers, connected data and files, index results, list, saved posts and reactions from this browser, and deletes your index, your account and your alert subscription from the server. Files in a folder you chose on this computer stay there; delete that folder yourself.', delYes:'Yes, delete everything', delNo:'Cancel', delDone:'Deleted.', delFail:'Couldn’t reach the server, so nothing was deleted. Please try again.', delLocked:'Your data is locked. If you linked your places between devices, unlock first so that list can be deleted from the server too.',
     vTitle:'Lock my data', vLead:'Your Stage 1 answers and Stage 2 data are encrypted on this device. Your passphrase never reaches the server, and we can’t recover it.', vMigrate:'Data you saved earlier isn’t encrypted yet. Create a passphrase to lock it now.',
     vPass:'Passphrase (6+ characters)', vPass2:'Re-enter passphrase', vCreate:'Lock and save', vShort:'Use 6 to 20 characters', vMismatch:'The passphrases don’t match', vSkip:'Save without encryption (not recommended)', vHint:'Any characters work: letters, numbers, symbols, even spaces. Tap the eye icon to show the second box.', vShow:'Show passphrase', vHide:'Hide passphrase',
@@ -266,7 +268,7 @@
   '.ob-src{display:grid;gap:8px;margin-top:12px}.ob-src>div{display:flex;align-items:center;gap:12px;border:1px solid var(--line,#E4E4EA);border-radius:14px;padding:12px 14px}.ob-src i{width:36px;height:36px;border-radius:10px;background:var(--navy-soft,#DAE0FE);display:grid;place-items:center;color:var(--navy,#3F39FC);font-weight:900;font-size:14px;font-style:normal;flex:none}.ob-src b{display:block;font-size:14px}.ob-src small{color:var(--muted,#5C5C66);font-size:12px}.ob-src .st{margin-left:auto;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface-2,#F6F6F6);color:var(--muted,#5C5C66);white-space:nowrap}.ob-src .st.on{background:var(--good-soft,#DDF3E6);color:var(--good,#1C8E5A)}'+
   '.ob-certs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.ob-certs button{border:1.5px solid var(--line,#E4E4EA);background:var(--surface,#fff);color:var(--ink,#141414);border-radius:14px;padding:12px 8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.ob-certs button:hover{border-color:var(--navy,#3F39FC)}'+
   '.ob-grp{border:1px solid var(--line,#E4E4EA);border-radius:14px;padding:12px 14px;margin-top:10px}.ob-grp .gt{font-size:13px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:8px}.ob-grp .gt i{width:8px;height:8px;border-radius:50%;background:var(--navy,#3F39FC)}'+
-  '.ob-sw{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:12px}.ob-sw input{width:18px;height:18px}'+
+  '.ob-sw{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:12px}.ob-sw input{width:18px;height:18px}.ob-hc{align-items:flex-start;text-align:left;line-height:1.5;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--surface-2,#F6F6F6)}.ob-hc input{flex:none;margin-top:2px}.ob-hc a{color:var(--blue,#3F39FC)}'+
   '.ob-ch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.ob-ch>div{border:1.5px solid var(--line,#E4E4EA);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px}.ob-ch .t{font-size:13px;font-weight:700;color:var(--muted,#5C5C66)}.ob-ch .s{font-size:44px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}.ob-ch .s small{font-size:13px;color:var(--muted,#5C5C66);font-weight:500;letter-spacing:0;margin-left:6px}.ob-ch .ob-b{margin-top:auto;align-self:flex-start}.ob-ch>div.on{border-color:var(--navy,#3F39FC);background:var(--navy-soft,#DAE0FE)}'+
   '.ob-tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.ob-tbl th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#5C5C66);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line,#E4E4EA)}.ob-tbl td{padding:8px 4px;border-bottom:1px solid var(--line,#E4E4EA);vertical-align:middle;font-variant-numeric:tabular-nums}.ob-tbl td.r{text-align:right;font-weight:700}.ob-bar{height:8px;background:var(--gauge-track,#E4E4EA);border-radius:99px;overflow:hidden;min-width:80px}.ob-bar i{display:block;height:100%;background:var(--navy,#3F39FC);border-radius:99px}.ob-bar i.low{background:var(--warn,#D98A1C)}'+
   '.ob-share .card-share{margin:14px auto 0;max-width:340px}.ob-skins{display:flex;gap:10px;justify-content:center;margin-top:14px}.ob-skins button{width:38px;height:38px;border-radius:50%;border:2px solid var(--line,#E4E4EA);cursor:pointer}.ob-skins button.on{border-color:var(--ink,#141414)}.ob-skins .aurora{background:linear-gradient(160deg,#2A16C8,#3F39FC 55%,#09B9FB)}.ob-skins .ink{background:linear-gradient(160deg,#201E1E,#201E1E)}.ob-skins .paper{background:linear-gradient(160deg,#F6F6F6,#DAE0FE)}.ob-msg{font-size:13px;color:var(--good,#1C8E5A);text-align:center;min-height:18px;margin-top:8px}'+
@@ -320,8 +322,12 @@
     return fetch(API+path,{method:method||'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'omit'})
       .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();});
   }
+  /* consumer health data consent (Washington MHMDA and similar): nothing is kept on the server unless the visitor ticked the box */
+  var hcChoice=null;
+  function hcOK(){var h=ls('ror-hc');return !!(h&&h.ok);}
+  function hcSet(ok){ls('ror-hc',{ok:!!ok,v:1,t:Date.now()});}
   function sync(r){ /* only the whitelisted payload leaves the device */
-    if(!state.s1||!r||!r.stage)return Promise.resolve(false);
+    if(!state.s1||!r||!r.stage||!hcOK())return Promise.resolve(false);
     var p=E.serverPayload(state.token,state.s1,r);
     return api('/scores',p).then(function(res){state.synced={t:Date.now(),stage:r.stage,cohort:res.cohort||null};ls('ror-synced',state.synced);return true;}).catch(function(){return false;});
   }
@@ -486,12 +492,12 @@
       var hb=null;
       var showFU=function(scroll){if(!hb)return;hb.hidden=!FU.on(d[key]);if(scroll&&!hb.hidden&&hb.scrollIntoView)hb.scrollIntoView({block:'nearest',behavior:'smooth'});};
       q.o.forEach(function(o,j){if(q.show&&q.show.indexOf(j)<0)return;var btn=el('button','ob-opt'+(d[key]===j?' on':''),o);btn.type='button';btn.onclick=function(){d[key]=j;[].forEach.call(opts.children,function(c){c.classList.remove('on')});btn.classList.add('on');refresh();
-        if(FU){if(FU.on(j)){showFU(true);return;}delete d[FU.k];}setTimeout(go,160);};opts.appendChild(btn);});
+        if(FU){if(FU.on(j)){showFU(true);return;}delete d[FU.k];}if(i!==7)setTimeout(go,160);else refresh();};opts.appendChild(btn);});
       wrap.appendChild(opts);
       if(FU){
         hb=el('div','ob-hrs');hb.appendChild(el('div','ob-lbl',FU.c.t));
         var ho=el('div','ob-opts'+(FU.c.o.length>3?' c3':''));
-        FU.c.o.forEach(function(o,j){var b=el('button','ob-opt'+(d[FU.k]===j?' on':''),o);b.type='button';b.onclick=function(){d[FU.k]=j;[].forEach.call(ho.children,function(c){c.classList.remove('on')});b.classList.add('on');setTimeout(go,160);};ho.appendChild(b);});
+        FU.c.o.forEach(function(o,j){var b=el('button','ob-opt'+(d[FU.k]===j?' on':''),o);b.type='button';b.onclick=function(){d[FU.k]=j;[].forEach.call(ho.children,function(c){c.classList.remove('on')});b.classList.add('on');if(i!==7)setTimeout(go,160);else refresh();};ho.appendChild(b);});
         hb.appendChild(ho);hb.appendChild(el('p','ob-h',FU.c.hint));wrap.appendChild(hb);showFU(false);
       }
     }else if(q.type==='income'){
@@ -508,6 +514,7 @@
     body.appendChild(wrap);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.disabled=one||i===0;bk.hidden=one;bk.onclick=function(){if(!one&&state.i>0){state.i--;renderQ(m);}};m._onBack=function(){if(!one&&state.i>0){state.i--;renderQ(m);return true;}return false;};
+    if(i===7&&!one){if(hcChoice==null)hcChoice=hcOK();var hc=el('label','ob-sw ob-hc');var hcb=document.createElement('input');hcb.type='checkbox';hcb.checked=hcChoice;hcb.onchange=function(){hcChoice=hcb.checked;};hc.appendChild(hcb);var hct=el('span','',T.hcLabel+' ');var hca=document.createElement('a');hca.href='/health-data.html';hca.target='_blank';hca.rel='noopener';hca.textContent=T.hcLink;hct.appendChild(hca);hc.appendChild(hct);body.appendChild(hc);}
     ft.appendChild(bk);ft.appendChild(nx);body.appendChild(ft);refresh();
     if(!body.parentNode)m.appendChild(body);
     function go(){if(!valid(state.i))return;if(one){single=false;if(draft.q1==null&&draft.regionCat!=null)draft.q1=draft.regionCat;finish1(m);return;}if(state.i<7){state.i++;renderQ(m);}else{finish1(m);}}
@@ -517,6 +524,7 @@
     if(!KO){if(s1.us){delete s1.regionCat;delete s1.q1;}else{delete s1.zip;s1.regionCat=s1.q1!=null?s1.q1:2;}}
     state.s1=s1;state.r1=E.stage1(s1);
     if(state.s2){state.r2=E.stage2(s1,state.s2);}
+    if(hcChoice!=null)hcSet(hcChoice);
     sync(state.r1);
     /* score first: a first-time visitor sees the result straight away and is offered saving (sign-up) on the result screen.
        Someone who already has a vault, or chose to save unencrypted, is saved as before. */
@@ -756,7 +764,12 @@
       var tb=el('table','ob-tbl');T.rcStayRows(s).forEach(function(r){tb.appendChild(el('tr','','<td>'+r[0]+'</td><td class="r">'+r[1]+'</td>'));});
       tb.appendChild(el('tr','','<td>'+T.vRow+'</td><td class="r" style="color:'+(state.vault?'var(--good)':'var(--warn)')+'">'+(state.vault?T.vOn:(CRYPTO?T.vOff:T.vNoCrypto))+'</td>'));body.appendChild(tb);
       body.appendChild(el('div','ob-note',T.rcNote));
+      var hcT=el('table','ob-tbl');hcT.appendChild(el('tr','','<td>'+T.hcRow+'</td><td class="r" style="color:'+(hcOK()?'var(--good)':'var(--muted)')+'">'+(hcOK()?T.hcOn:T.hcOff)+'</td>'));body.appendChild(hcT);
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
+      var hcBtn=el('button','ob-b gh',hcOK()?T.hcWithdraw:T.hcGrant);hcBtn.type='button';hcBtn.onclick=function(){hcBtn.disabled=true;
+        if(hcOK()){var gone=state.token&&state.synced?api('/scores/'+state.token,null,'DELETE'):Promise.resolve();gone.then(function(){hcSet(false);hcChoice=false;state.synced=null;ls('ror-synced',null);toast(T.hcWithdrawn);close();},function(){hcBtn.disabled=false;toast(T.hcFail);});}
+        else{hcSet(true);hcChoice=true;sync(cur()).then(function(){toast(T.hcGranted);close();});}};
+      ft.appendChild(hcBtn);
       if(state.vault&&!state.locked){var lk=el('button','ob-b gh',T.vLockNow);lk.type='button';lk.onclick=function(){vaultLock();toast(T.vLocked);close();};var cp=el('button','ob-b gh',T.vChange);cp.type='button';cp.onclick=openChangePass;ft.appendChild(lk);ft.appendChild(cp);}
       else if(!state.vault&&CRYPTO&&(state.s1||state.s2)){var mk=el('button','ob-b nv',T.vTitle);mk.type='button';mk.onclick=function(){openSetup(null,true);};ft.appendChild(mk);}
       var bu=el('button','ob-b gh',T.backup);bu.type='button';bu.onclick=downloadBackup;var rs=el('button','ob-b gh',T.restore);rs.type='button';rs.onclick=restoreBackup;
@@ -795,7 +808,7 @@
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.rcTitle));body.appendChild(el('h3','ob-q',T.delTitle));body.appendChild(el('p','ob-h',T.delBody));if(state.locked)body.appendChild(el('div','ob-note',T.delLocked));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
-      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-push'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
+      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-push','ror-hc'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
       var n=el('button','ob-b gh',T.delNo);n.type='button';n.onclick=function(){close();};ft.appendChild(y);ft.appendChild(n);body.appendChild(ft);m.appendChild(body);
     });
   }
