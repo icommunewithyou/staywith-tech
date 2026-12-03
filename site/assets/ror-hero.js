@@ -71,8 +71,8 @@
   /* two stops of the brand wave per card, so the nine cards read as one family */
   var ART={M1:['#DFF4FE','#7FD3FB'],M2:['#E3EEFF','#7FB5FD'],M3:['#E6E8FF','#8F8DFD'],M4:['#ECE6FF','#A68BFF'],M5:['#F4ECFF','#D8C4FE'],
            M6:['#E1F6FE','#5CC8FB'],M7:['#E8ECFF','#9BB7FF'],M8:['#EEE8FF','#B59BFF'],M9:['#F6F0FF','#EED5FE']};
-  var T=KO?{loss:'1년 예상 손해 ',more:' · 자세히 보기',sample:'샘플',inc:function(p){return '연소득의 '+p+'% 손실위험';},idx:function(v){return '지수 '+v;},rank:function(n){return '안전 순위 '+n.toLocaleString('ko-KR')+'위 / 1만 명';}}
-          :{loss:'Expected yearly loss ',more:' · see details',sample:'sample',inc:function(p){return p+'% of yearly income at risk';},idx:function(v){return 'Index '+v;},rank:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';}};
+  var T=KO?{loss:'1년 예상 손해 ',more:' · 자세히 보기',sample:'샘플',inc:function(p){return '연소득의 '+p+'% 손실위험';},idx:function(v){return '지수 '+v;},idxL:'지수',share:function(p){return '비중 '+p+'%';},rank:function(n){return '안전 순위 '+n.toLocaleString('ko-KR')+'위 / 1만 명';}}
+          :{loss:'Expected yearly loss ',more:' · see details',sample:'sample',inc:function(p){return p+'% of yearly income at risk';},idx:function(v){return 'Index '+v;},idxL:'Index',share:function(p){return p+'% of total';},rank:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';}};
 
   var box=document.getElementById('hero-tunnel');
   if(!box)return;
@@ -104,11 +104,14 @@
     var sh=r.shares||{},mi=r.mi||{};
     cards.forEach(function(c){
       var s=+sh[c.k]||0,p=Math.round(s*100);
-      c.pct.textContent=p+'%';
       var v=mi[c.k]!=null?(Math.round(+mi[c.k]*10)/10).toFixed(1):'';
-      c.hidx.textContent=v?T.idx(v):'';c.hidx.hidden=!v;
+      /* big number = this area's index, small pill = its share of the yearly loss */
+      c.pct.textContent='';
+      if(v){var lab=document.createElement('span');lab.className='plab';lab.textContent=T.idxL;c.pct.appendChild(lab);c.pct.appendChild(document.createTextNode(v));}
+      else c.pct.textContent=p+'%';
+      c.hidx.textContent=v?T.share(p):'';c.hidx.hidden=!v;
       c.won.textContent=r.el?T.loss+curr(r.el*s):'';
-      c.el.setAttribute('aria-label',NAMES[c.k]+' '+p+'%'+(v?' · '+T.idx(v):'')+T.more);
+      c.el.setAttribute('aria-label',NAMES[c.k]+' '+(v?T.idx(v)+' · '+T.share(p):p+'%')+T.more);
     });
   }
   root.RORHero.set=set;
