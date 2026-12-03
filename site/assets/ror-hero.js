@@ -71,8 +71,8 @@
   /* two stops of the brand wave per card, so the nine cards read as one family */
   var ART={M1:['#DFF4FE','#7FD3FB'],M2:['#E3EEFF','#7FB5FD'],M3:['#E6E8FF','#8F8DFD'],M4:['#ECE6FF','#A68BFF'],M5:['#F4ECFF','#D8C4FE'],
            M6:['#E1F6FE','#5CC8FB'],M7:['#E8ECFF','#9BB7FF'],M8:['#EEE8FF','#B59BFF'],M9:['#F6F0FF','#EED5FE']};
-  var T=KO?{loss:'1년 예상 손해 ',more:' · 자세히 보기',sample:'샘플',inc:function(p){return '1년에 연소득의 '+p+'%';},rank:function(n){return '안전 순위 '+n.toLocaleString('ko-KR')+'위 / 1만 명';}}
-          :{loss:'Expected yearly loss ',more:' · see details',sample:'sample',inc:function(p){return p+'% of yearly income';},rank:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';}};
+  var T=KO?{loss:'1년 예상 손해 ',more:' · 자세히 보기',sample:'샘플',inc:function(p){return '연소득의 '+p+'% 손실위험';},idx:function(v){return '지수 '+v;},rank:function(n){return '안전 순위 '+n.toLocaleString('ko-KR')+'위 / 1만 명';}}
+          :{loss:'Expected yearly loss ',more:' · see details',sample:'sample',inc:function(p){return p+'% of yearly income at risk';},idx:function(v){return 'Index '+v;},rank:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';}};
 
   var box=document.getElementById('hero-tunnel');
   if(!box)return;
@@ -84,11 +84,11 @@
   var cards=KEYS.map(function(k){
     var b=document.createElement('button');b.type='button';b.className='hcard';b.setAttribute('data-k',k);
     b.innerHTML='<span class="art" style="background:radial-gradient(120% 70% at 100% 0%,'+ART[k][1]+' 0%,transparent 55%),radial-gradient(90% 60% at 0% 100%,'+ART[k][0]+' 0%,transparent 70%)"></span>'+
-      '<i class="ph ph-'+ICON[k]+' ic" aria-hidden="true"></i><span><span class="pct"></span><span class="name"></span><span class="won"></span></span>'+
+      '<i class="ph ph-'+ICON[k]+' ic" aria-hidden="true"></i><span><span class="pct"></span><span class="hidx"></span><span class="name"></span><span class="won"></span></span>'+
       '<span class="go" aria-hidden="true"><i class="ph ph-arrow-up-right"></i></span>';
     b.querySelector('.name').textContent=NAMES[k];
     ring.appendChild(b);
-    return {k:k,el:b,pct:b.querySelector('.pct'),won:b.querySelector('.won')};
+    return {k:k,el:b,pct:b.querySelector('.pct'),hidx:b.querySelector('.hidx'),won:b.querySelector('.won')};
   });
 
   /* index, shares and yearly loss: r = {idx, el, shares:{M1..M9}, stage} (stage 0 = sample); the orb also shows the share of yearly income and the safety rank */
@@ -101,12 +101,14 @@
       if(I&&I.rankOf){if(incEl)incEl.textContent=T.inc(I.incPct(r));if(rankEl)rankEl.textContent=T.rank(I.rankOf(r.idx));}
     }
     if(smpEl){smpEl.textContent=r.stage?'':T.sample;smpEl.hidden=!!r.stage;}
-    var sh=r.shares||{};
+    var sh=r.shares||{},mi=r.mi||{};
     cards.forEach(function(c){
       var s=+sh[c.k]||0,p=Math.round(s*100);
       c.pct.textContent=p+'%';
+      var v=mi[c.k]!=null?(Math.round(+mi[c.k]*10)/10).toFixed(1):'';
+      c.hidx.textContent=v?T.idx(v):'';c.hidx.hidden=!v;
       c.won.textContent=r.el?T.loss+curr(r.el*s):'';
-      c.el.setAttribute('aria-label',NAMES[c.k]+' '+p+'%'+T.more);
+      c.el.setAttribute('aria-label',NAMES[c.k]+' '+p+'%'+(v?' · '+T.idx(v):'')+T.more);
     });
   }
   root.RORHero.set=set;
