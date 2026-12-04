@@ -42,6 +42,10 @@ const mail = MAIL.init();
 const account = ACCOUNT.init(DATA_DIR, mail);
 /* "Pass it on": tips visitors leave, shown only after the operator approves them (suggest.js) */
 const suggest = require('./suggest.js').init(DATA_DIR);
+/* offers from businesses for people who agreed to marketing (offers.js), and enquiries from businesses (inquiry.js) */
+const OFFERS_MIN_COUNT = require('./offers.js').MIN_COUNT;
+const offers = require('./offers.js').init(DATA_DIR);
+const inquiry = require('./inquiry.js').init(DATA_DIR);
 /* who is writing, when a signed-in browser names its account: the account's lookup key if its token checks out */
 function senderOf(b) {
   const a = b && b.account;
@@ -51,7 +55,7 @@ function senderOf(b) {
 /* where an alert can reach this browser, when it sends its push address along */
 function pushIdOf(b) { return b && typeof b.endpoint === 'string' && b.endpoint.length < 1024 ? push.idOf(b.endpoint) : undefined; }
 /* a stop request: write waiting tips to disk first, then leave after a moment so other saves can finish */
-process.once('SIGTERM', () => { try { suggest.flush(); } catch (e) { console.log('suggest: could not save on stop (' + e.message + ')'); } setTimeout(() => process.exit(0), 1000); });
+process.once('SIGTERM', () => { try { suggest.flush(); offers.flush(); inquiry.flush(); } catch (e) { console.log('suggest: could not save on stop (' + e.message + ')'); } setTimeout(() => process.exit(0), 1000); });
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
 let store = {};
 try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { store = {}; }
@@ -152,6 +156,46 @@ const server = http.createServer(async (req, res) => {
       const key = cohortKey({ country: url.searchParams.get('country') || '', age_band: url.searchParams.get('age_band') || '', region: url.searchParams.get('region') || '', occ: url.searchParams.get('occ') || '' });
       return json(res, 200, cohortStats(key));
     }
+    /* ---- offers from businesses. The list is the same for everyone and asks for no account, so fetching it says nothing
+       about who is asking; the browser of someone who agreed applies each filter itself and shows what fits. ---- */
+    if (req.method === 'GET' && url.pathname === '/api/offers') return json(res, 200, offers.list());
+    /* shown / opened: a bare count, nothing about who */
+    if (req.method === 'POST' && url.pathname === '/api/offers/hit') {
+      if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
+      const b = await readBody(req) || {};
+      const r = offers.hit(String(b.id || ''), b.kind, ip);
+      return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/inquiry') {
+      if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
+      const r = inquiry.submit(await readBody(req), ip);
+      return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
+    }
+    if (['/api/offers/admin', '/api/offers/create', '/api/offers/remove', '/api/inquiry/remove'].includes(url.pathname)) {
+      if (suggest.keyBlocked(ip)) return json(res, 429, { error: 'rate' });
+      if (!isAdmin(req)) { suggest.keyFail(ip); return json(res, 403, { error: 'forbidden' }); }
+      if (req.method === 'GET' && url.pathname === '/api/offers/admin') return json(res, 200, { agreed: account.stats().marketing, reachable: account.marketingPush().length, minCount: OFFERS_MIN_COUNT, offers: offers.admin(), inquiries: inquiry.admin() });
+      if (req.method === 'POST' && url.pathname === '/api/offers/create') {
+        const b = await readBody(req) || {};
+        /* an alert cannot be narrowed by the server, which does not know who matches a filter: alerts go with offers for everyone only */
+        const wantsAlert = b.push === true;
+        if (wantsAlert && b.filter && typeof b.filter === 'object' && Object.keys(b.filter).length) return json(res, 400, { error: 'push' });
+        const r = offers.create(b);
+        if (r.error) return json(res, r.code, { error: r.error });
+        if (!wantsAlert) return json(res, 200, r);
+        const ids = account.marketingPush(); let sent = 0;
+        const made = offers.admin().find(o => o.id === r.id);
+        for (const id of ids) {
+          try { const out = await push.deliver(id, { t: made.company, b: made.title, u: '/#offers', tag: 'offer' }, 86400); if (out === 'sent') sent++; else if (out === 'removed' || out === 'missing') account.dropPush(id); }
+          catch (e) { console.log('offers: alert not sent (' + e.message + ')'); }
+        }
+        offers.notePush(r.id, sent);
+        return json(res, 200, Object.assign({}, r, { alert: { matched: ids.length, sent } }));
+      }
+      if (req.method === 'POST' && url.pathname === '/api/offers/remove') { const b = await readBody(req) || {}; const r = offers.remove(String(b.id || '')); return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r); }
+      if (req.method === 'POST' && url.pathname === '/api/inquiry/remove') { const b = await readBody(req) || {}; const r = inquiry.remove(String(b.id || '')); return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r); }
+      return json(res, 404, { error: 'not found' });
+    }
     /* ---- "Pass it on": anyone on the site may leave a tip; the operator key approves, rejects or removes ---- */
     if (req.method === 'GET' && url.pathname === '/api/suggest') return json(res, 200, suggest.list());
     if (req.method === 'POST' && url.pathname === '/api/suggest') {
@@ -191,9 +235,9 @@ const server = http.createServer(async (req, res) => {
     }
     /* ---- accounts: ID for the feed + recovery. ID encrypted at rest, no e-mail stored; passphrase only inside the answer-sealed blob ---- */
     if (req.method === 'POST' && url.pathname === '/api/account/check') { const b = await readBody(req); return json(res, 200, account.check(b && b.id)); }
-    if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); const r = account.register(b); return json(res, r.error ? (r.error === 'taken' ? 409 : 400) : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); const r = account.register(Object.assign({}, b, { pushId: pushIdOf(b) })); return json(res, r.error ? (r.error === 'taken' ? 409 : 400) : 200, r); }
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
-    if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const r = account.marketing(b); return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const r = account.marketing(Object.assign({}, b, { pushId: pushIdOf(b) })); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/status') { const b = await readBody(req); const r = account.status(b); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) suggest.forget(key); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
@@ -209,7 +253,7 @@ const server = http.createServer(async (req, res) => {
     /* ---- web push: the only channel that reaches a user who is not on the site ---- */
     if (req.method === 'GET' && url.pathname === '/api/push/key') return json(res, 200, { key: push.publicKey });
     if (req.method === 'POST' && url.pathname === '/api/push/subscribe') { const b = await readBody(req); const r = push.subscribe(b || {}); return json(res, r.error ? 400 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' }); suggest.dropPush(push.idOf(b.endpoint)); return json(res, 200, push.unsubscribe(b.endpoint)); }
+    if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' }); suggest.dropPush(push.idOf(b.endpoint)); account.dropPush(push.idOf(b.endpoint)); return json(res, 200, push.unsubscribe(b.endpoint)); }
     if (req.method === 'POST' && url.pathname === '/api/push/test') {
       const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' });
       const r = await push.deliver(push.idOf(b.endpoint), { t: 'ROR Labs', b: b.lang === 'en' ? 'Alerts are on. This is a test.' : '알림이 켜졌어요. 테스트 알림입니다.', u: '/', tag: 'test' }, 600);

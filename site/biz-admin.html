@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Business offers · operator</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261204f">
+<style>
+  body{padding:32px 0 80px}
+  .adm{max-width:820px;margin:0 auto;padding:0 20px;display:grid;gap:18px}
+  .adm h1{font-size:26px;font-weight:800}
+  .adm h2{font-size:18px;font-weight:800;margin-top:18px}
+  .adm-key{display:flex;gap:10px;flex-wrap:wrap}
+  .adm input,.adm select,.adm textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+  .adm-key input{flex:1;min-width:220px}
+  .adm-msg{color:var(--muted);min-height:1.4em}
+  .adm-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .adm-num{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .adm-num b{display:block;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+  .adm-num span{font-size:13px;color:var(--muted)}
+  .adm-form{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px}
+  .adm-form label{display:grid;gap:5px;font-size:13px;font-weight:700}
+  .adm-form textarea{min-height:80px;resize:vertical}
+  .adm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .adm-pair{display:flex;gap:6px;align-items:center}
+  .adm-pair input{flex:1;width:0}
+  .adm-check{display:flex!important;grid-template-columns:none;gap:8px;align-items:center;font-weight:400!important;font-size:14px!important}
+  .adm-check input{width:18px;height:18px}
+  .adm-row{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;gap:8px}
+  .adm-k{font-size:12px;font-weight:700;color:var(--muted)}
+  .adm-t{overflow-wrap:anywhere}
+  .adm-c{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;font-variant-numeric:tabular-nums}
+  .adm-b button{font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;border:2px solid var(--navy);background:transparent;color:var(--navy);cursor:pointer}
+  .adm-fine{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="adm">
+  <h1>Business offers · operator</h1>
+  <p class="adm-msg">Type the operator key. The key is kept only while this page is open.</p>
+  <form class="adm-key" id="keyForm">
+    <input type="password" id="key" autocomplete="off" aria-label="Operator key" placeholder="Operator key">
+    <button class="btn btn-navy" type="submit">Open</button>
+  </form>
+  <p class="adm-msg" id="msg" role="status" aria-live="polite"></p>
+
+  <div id="panel" hidden>
+    <div class="adm-nums" id="nums"></div>
+
+    <h2>New offer</h2>
+    <form class="adm-form" id="offerForm">
+      <div class="adm-grid">
+        <label>Company<input id="oCompany" maxlength="60" required></label>
+        <label>Days to show (1–90)<input id="oDays" type="number" min="1" max="90" value="30"></label>
+      </div>
+      <label>Title (5–80)<input id="oTitle" maxlength="80" required></label>
+      <label>Text (10–300)<textarea id="oBody" maxlength="300" required></textarea></label>
+      <label>Link (https://…)<input id="oUrl" type="url" maxlength="300" placeholder="https://" required></label>
+
+      <h2>Who it is for</h2>
+      <p class="adm-fine">Leave everything empty to show it to everyone who agreed. Each member’s own browser checks these against the data on their device; the server never learns who matched. A member whose data is locked or missing does not see a filtered offer. For a filtered offer, “shown” and “opened” appear here only from 20 on, and arrive up to half an hour late.</p>
+      <div class="adm-grid">
+        <label>Risk index, from – to<span class="adm-pair"><input id="fIdxMin" type="number" min="0" step="any" aria-label="Risk index from"><span>–</span><input id="fIdxMax" type="number" min="0" step="any" aria-label="Risk index to"></span></label>
+        <label>One risk area<select id="fArea"><option value="">Any</option><option value="M1">Health</option><option value="M2">Accidents</option><option value="M3">Driving</option><option value="M4">Money</option><option value="M5">Home</option><option value="M6">Crime</option><option value="M7">Disaster</option><option value="M8">Mind</option><option value="M9">Legal</option></select></label>
+        <label>That area’s index, from – to<span class="adm-pair"><input id="fAreaMin" type="number" min="0" step="any" aria-label="Area index from"><span>–</span><input id="fAreaMax" type="number" min="0" step="any" aria-label="Area index to"></span></label>
+        <label>Sex<select id="fSex"><option value="">Any</option><option value="f">Female</option><option value="m">Male</option></select></label>
+        <label>Age, from – to<span class="adm-pair"><input id="fAgeMin" type="number" min="18" max="120" aria-label="Age from"><span>–</span><input id="fAgeMax" type="number" min="18" max="120" aria-label="Age to"></span></label>
+        <label>Yearly income (USD), from – to<span class="adm-pair"><input id="fIncMin" type="number" min="0" aria-label="Income from"><span>–</span><input id="fIncMax" type="number" min="0" aria-label="Income to"></span></label>
+        <label>States (two letters, commas)<input id="fStates" placeholder="MA, NH" maxlength="240"></label>
+      </div>
+      <label class="adm-check"><input type="checkbox" id="oPush"> Also send a browser alert now (only for an offer with no filter)</label>
+      <div><button class="btn btn-navy" type="submit" id="oSend">Publish offer</button></div>
+    </form>
+
+    <h2>Offers</h2>
+    <div id="offers" style="display:grid;gap:12px"></div>
+    <h2>Enquiries from businesses</h2>
+    <div id="inquiries" style="display:grid;gap:12px"></div>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var AREAS = { M1: 'Health', M2: 'Accidents', M3: 'Driving', M4: 'Money', M5: 'Home', M6: 'Crime', M7: 'Disaster', M8: 'Mind', M9: 'Legal' };
+  var WHY = { text: 'Check the company, title and text: plain text, within the lengths shown.', url: 'The link must start with https:// and be a full address.', filter: 'Check the filter: each range needs both ends in order, an area needs its range, ages are 18–120, and states are two capital letters.', push: 'An alert can only go with an offer that has no filter. Clear the filter or untick the alert.', forbidden: 'That key was not accepted.', rate: 'Too many tries. Wait an hour and try again.', 'not found': 'That one is already gone.' };
+  var key = '';
+  var msg = document.getElementById('msg');
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, words) { var e = document.createElement(tag); if (cls) e.className = cls; if (words != null) e.textContent = words; return e; }
+  function api(method, path, body) {
+    return fetch(path, { method: method, cache: 'no-store', headers: body ? { 'X-Admin-Key': key, 'Content-Type': 'application/json' } : { 'X-Admin-Key': key }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(WHY[d.error] || 'The server answered ' + r.status + '.'); return d; }); });
+  }
+  /* a pair of boxes becomes [min, max]; one box filled without the other is passed through so the server refuses it */
+  function pair(minId, maxId) { var a = $(minId).value, b = $(maxId).value; if (a === '' && b === '') return undefined; return [a === '' ? null : +a, b === '' ? null : +b]; }
+  function readFilter() {
+    var f = {}, idx = pair('fIdxMin', 'fIdxMax'), ar = pair('fAreaMin', 'fAreaMax'), age = pair('fAgeMin', 'fAgeMax'), inc = pair('fIncMin', 'fIncMax');
+    if (idx) f.idx = idx;
+    if ($('fArea').value) f.area = $('fArea').value;
+    if (ar) f.areaIdx = ar;
+    if ($('fSex').value) f.sex = $('fSex').value;
+    if (age) f.age = age;
+    if (inc) f.income = inc;
+    var st = $('fStates').value.split(',').map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean);
+    if (st.length) f.states = st;
+    return f;
+  }
+  function describe(f) {
+    var parts = [];
+    if (f.idx) parts.push('index ' + f.idx[0] + '–' + f.idx[1]);
+    if (f.area) parts.push((AREAS[f.area] || f.area) + ' index ' + f.areaIdx[0] + '–' + f.areaIdx[1]);
+    if (f.sex) parts.push(f.sex === 'f' ? 'female' : 'male');
+    if (f.age) parts.push('age ' + f.age[0] + '–' + f.age[1]);
+    if (f.income) parts.push('income $' + f.income[0].toLocaleString('en-US') + '–$' + f.income[1].toLocaleString('en-US'));
+    if (f.states) parts.push(f.states.join(', '));
+    return parts.length ? 'For: ' + parts.join(' · ') : 'For: everyone who agreed';
+  }
+  function remover(path, id) {
+    var bar = el('div', 'adm-b'), b = el('button', '', 'Remove'); b.type = 'button';
+    b.addEventListener('click', function () { api('POST', path, { id: id }).then(load).catch(function (e) { msg.textContent = e.message; load(); }); });
+    bar.appendChild(b); return bar;
+  }
+  function num(n, label) { var d = el('div', 'adm-num'); d.appendChild(el('b', '', String(n))); d.appendChild(el('span', '', label)); return d; }
+  function load() {
+    return api('GET', '/api/offers/admin').then(function (d) {
+      $('panel').hidden = false;
+      var nums = $('nums'); nums.textContent = '';
+      nums.appendChild(num(d.agreed, 'members who agreed to business alerts'));
+      nums.appendChild(num(d.reachable, 'of them with browser alerts on'));
+      nums.appendChild(num(d.offers.filter(function (o) { return o.active; }).length, 'offers showing now'));
+      var box = $('offers'); box.textContent = '';
+      if (!d.offers.length) box.appendChild(el('p', 'adm-msg', 'No offers yet.'));
+      d.offers.forEach(function (o) {
+        var row = el('div', 'adm-row');
+        row.appendChild(el('div', 'adm-k', o.company + ' · ' + o.day + ' · ' + (o.active ? 'showing until ' + new Date(o.until).toISOString().slice(0, 10) : 'ended')));
+        row.appendChild(el('b', 'adm-t', o.title));
+        row.appendChild(el('p', 'adm-t', o.body));
+        row.appendChild(el('p', 'adm-t adm-fine', o.url));
+        row.appendChild(el('p', 'adm-fine', describe(o.filter || {})));
+        var c = el('div', 'adm-c');
+        c.appendChild(el('span', '', 'Alerts sent: ' + (o.pushSent || 0)));
+        var few = 'fewer than ' + d.minCount;
+        c.appendChild(el('span', '', 'Shown: ' + (o.shown == null ? few : o.shown)));
+        c.appendChild(el('span', '', 'Opened: ' + (o.click == null ? few : o.click)));
+        row.appendChild(c);
+        row.appendChild(remover('/api/offers/remove', o.id));
+        box.appendChild(row);
+      });
+      var qs = $('inquiries'); qs.textContent = '';
+      if (!d.inquiries.length) qs.appendChild(el('p', 'adm-msg', 'No enquiries.'));
+      d.inquiries.forEach(function (q) {
+        var row = el('div', 'adm-row');
+        row.appendChild(el('div', 'adm-k', q.company + ' · ' + q.name + ' · ' + q.day));
+        row.appendChild(el('p', 'adm-t', q.message));
+        row.appendChild(el('p', 'adm-t', 'Answer to: ' + q.email));
+        row.appendChild(remover('/api/inquiry/remove', q.id));
+        qs.appendChild(row);
+      });
+    });
+  }
+  $('keyForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    key = $('key').value;
+    if (!key) { msg.textContent = 'Type the key first.'; return; }
+    load().then(function () { msg.textContent = ''; }).catch(function (err) { msg.textContent = err.message; });
+  });
+  $('offerForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var body = { company: $('oCompany').value, title: $('oTitle').value, body: $('oBody').value, url: $('oUrl').value, days: parseInt($('oDays').value, 10) || 30, filter: readFilter(), push: $('oPush').checked };
+    $('oSend').disabled = true;
+    api('POST', '/api/offers/create', body).then(function (r) {
+      $('oSend').disabled = false; $('offerForm').reset();
+      return load().then(function () { msg.textContent = 'Published.' + (r.alert ? ' Alert sent to ' + r.alert.sent + ' of ' + r.alert.matched + ' browsers.' : ''); });
+    }).catch(function (err) { $('oSend').disabled = false; msg.textContent = err.message; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -231,4 +231,4 @@ function init(dataDir, opts) {
   };
 }
 
-module.exports = { init };
+module.exports = { init, counter, sender };

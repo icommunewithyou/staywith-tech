@@ -53,7 +53,7 @@ function init(dataDir, mail) {
     const now = Date.now();
     store[k] = { id_enc: seal(id), rec: b.rec ? copyRec(b.rec) : null, token_hash: h(b.token), at: now, uid: crypto.randomBytes(16).toString('hex') };
     store[k].tos = now;
-    if (b.marketing === true) store[k].mk = { on: true, at: now };
+    if (b.marketing === true) store[k].mk = { on: true, at: now, push: pushOf(b) };
     persist(); return { ok: true };
   }
   function auth(id, token) { const r = store[h(normId(id))]; return r && validToken(token) && r.token_hash === h(token) ? r : null; }
@@ -63,7 +63,16 @@ function init(dataDir, mail) {
     r.upd = Date.now(); persist(); return { ok: true };
   }
   /* marketing alerts from businesses: only an explicit yes turns it on, and the account holder can change it at any time */
-  function marketing(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; r.mk = { on: b.on === true, at: Date.now() }; persist(); return { ok: true, marketing: r.mk.on }; }
+  /* the browser to alert is named by its push id (worked out by the server from the subscription), and only while the choice is on */
+  function pushOf(b) { return typeof b.pushId === 'string' && /^[0-9a-f]{32}$/.test(b.pushId) ? b.pushId : null; }
+  function marketing(b) {
+    b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' };
+    const on = b.on === true;
+    r.mk = { on, at: Date.now(), push: on ? (pushOf(b) || (r.mk && r.mk.push) || null) : null };
+    persist(); return { ok: true, marketing: on };
+  }
+  function marketingPush() { return Array.from(new Set(Object.values(store).filter(r => r.mk && r.mk.on && r.mk.push).map(r => r.mk.push))); }
+  function dropPush(pushId) { let changed = false; Object.values(store).forEach(r => { if (r.mk && r.mk.push === pushId) { r.mk.push = null; changed = true; } }); if (changed) persist(); }
   function status(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; return { ok: true, recovery: !!r.rec, marketing: !!(r.mk && r.mk.on), marketingAt: r.mk ? r.mk.at : null, termsAt: r.tos || null }; }
   function remove(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; delete store[h(normId(b.id))]; persist(); return { ok: true }; }
 
@@ -101,6 +110,6 @@ function init(dataDir, mail) {
     try { return unseal(store[k].id_enc); } catch (e) { return null; }
   }
   function stats() { return { accounts: Object.keys(store).length, marketing: Object.values(store).filter(r => r.mk && r.mk.on).length, mail: mail.configured }; }
-  return { check, register, update, marketing, status, remove, recoverPass, stats, keyFor, idOf };
+  return { check, register, update, marketing, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf };
 }
 module.exports = { init, ID_RE, EMAIL_RE };

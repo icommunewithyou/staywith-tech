@@ -187,3 +187,15 @@
 - 올린 뒤: 해시 9개 일치, 엔진 3.1.0. 실제 사이트: 등록 박스 표시, 시작 버튼 → 가입창, 체크란 2개 기본 체크, 필수 해제 팝업, 약관 없는 가입 요청 400, 약관·방침 문구 반영.
 - 확인하지 못한 것: 실제 사이트에서 가입 완료와 두 번째 접속의 질문 5개(계정을 만들어야 해서 운영자가 직접 시험).
 - 알려진 것: 기업 마케팅 알림을 실제로 보내는 기능은 아직 없음(동의와 날짜만 저장). 예전 화면을 캐시로 쓰는 브라우저의 가입은 새 화면을 받을 때까지 서버 등록이 거절됨(기기에는 저장되고 다음 접속 때 다시 시도).
+
+## 2026-12-04 기업 제안·기업 문의 배포
+
+- 내용: 운영자가 기업 제안을 등록(`/biz-admin.html`)하면 마케팅에 동의한 회원 첫 화면의 상자(`#offers`)에 표시. 대상 조건(전체 지수, 영역 지수, 성별, 연령, 연소득, 주)은 회원 기기에서만 판단. 조건 없는 제안은 브라우저 알림도 가능. 기업 문의 양식(`/business.html`)과 운영자 목록.
+- 새 경로: `GET /api/offers`(공개 목록), `POST /api/offers/hit`, `POST /api/inquiry`, 운영자 키 필요: `GET /api/offers/admin`, `POST /api/offers/create`, `POST /api/offers/remove`, `POST /api/inquiry/remove`.
+- 새 자료 파일: `data_en/offers.json`, `data_en/inquiry.json`.
+- 올린 파일 15개: `api/account.js`, `api/server.js`, `api/suggest.js`, 새 `api/offers.js`, `api/inquiry.js`, `api/store.js`; `site_en/index.html`, `ideas-admin.html`(캐시 태그 20261204f), `privacy.html`, `terms.html`, 새 `business.html`, `biz-admin.html`; `site_en/assets/ror-account.js`, `ror-site.css`, 새 `ror-offers.js`. `docker restart ror_api_en`.
+- 백업: `/root/backup/pre_offers_20261204.tgz` (600, 바뀐 기존 파일 9개). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/pre_offers_20261204.tgz && docker restart ror_api_en` (새 파일 6개는 남아도 쓰이지 않음).
+- 올리기 전: 서버의 기존 파일 10개(push.js 포함)가 저장소 마지막 커밋과 같음을 확인. 컨테이너 시험(네트워크 없음) 17항목 통과: 공개 목록, 키 없는 운영자 요청 403, 제안 등록, 조건 있는 제안에 알림 요청 400, 집계, 문의, 삭제, 가입·동의 수, 아이디어 게시판, 종료 시 저장.
+- 올린 뒤: 해시 15개 일치, 엔진 3.1.0. 실제 사이트: `/business.html` 표시, `/api/offers` 200 빈 목록, 키 없는 `/api/offers/admin` 403, 첫 화면에 상자(숨김)와 "For businesses" 링크, 방침 문구 반영.
+- 확인하지 못한 것: 실제 사이트에서 제안 등록, 알림 발송, 문의 제출(운영자 키와 계정이 필요해 운영자가 직접 시험).
+- 알려진 것: 조건 있는 제안은 알림 없이 사이트에만 표시. 조건 있는 제안의 노출·클릭 수는 20 미만이면 가려짐. 집계는 2~30분 늦게 도착. 문의는 500건까지 보관.

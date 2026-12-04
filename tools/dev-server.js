@@ -39,6 +39,35 @@ function previewSuggest(req, res, url) {
   });
 }
 
+/* business offers and enquiries in the preview: the real modules in a throwaway folder; every preview account counts as having agreed */
+const previewDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'preview-offers-'));
+const offers = require('../api/offers.js').init(previewDir);
+const inquiry = require('../api/inquiry.js').init(previewDir);
+function previewOffers(req, res, url) {
+  const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+  const chunks = [];
+  req.on('data', c => chunks.push(c));
+  req.on('end', () => {
+    let body = {};
+    try { body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) || {} : {}; } catch (e) { return send(400, { error: 'bad request' }); }
+    const answer = r => send(r.error ? r.code : 200, r.error ? { error: r.error } : r);
+    const p = url.pathname;
+    if (req.method === 'GET' && p === '/api/offers') return send(200, offers.list());
+    if (req.method === 'POST' && p === '/api/offers/hit') return answer(offers.hit(String(body.id || ''), body.kind, 'preview'));
+    if (req.method === 'POST' && p === '/api/inquiry') return answer(inquiry.submit(body, 'preview'));
+    if (req.headers['x-admin-key'] !== PREVIEW_KEY) return send(403, { error: 'forbidden' });
+    if (req.method === 'GET' && p === '/api/offers/admin') return send(200, { agreed: 1, reachable: 0, minCount: require('../api/offers.js').MIN_COUNT, offers: offers.admin(), inquiries: inquiry.admin() });
+    if (req.method === 'POST' && p === '/api/offers/create') {
+      if (body.push === true && body.filter && Object.keys(body.filter).length) return send(400, { error: 'push' });
+      const r = offers.create(body);
+      return r.error ? answer(r) : send(200, body.push === true ? Object.assign({}, r, { alert: { matched: 0, sent: 0 } }) : r);
+    }
+    if (req.method === 'POST' && p === '/api/offers/remove') return answer(offers.remove(String(body.id || '')));
+    if (req.method === 'POST' && p === '/api/inquiry/remove') return answer(inquiry.remove(String(body.id || '')));
+    return send(404, { error: 'not found' });
+  });
+}
+
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/model') {
@@ -47,6 +76,7 @@ http.createServer((req, res) => {
     return res.end(JSON.stringify(MODEL.payload(MODEL.setFor(url.searchParams.get('set')))));
   }
   if (url.pathname.startsWith('/api/suggest')) return previewSuggest(req, res, url);
+  if (url.pathname === '/api/offers' || url.pathname.startsWith('/api/offers/') || url.pathname.startsWith('/api/inquiry')) return previewOffers(req, res, url);
   /* preview accounts: nothing is kept; every ID is free and every change succeeds */
   if (url.pathname.startsWith('/api/account/')) {
     const chunks = []; req.on('data', c => chunks.push(c));

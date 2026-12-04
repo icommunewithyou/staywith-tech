@@ -83,3 +83,34 @@ test('registering again with the same token succeeds and can add the recovery se
   assert.strictEqual(s.marketing, true);
   assert.deepStrictEqual(account.register({ id: 'twice', token: 'tok_' + 'z'.repeat(28), terms: true }), { error: 'taken' });
 });
+
+const PUSH_A = 'a'.repeat(32), PUSH_B = 'b'.repeat(32);
+
+test('alerts can reach only the browsers of people whose marketing choice is on', () => {
+  const account = fresh();
+  account.register({ id: 'with_push', token: TOKEN, terms: true, marketing: true, pushId: PUSH_A });
+  account.register({ id: 'no_consent', token: TOKEN, terms: true, pushId: PUSH_B });
+  account.register({ id: 'no_browser', token: TOKEN, terms: true, marketing: true });
+  assert.deepStrictEqual(account.marketingPush(), [PUSH_A]);
+  account.marketing({ id: 'no_consent', token: TOKEN, on: true, pushId: PUSH_B });
+  assert.deepStrictEqual(account.marketingPush().sort(), [PUSH_A, PUSH_B]);
+  account.marketing({ id: 'with_push', token: TOKEN, on: false });
+  assert.deepStrictEqual(account.marketingPush(), [PUSH_B]);
+});
+
+test('turning marketing on again without naming a browser keeps the one already linked, and a malformed one is ignored', () => {
+  const account = fresh();
+  account.register({ id: 'keeper', token: TOKEN, terms: true, marketing: true, pushId: PUSH_A });
+  account.marketing({ id: 'keeper', token: TOKEN, on: true });
+  assert.deepStrictEqual(account.marketingPush(), [PUSH_A]);
+  account.marketing({ id: 'keeper', token: TOKEN, on: true, pushId: 'not-a-push-id' });
+  assert.deepStrictEqual(account.marketingPush(), [PUSH_A]);
+});
+
+test('a browser that turned its alerts off is no longer linked', () => {
+  const account = fresh();
+  account.register({ id: 'leaver', token: TOKEN, terms: true, marketing: true, pushId: PUSH_A });
+  account.dropPush(PUSH_A);
+  assert.deepStrictEqual(account.marketingPush(), []);
+  assert.strictEqual(account.status({ id: 'leaver', token: TOKEN }).marketing, true, 'the choice itself stays');
+});

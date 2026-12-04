@@ -85,7 +85,13 @@
   function firstVisit(){try{return sessionStorage.getItem('ror-new')==='1';}catch(e){return false;}}
   /* the five questions are owed from the second visit on: an account made in an earlier visit that still has no recovery seal */
   function needRecovery(){var a=account();return !!(a&&a.id&&state.vault&&!ls('ror-recover')&&!firstVisit());}
-  function registerNow(idv,rec,tok){var a0=ls('ror-account')||{};var body={id:idv,token:tok,terms:true,marketing:a0.mk===true};if(rec)body.rec=rec;return I.api('/account/register',body).then(function(r){if(r&&r.error==='taken')throw 'taken';var acc=ls('ror-account')||{};acc.registered=true;ls('ror-account',acc);return true;});}
+  /* this browser's alert address, when alerts are on here: sent with the marketing choice so business alerts can reach it */
+  function pushEndpoint(){var p=ls('ror-push');return p&&typeof p.endpoint==='string'?p.endpoint:null;}
+  function offersRefresh(){if(window.ROROffers)window.ROROffers.refresh();}
+  /* alerts were turned on after the marketing choice was made (or on another visit): tell the server which browser to alert */
+  function syncPush(){var a=account(),ep=pushEndpoint();if(!a||!a.registered||a.mk!==true||!ep||a.mkPush===ep)return;
+    I.api('/account/marketing',{id:a.id,token:a.token,on:true,endpoint:ep},'PUT').then(function(){var b=account();if(b){b.mkPush=ep;ls('ror-account',b);}},function(){/* tried again on the next visit */});}
+  function registerNow(idv,rec,tok){var a0=ls('ror-account')||{};var body={id:idv,token:tok,terms:true,marketing:a0.mk===true};if(rec)body.rec=rec;if(a0.mk===true&&pushEndpoint())body.endpoint=pushEndpoint();return I.api('/account/register',body).then(function(r){if(r&&r.error==='taken')throw 'taken';var acc=ls('ror-account')||{};acc.registered=true;ls('ror-account',acc);return true;});}
 
   /* ---- sign-up: replaces the old passphrase-only setup ---- */
   function setup(cb,migrating,pre){
@@ -105,7 +111,7 @@
         I.api('/account/check',{id:idv}).then(function(r){if(r&&r.available===false)throw 'taken';},function(e){if(e==='taken')throw e;/* offline: register later */})
           .then(function(){var salt=crypto.getRandomValues(new Uint8Array(16));return I.deriveKey(a,salt).then(function(k){state.key=k;state.vault={salt:I.b64(salt)};state.locked=false;return I.vaultWrite();});})
           .then(function(){try{sessionStorage.setItem('ror-new','1');}catch(e){}var now=Date.now();ls('ror-account',{id:idv,token:tok,at:now,registered:false,tos:now,mk:wantMk});return registerNow(idv,null,tok).catch(function(e){if(e==='taken')throw e;toast(T.regFail);});})
-          .then(function(){I.updateLockBadge();renderCard();toast(T0.vSaved);close();cb&&cb();})
+          .then(function(){I.updateLockBadge();renderCard();offersRefresh();toast(T0.vSaved);close();cb&&cb();})
           .catch(function(e){if(e==='taken'){state.key=null;state.vault=null;state.locked=false;ls('ror-vault',null);ls('ror-account',null);ls('ror-recover',null);return fail(err,go,T.idTaken);}fail(err,go,T0.vNoCrypto);});}
       go.onclick=submit;p2.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
       /* saving without an account stays only for the old-data migration prompt; starting the questions needs an account */
@@ -154,9 +160,9 @@
     var who=el('p','su-in');who.appendChild(document.createTextNode(T.cardIn+' '));var b=el('b','');b.textContent=acc.id;who.appendChild(b);box.appendChild(who);
     var l=el('label','su-mk');var c=document.createElement('input');c.type='checkbox';c.checked=acc.mk===true;l.appendChild(c);l.appendChild(el('span','',T.cardMk));box.appendChild(l);
     c.onchange=function(){var on=c.checked,a=account();if(!a)return;c.disabled=true;
-      var done=function(){a.mk=on;ls('ror-account',a);c.disabled=false;toast(on?T.mkOn:T.mkOff);};
+      var done=function(){a.mk=on;a.mkPush=on?pushEndpoint():null;ls('ror-account',a);c.disabled=false;toast(on?T.mkOn:T.mkOff);offersRefresh();};
       if(!a.registered)return done();   /* not on the server yet: the choice travels with the registration */
-      I.api('/account/marketing',{id:a.id,token:a.token,on:on},'PUT').then(done,function(){c.checked=!on;c.disabled=false;toast(T.mkFail);});};
+      I.api('/account/marketing',{id:a.id,token:a.token,on:on,endpoint:on?pushEndpoint()||undefined:undefined},'PUT').then(done,function(){c.checked=!on;c.disabled=false;toast(T.mkFail);});};
   }
 
   /* ---- existing vault without an account: create the ID with the passphrase just used ---- */
@@ -234,7 +240,7 @@
   /* retry a registration that failed offline */
   var acc0=account();if(acc0&&acc0.id&&!acc0.registered){setTimeout(function(){registerNow(acc0.id,null,acc0.token).then(sendSeal,function(){});},3000);}
   else if(acc0&&acc0.id&&acc0.sealSent==null&&ls('ror-recover')&&acc0.tos){setTimeout(sendSeal,3000);}   /* a seal made under the new sign-up that has not reached the server yet */
-  renderCard();
+  renderCard();setTimeout(syncPush,4000);
   if(needRecovery())setTimeout(function(){if(!document.querySelector('.ob-ov')&&needRecovery())recoverySetup(null);},900);
 
   window.RORAccount={needRecovery:needRecovery,recoverySetup:recoverySetup,renderCard:renderCard,setup:setup,unlock:unlock,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
