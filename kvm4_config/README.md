@@ -247,3 +247,16 @@
 - 올리기 전: 서버의 5개 파일이 마지막 커밋과 같은 것 확인. 고치기 전 사본: `/root/backup/site-pre-offers-bottom-20261204.tgz`.
 - 올린 뒤: 5개 파일 해시 일치, `/` · `/business.html` · `/biz-admin.html` · `/ideas-admin.html` · `/api/health` 모두 200, 실제 페이지에서 상자가 `#privacy` 다음 · `<footer>` 앞에 있음.
 - 되돌리기: `tar -xzf /root/backup/site-pre-offers-bottom-20261204.tgz -C /root/ror_sites/site_en`.
+
+## 2026-12-04 rorlabs.ai 정기 백업 + 서버 밖 사본 (staywith.tech 서버로 보내기)
+
+- 그전에는 KVM2(rorlabs.ai 서버)에 정기 백업이 없었다(수동으로 떠 둔 파일만 있었음).
+- 스크립트: KVM2 `/root/bin/backup-rorlabs.sh` (원본 `kvm4_config/backup-rorlabs.sh`). `/root/rorlabs_site` 의 `api_data`(회원 ID, 열쇠 파일 2개, 알림 구독, 점수), `.env`(API 키), `docker-compose.yml`, `nginx.conf` 를 묶는다. 보관: KVM2 `/root/backup/daily/` 에 하루 1개 14일 + 일요일 것 8주, 권한 600. 기록: KVM2 `/root/backup/backup.log`.
+- 예약: KVM2 root crontab `27 8 * * *` (08:27 UTC = 한국시간 17:27).
+- 서버 밖 사본: 끝나면 같은 파일을 **KVM4(2.25.243.236)** `/root/backup/rorlabs/` 로 보낸다(폴더 700, 파일 600, 최근 30개). 열쇠는 KVM2 `/root/.ssh/backup_push`(새로 만든 것), KVM4 `authorized_keys` 에 `command="/root/bin/receive-backup.sh /root/backup/rorlabs",restrict` 로 등록: 백업 파일 하나를 넘기는 것만 된다(다른 명령 시험 → 거절).
+- 받는 스크립트 `receive-backup.sh` 는 이제 두 서버에 같은 것이 있고, 보관 폴더는 등록 줄에 적힌 값으로 정해진다(적지 않으면 `/root/backup/staywith`).
+- 고치기 전 파일: KVM4 `/root/.ssh/authorized_keys.bak-20261204`.
+- 확인: 직접 실행 → 기록에 `ok …` 와 `off-server ok … 3492`, 두 서버 파일 sha256 일치. staywith.tech → rorlabs.ai 방향도 그대로 작동.
+- **범위 밖**: KVM2 의 다른 서비스(워드프레스와 그 DB, n8n, 옵시디언 동기화, 트레이딩 봇 등)는 이 백업에 들어 있지 않다.
+- 주의: 이 사본에는 `.env`(API 키)가 들어 있다. 내용을 출력하거나 다른 곳에 올리지 말 것.
+- 되살리기: 사본을 KVM2 로 가져와 `tar -xzf <파일> -C /root/rorlabs_site` 뒤 `docker restart rorlabs_ai_api`.

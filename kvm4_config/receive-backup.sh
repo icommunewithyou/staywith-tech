@@ -1,12 +1,14 @@
 #!/bin/sh
-# ROR Labs: the receiving end of the off-server copy. Lives on the rorlabs.ai server (KVM2) at /root/bin/receive-backup.sh.
-# It is the ONLY thing the staywith.tech server's backup key may run there (forced command in authorized_keys):
+# ROR Labs: the receiving end of the off-server copy, at /root/bin/receive-backup.sh on both servers:
+# each keeps the other's copies (rorlabs.ai server: /root/backup/staywith, staywith.tech server: /root/backup/rorlabs).
+# It is the ONLY thing the other server's backup key may run here (forced command in authorized_keys):
 # whatever that key asks for, this script runs instead. It reads one archive from the connection, names the file
 # itself, checks that it is a readable archive, and keeps the newest 30. Nothing the sender says is used as a name
 # or a command.
 set -eu
 
-DEST=/root/backup/staywith
+# Where to keep them comes from the forced command itself (authorized_keys), never from the sender.
+DEST=${1:-/root/backup/staywith}
 KEEP=30
 MAX_BYTES=209715200   # 200 MB: far above a real copy, so a runaway sender cannot fill the disk
 
