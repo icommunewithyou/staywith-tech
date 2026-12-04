@@ -199,3 +199,11 @@
 - 올린 뒤: 해시 15개 일치, 엔진 3.1.0. 실제 사이트: `/business.html` 표시, `/api/offers` 200 빈 목록, 키 없는 `/api/offers/admin` 403, 첫 화면에 상자(숨김)와 "For businesses" 링크, 방침 문구 반영.
 - 확인하지 못한 것: 실제 사이트에서 제안 등록, 알림 발송, 문의 제출(운영자 키와 계정이 필요해 운영자가 직접 시험).
 - 알려진 것: 조건 있는 제안은 알림 없이 사이트에만 표시. 조건 있는 제안의 노출·클릭 수는 20 미만이면 가려짐. 집계는 2~30분 늦게 도착. 문의는 500건까지 보관.
+
+## 2026-12-04 기업 제안 운영자 화면 한국어 추가
+
+- 내용: `/biz-admin.html`에 `한국어` / `English` 전환 단추. 문구는 새 파일 `assets/biz-admin-text.js`에 두 언어로 두고, 고른 언어는 브라우저(`ror-admin-lang`)에 기억. 처음에는 브라우저 언어가 한국어면 한국어.
+- 올린 파일 2개: `site_en/biz-admin.html`, 새 `site_en/assets/biz-admin-text.js`. 재시작 없음.
+- 백업: `/root/backup/pre_bizadmin_ko_20261204.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/pre_bizadmin_ko_20261204.tgz`.
+- 올리기 전: 서버의 `biz-admin.html`이 저장소 마지막 커밋과 같음을 확인. 올린 뒤: 해시 2개 일치, 실제 사이트에서 두 언어 전환 확인.
+- 확인하지 못한 것: 실제 사이트에서 키를 넣은 뒤의 목록 화면(운영자 키 필요, 미리보기에서는 확인).
