@@ -171,3 +171,9 @@
 - 올린 뒤: 해시 9개 일치, 엔진 3.1.0. 실제 사이트: 구역·콤보박스 3종·메뉴 "Ideas" 표시, `/api/suggest` 200, 키 없는 관리 요청 403, 관리 화면 200, 방침 문구 반영, 콘솔 오류 없음.
 - 확인하지 못한 것: 실제 사이트에서 글 남기기·승인·메시지·브라우저 알림(관리자 키와 실제 계정이 필요해 운영자가 직접 시험).
 - 알려진 것: 개인정보처리방침의 서버 위치가 아직 "Malaysia"(보스턴으로 고쳐야 함). `tools/legal/` 원문은 게시본과 어긋나 있음.
+
+### 방침의 서버 위치 수정 배포 (2026-12-04)
+- 내용: `site_en/privacy.html`(호스팅 업체 설명, 국외 이전 문단)과 `site_en/health-data.html`의 서버 위치를 "Malaysia"에서 "the United States (Boston, Massachusetts)"로 고침. 국외 이전 문단에 "서버 관리는 한국에서 한다"를 적음. 건강정보 방침 시행일 12월 4일. 재시작 없음(정적 파일).
+- 백업: `/root/backup/staywith-pre-location-20261204.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-location-20261204.tgz`.
+- 올리기 전: 서버의 두 파일이 저장소 마지막 커밋과 같음을 확인. 올린 뒤: 해시 2개 일치, 두 주소 200, "Malaysia" 0건.
+- `tools/legal/privacy.html` 원문에도 같은 문구를 맞춤(게시되지 않음).
