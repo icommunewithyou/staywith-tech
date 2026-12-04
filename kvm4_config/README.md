@@ -260,3 +260,15 @@
 - **범위 밖**: KVM2 의 다른 서비스(워드프레스와 그 DB, n8n, 옵시디언 동기화, 트레이딩 봇 등)는 이 백업에 들어 있지 않다.
 - 주의: 이 사본에는 `.env`(API 키)가 들어 있다. 내용을 출력하거나 다른 곳에 올리지 말 것.
 - 되살리기: 사본을 KVM2 로 가져와 `tar -xzf <파일> -C /root/rorlabs_site` 뒤 `docker restart rorlabs_ai_api`.
+
+## 2026-12-04 워드프레스 · n8n 정기 백업 (KVM2) + 서버 밖 사본 (KVM4)
+
+- 스크립트: KVM2 `/root/bin/backup-apps.sh` (원본 `kvm4_config/backup-apps.sh`). 예약: KVM2 root crontab `10 18 * * *` (18:10 UTC = 한국시간 다음 날 03:10). 기록은 같은 `/root/backup/backup.log` 에 `wordpress …`, `n8n …` 로 시작하는 줄.
+- **워드프레스** (`/root/backup/wordpress/`, 한 개 약 950MB, 약 4분): DB 덤프(`wp_db` 컨테이너 안에서 `mysqldump --single-transaction`, 비밀번호는 컨테이너 안에서만 읽음) + 사이트 파일(업로드·플러그인·테마, 볼륨 `wordpress_site_wp_data`) + `docker-compose.yml`/`.env`. 보관: 하루 1개 7일 + 일요일 것 4주. KVM4 `/root/backup/wordpress/` 에 최근 7개.
+- **n8n** (`/root/backup/n8n/`, 약 230KB): DB(SQLite 의 backup 기능으로 복사 후 무결성 검사) + `config`(암호화 키: 없으면 저장된 인증 정보를 못 읽는다) + `docker-compose.yml`/`.env`. 보관: 14일 + 8주. KVM4 `/root/backup/n8n/` 에 최근 30개.
+- 전송: 용도별 열쇠 KVM2 `/root/.ssh/backup_push_wp`, `backup_push_n8n`. KVM4 `authorized_keys` 에 각각 `command="/root/bin/receive-backup.sh <폴더> <개수> <최대MB>",restrict` (워드프레스 4096MB, n8n 200MB). 다른 명령 시험 → 거절. 고치기 전 파일: KVM4 `/root/.ssh/authorized_keys.bak-20261204b`.
+- `receive-backup.sh` 는 보관 폴더·개수·최대 크기를 등록 줄에서 받는다(보내는 쪽 말은 쓰지 않음).
+- 확인(직접 실행): 두 서버 파일 sha256 일치. **되살리기 시험**: 워드프레스 덤프를 네트워크 없는 임시 MySQL 컨테이너에 넣어 실제 DB 와 비교 → 테이블 45, 글 10660, 사용자 1, 옵션 597 모두 일치. n8n DB 무결성 ok(워크플로 1, 인증 정보 1). 시험용 컨테이너와 파일은 지웠다.
+- 디스크: KVM2 에 워드프레스 사본 최대 11개(약 10GB), KVM4 에 7개(약 7GB). 업로드가 늘면 같이 는다.
+- 되살리기: (워드프레스) 사본을 풀어 `_data` 를 볼륨에 되돌리고 `zcat wordpress-db.sql.gz | docker exec -i wp_db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"'`. (n8n) n8n 을 멈추고 `database.sqlite`, `config` 를 볼륨에 넣은 뒤(소유자 1000:1000) 다시 시작.
+- 여전히 범위 밖: 옵시디언 동기화(CouchDB), 트레이딩 봇, hermes 에이전트.

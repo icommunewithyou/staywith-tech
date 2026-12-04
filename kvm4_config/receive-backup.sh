@@ -7,10 +7,11 @@
 # or a command.
 set -eu
 
-# Where to keep them comes from the forced command itself (authorized_keys), never from the sender.
+# Where to keep them, how many, and how large one may be come from the forced command itself (authorized_keys):
+#   receive-backup.sh [FOLDER [HOW_MANY [MAX_MB]]]   never from the sender.
 DEST=${1:-/root/backup/staywith}
-KEEP=30
-MAX_BYTES=209715200   # 200 MB: far above a real copy, so a runaway sender cannot fill the disk
+KEEP=${2:-30}
+MAX_BYTES=$(( ${3:-200} * 1048576 ))   # far above a real copy, so a runaway sender cannot fill the disk
 
 umask 077
 mkdir -p "$DEST"
