@@ -152,3 +152,96 @@
 - 올리기 전: 서버 5개 파일을 내려받아 로컬과 비교, 의도한 줄만 다름을 확인. 올린 뒤: 해시 5개 일치.
 - 실제 사이트: 버전 20261129t, 문구 변경 확인, 시험 점수 1건을 만들고 "전부 삭제" → 서버 기록 8→7건, 브라우저 자료 삭제, 콘솔 오류 없음. 계정·알림 구독 삭제는 실제 계정을 만들지 않아 실제 서버에서는 확인하지 않음(요청 형식은 코드 검토로 확인).
 - 남은 것: 2단계의 "서버에서 계산" 문구는 꺼진 경로라 그대로 둠.
+
+### 2단계(Stage 2) 미국 통계화 배포 (2026-12-04) — 엔진 3.1.0, 버전 20261204a
+- 내용: 2단계의 규칙 8개(만성질환·건강보험 종류·고용 형태·실업급여·사고 이력·자동차보험·근속·신용점수)를 미국 공개 통계로 교체, 근거 없는 규칙은 미국 점수에서 제외. 자료 찾는 곳 링크, "What changed your number" 설명(출처 기관·연도), 실제 입력 수로 계산하는 자료 완성도. 한국어 계산은 변화 없음(1,620건 + 무작위 20,000건 동일).
+- 올린 파일 8개: `api/engine.js`, `api/model.js`, `api/us/calib-data.js`, `site_en/index.html`, `site_en/assets/` 의 ror-core·ror-onboard·ror-risk·ror-files `.js`. `docker restart ror_api_en`.
+- 백업: `/root/backup/staywith-pre-stage2-20261204.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-stage2-20261204.tgz && docker restart ror_api_en`.
+- 올리기 전: 서버 파일 14개가 저장소 마지막 커밋(엔진 3.0.0, 버전 20261203e)과 같음을 해시로 확인(두 파일은 줄바꿈 문자만 다름). 컨테이너 시험(node:20-alpine, 네트워크 없음): `/api/model?set=us` 200(4,990바이트, 한글·주소 없음), `/api/model` 200, health 200, 엔진 3.1.0.
+- 올린 뒤: 해시 8개 일치, 컨테이너 로그 `engine 3.1.0`. 실제 사이트: 1단계 8문항 → 2단계 안내(링크 5개) → 12개 항목 입력 → 결과와 변화 목록 10줄 표시, filled 12/12, 콘솔 오류 없음. 시험 자료는 브라우저에서 지움.
+- 확인하지 못한 것: 영어 자료함(vault) 화면(가입·잠금 필요). 이 변경은 아직 커밋되지 않음(브랜치 `feat/risk-index-income-rank` 위 작업 사본).
+
+### 제안마당 "Pass it on" 배포 (2026-12-04) — 버전 20261204d
+- 내용: 방문자가 한 가지를 남기고(구분: 위험 줄이기 / 사이트 / 기타), 운영자가 승인한 것만 첫 화면 `#ideas`에 보임. 이름·좋아요·순위 없음. 가입한 사람이 "write back to me"를 켜면 계정이 글에 연결되어 운영자가 관리 화면에서 메시지를 보낼 수 있고(알림을 켠 사람에게는 브라우저 알림), 제안자는 사이트에서 읽고 답함.
+- 관리 화면: `https://staywith.tech/ideas-admin.html` (검색 제외). 키는 서버의 `PUSH_ADMIN_KEY`를 직접 입력. 틀린 키는 한 주소에서 시간당 10번까지.
+- 올린 파일 9개: 새 파일 `api/suggest.js`, `site_en/ideas-admin.html`, `site_en/assets/ror-suggest.js` / 고친 파일 `api/server.js`(연결 줄과 `/api/suggest*` 주소, 멈출 때 저장, 계정 삭제·알림 끄기 때 연결 정리), `api/account.js`(`keyFor`, `idOf`, 가입 기록에 `uid`), `site_en/index.html`, `site_en/privacy.html`, `site_en/terms.html`(시행일 12월 4일), `site_en/assets/ror-site.css`. `docker restart ror_api_en`.
+- 저장 위치: `/root/ror_sites/data_en/suggest.json` (첫 글이 들어올 때 생김).
+- 백업: `/root/backup/staywith-pre-ideas-20261204.tgz` (600, 고친 파일 6개). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-ideas-20261204.tgz && rm api/suggest.js site_en/ideas-admin.html site_en/assets/ror-suggest.js && docker restart ror_api_en`.
+- 올리기 전: 서버의 고칠 파일 6개가 저장소 마지막 커밋과 같음을 확인. 컨테이너 시험(네트워크 없음, 임시 키): 남기기 200 → 공개 0건 → 키 없는 관리 403 → 승인 → 공개 1건, 잘못된 계정 403, 기존 `/api/model`·health 200.
+- 올린 뒤: 해시 9개 일치, 엔진 3.1.0. 실제 사이트: 구역·콤보박스 3종·메뉴 "Ideas" 표시, `/api/suggest` 200, 키 없는 관리 요청 403, 관리 화면 200, 방침 문구 반영, 콘솔 오류 없음.
+- 확인하지 못한 것: 실제 사이트에서 글 남기기·승인·메시지·브라우저 알림(관리자 키와 실제 계정이 필요해 운영자가 직접 시험).
+- 알려진 것: 개인정보처리방침의 서버 위치가 아직 "Malaysia"(보스턴으로 고쳐야 함). `tools/legal/` 원문은 게시본과 어긋나 있음.
+
+### 방침의 서버 위치 수정 배포 (2026-12-04)
+- 내용: `site_en/privacy.html`(호스팅 업체 설명, 국외 이전 문단)과 `site_en/health-data.html`의 서버 위치를 "Malaysia"에서 "the United States (Boston, Massachusetts)"로 고침. 국외 이전 문단에 "서버 관리는 한국에서 한다"를 적음. 건강정보 방침 시행일 12월 4일. 재시작 없음(정적 파일).
+- 백업: `/root/backup/staywith-pre-location-20261204.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-location-20261204.tgz`.
+- 올리기 전: 서버의 두 파일이 저장소 마지막 커밋과 같음을 확인. 올린 뒤: 해시 2개 일치, 두 주소 200, "Malaysia" 0건.
+- `tools/legal/privacy.html` 원문에도 같은 문구를 맞춤(게시되지 않음).
+
+### 가입 먼저 받기·등록 박스·마케팅 동의 배포 (2026-12-04) — 버전 20261204e
+- 내용: 시작 버튼(Get your index / Start with 8 questions / Get a sharper number)을 누르면 가입하지 않은 사람에게 가입창이 먼저 뜸(건너뛰기 없음). 가입창은 아이디·비밀문구·체크란 2개(약관·방침 동의 필수, 기업 마케팅 알림 선택, 둘 다 기본 체크; 필수 해제 시 팝업). 찾기 질문 5개는 두 번째 접속부터 받음. 첫 화면 숫자 아래 등록 박스(`#signup`), 가입 뒤에는 마케팅 알림 스위치.
+- 서버: 가입 때 `terms: true`가 없으면 거절(400 `terms`), 찾기 봉인 없이 가입 가능, 같은 토큰의 재등록은 성공 처리, 마케팅 동의와 날짜 저장. 새 주소 `PUT /api/account/marketing`, `POST /api/account/status`.
+- 올린 파일 9개: `api/account.js`, `api/server.js`, `site_en/index.html`, `site_en/ideas-admin.html`(캐시 태그), `site_en/terms.html`, `site_en/privacy.html`, `site_en/assets/ror-account.js`, `ror-onboard.js`, `ror-site.css`. `docker restart ror_api_en`.
+- 백업: `/root/backup/staywith-pre-signup-20261204.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-signup-20261204.tgz && docker restart ror_api_en`.
+- 올리기 전: 서버 9개 파일이 저장소 마지막 커밋과 같음을 확인. 컨테이너 시험(네트워크 없음): 약관 없는 가입 400, 가입 200, 같은 토큰 재등록 200, 다른 토큰 409, 상태·마케팅 변경 200, 틀린 토큰 403, 삭제 200, health·model·suggest 200.
+- 올린 뒤: 해시 9개 일치, 엔진 3.1.0. 실제 사이트: 등록 박스 표시, 시작 버튼 → 가입창, 체크란 2개 기본 체크, 필수 해제 팝업, 약관 없는 가입 요청 400, 약관·방침 문구 반영.
+- 확인하지 못한 것: 실제 사이트에서 가입 완료와 두 번째 접속의 질문 5개(계정을 만들어야 해서 운영자가 직접 시험).
+- 알려진 것: 기업 마케팅 알림을 실제로 보내는 기능은 아직 없음(동의와 날짜만 저장). 예전 화면을 캐시로 쓰는 브라우저의 가입은 새 화면을 받을 때까지 서버 등록이 거절됨(기기에는 저장되고 다음 접속 때 다시 시도).
+
+## 2026-12-04 기업 제안·기업 문의 배포
+
+- 내용: 운영자가 기업 제안을 등록(`/biz-admin.html`)하면 마케팅에 동의한 회원 첫 화면의 상자(`#offers`)에 표시. 대상 조건(전체 지수, 영역 지수, 성별, 연령, 연소득, 주)은 회원 기기에서만 판단. 조건 없는 제안은 브라우저 알림도 가능. 기업 문의 양식(`/business.html`)과 운영자 목록.
+- 새 경로: `GET /api/offers`(공개 목록), `POST /api/offers/hit`, `POST /api/inquiry`, 운영자 키 필요: `GET /api/offers/admin`, `POST /api/offers/create`, `POST /api/offers/remove`, `POST /api/inquiry/remove`.
+- 새 자료 파일: `data_en/offers.json`, `data_en/inquiry.json`.
+- 올린 파일 15개: `api/account.js`, `api/server.js`, `api/suggest.js`, 새 `api/offers.js`, `api/inquiry.js`, `api/store.js`; `site_en/index.html`, `ideas-admin.html`(캐시 태그 20261204f), `privacy.html`, `terms.html`, 새 `business.html`, `biz-admin.html`; `site_en/assets/ror-account.js`, `ror-site.css`, 새 `ror-offers.js`. `docker restart ror_api_en`.
+- 백업: `/root/backup/pre_offers_20261204.tgz` (600, 바뀐 기존 파일 9개). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/pre_offers_20261204.tgz && docker restart ror_api_en` (새 파일 6개는 남아도 쓰이지 않음).
+- 올리기 전: 서버의 기존 파일 10개(push.js 포함)가 저장소 마지막 커밋과 같음을 확인. 컨테이너 시험(네트워크 없음) 17항목 통과: 공개 목록, 키 없는 운영자 요청 403, 제안 등록, 조건 있는 제안에 알림 요청 400, 집계, 문의, 삭제, 가입·동의 수, 아이디어 게시판, 종료 시 저장.
+- 올린 뒤: 해시 15개 일치, 엔진 3.1.0. 실제 사이트: `/business.html` 표시, `/api/offers` 200 빈 목록, 키 없는 `/api/offers/admin` 403, 첫 화면에 상자(숨김)와 "For businesses" 링크, 방침 문구 반영.
+- 확인하지 못한 것: 실제 사이트에서 제안 등록, 알림 발송, 문의 제출(운영자 키와 계정이 필요해 운영자가 직접 시험).
+- 알려진 것: 조건 있는 제안은 알림 없이 사이트에만 표시. 조건 있는 제안의 노출·클릭 수는 20 미만이면 가려짐. 집계는 2~30분 늦게 도착. 문의는 500건까지 보관.
+
+## 2026-12-04 기업 제안 운영자 화면 한국어 추가
+
+- 내용: `/biz-admin.html`에 `한국어` / `English` 전환 단추. 문구는 새 파일 `assets/biz-admin-text.js`에 두 언어로 두고, 고른 언어는 브라우저(`ror-admin-lang`)에 기억. 처음에는 브라우저 언어가 한국어면 한국어.
+- 올린 파일 2개: `site_en/biz-admin.html`, 새 `site_en/assets/biz-admin-text.js`. 재시작 없음.
+- 백업: `/root/backup/pre_bizadmin_ko_20261204.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/pre_bizadmin_ko_20261204.tgz`.
+- 올리기 전: 서버의 `biz-admin.html`이 저장소 마지막 커밋과 같음을 확인. 올린 뒤: 해시 2개 일치, 실제 사이트에서 두 언어 전환 확인.
+- 확인하지 못한 것: 실제 사이트에서 키를 넣은 뒤의 목록 화면(운영자 키 필요, 미리보기에서는 확인).
+
+## 2026-12-04 100명 연습에서 나온 결함 수정 (서버 견고화 + 화면 손질)
+
+- 내용: `docs/sim/01-시뮬레이션-결함-명세.md`의 S1~S12, C1~C10, D1~D7. 저장 방식 변경(깨진 파일은 `.bad-시각`으로 옮김, 임시 파일 → 바꿔치기, 가입·탈퇴는 즉시 저장), 열쇠 파일이 읽히지 않으면 시작 거부, 잘못된 주소·큰 요청 처리, 한도 조정(전체 분당 600, 계산표 분당 90), 비밀구절 찾기 비동기 + 주소당 제한, 잠긴 회원은 잠금 풀기 먼저, 폰 첫 화면 겹침 해소, 누르는 곳 44px.
+- 올린 파일 17개: `api/` 7개(store, server, account, push, places, model, suggest), `site_en/assets/` 5개(ror-onboard.js, ror-account.js, ror-places.js, ror-offers.js, ror-site.css), `site_en/` 5개(sw.js, index.html, biz-admin.html, business.html, ideas-admin.html). `docker restart ror_api_en` 1회. 버전 꼬리표 `20261204g`, 서비스 워커 캐시 `staywith-v7`.
+- 백업: `/root/backup/pre-harden-20261204-183946.tgz` (600, api 전체 + data_en 전체 + 바뀐 화면 파일). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/pre-harden-20261204-183946.tgz && docker restart ror_api_en`.
+- 올리기 전: 서버의 기존 파일 17개가 저장소 마지막 커밋과 같음을 확인. 재시작 정책 `unless-stopped` 확인. 서버 자료 사본으로 컨테이너 시험(네트워크 없음, `tools/sim/stage-check.js`): 기존 점수 유지, 열쇠 파일 그대로, 가입 후 강제 종료해도 가입 유지, 큰 요청 413.
+- 올린 뒤: 해시 17개 일치, 엔진 3.1.0, 재시작 횟수 0, 로그에 오류 없음. 실제 사이트: health·model·offers·push key 200, ID 확인 정상, 큰 요청 413, 폰 크기에서 가입 상자와 지수 원이 겹치지 않음(51px 간격), 가로 넘침 0, 콘솔 오류 없음.
+- 확인하지 못한 것: 실제 사이트에서의 가입·잠금 풀기 흐름(계정을 만들어야 해서 운영자가 직접 시험, 미리보기에서는 확인), 실제 알림·메일 발송, 아이폰 홈 화면 알림.
+- 알려진 것: 못 잡은 오류가 나면 서버가 저장 후 스스로 끝나고 Docker가 다시 띄움. 결정이 필요한 항목(R1~R11)과 운영 보완은 `docs/sim/`의 두 명세 참고. 정기 백업은 아직 없음.
+
+## 2026-12-04 자료 정기 백업 (서버 안)
+
+- 내용: 매일 08:17 UTC(한국 17:17)에 `/root/bin/backup-data.sh`가 `data_en`, `data_ko`, `Caddyfile`, `docker-compose.yml`을 묶어 `/root/backup/daily/`에 저장. 원본은 저장소의 `kvm4_config/backup-data.sh`.
+- 보관: 매일 것 14개, 일요일 것(`data-weekly-…`) 8개. 권한 600. 만든 뒤 다시 읽어 보고, 열쇠 파일 두 개가 들어 있는지 확인한 것만 남김.
+- 기록: `/root/backup/backup.log`에 한 줄씩. 성공은 `ok …`, 실패는 `FAILED: …`.
+- 등록: root crontab 한 줄(`17 8 * * * /root/bin/backup-data.sh`). 그전에는 예약 작업이 없었음.
+- 시험: 손으로 한 번 실행해 파일 생성 확인. 그 파일을 임시 폴더에 풀어 열쇠 파일 2개와 점수 파일이 원본과 같음을 확인하고, 풀어낸 자료로 네트워크 없는 컨테이너에서 서버를 띄워 기록 7건이 읽히는 것 확인.
+- 되살리기: `cd /root/ror_sites && docker stop ror_api_en && tar xzf /root/backup/daily/<파일> data_en && docker start ror_api_en` (설정 파일까지 되돌리려면 `data_en` 대신 원하는 항목).
+- 확인하지 못한 것: 예약 시각에 실제로 도는지는 다음 날 `tail /root/backup/backup.log`로 확인 필요.
+- 남은 것: 이 백업은 자료와 같은 디스크에 있음. 디스크가 고장 나면 함께 사라지므로 서버 밖 사본이 아직 필요.
+
+## 2026-12-04 서버 밖 사본 (rorlabs.ai 서버로 보내기)
+
+- 매일 백업(`/root/bin/backup-data.sh`)이 끝나면 같은 파일을 **KVM2(187.52.118.77, rorlabs.ai 서버)** 로 보낸다. 받는 곳: `/root/backup/staywith/data-<날짜-시각>.tgz` (폴더 700, 파일 600, 최근 30개 보관).
+- 보내는 열쇠: KVM4 `/root/.ssh/backup_push` (이 용도로 새로 만든 것, KVM4 밖으로 나간 적 없음). KVM2 `authorized_keys` 에는 `command="/root/bin/receive-backup.sh",restrict` 로 등록해서, 이 열쇠로는 **백업 파일 하나를 넘기는 것 말고는 아무것도 못 한다** (다른 명령을 시켜도 받는 스크립트만 실행됨: 시험함). 받는 스크립트 원본: `kvm4_config/receive-backup.sh`.
+- KVM2 의 호스트 키는 이 PC 가 이미 알고 있던 것과 같은지 확인한 뒤 KVM4 `known_hosts` 에 넣었다.
+- 고치기 전 파일: KVM2 `/root/.ssh/authorized_keys.bak-20261204`, KVM4 `/root/bin/backup-data.sh.bak-20261204`.
+- 확인: 직접 실행 → 로그 `ok …` 다음 줄에 `off-server ok data-… 4249`, 두 서버 파일의 sha256 일치, KVM2 사본 안에 열쇠 파일 있음. 보내기가 실패하면 로그에 `FAILED: off-server copy …` 가 남고 KVM4 안의 사본은 그대로 있다.
+- 되살리기(KVM2 사본에서): KVM2 에서 `scp /root/backup/staywith/<파일> root@2.25.243.236:/root/` 는 안 된다(KVM2 에는 KVM4 로 가는 열쇠가 없음). 관리 PC 로 내려받아 KVM4 에 올린 뒤 `tar -xzf <파일> -C /root/ror_sites`.
+- 남은 한계: 두 서버 모두 같은 회사(Hostinger), 같은 관리 열쇠다. 계정 자체에 문제가 생기는 경우까지 대비하려면 다른 곳에 한 벌 더 필요.
+
+## 2026-12-04 배포: 기업 연결 상자를 사이트 맨 아래로
+
+- 올린 파일(`site_en`): `index.html`(`#offers` 상자를 첫 화면 아래 → 마지막 구역과 바닥글 사이로), `sw.js`(캐시 `staywith-v8`), `business.html`, `biz-admin.html`, `ideas-admin.html`(버전 표시 `20261204h` 만 바뀜). api 는 안 바뀌어 컨테이너 재시작 없음.
+- 올리기 전: 서버의 5개 파일이 마지막 커밋과 같은 것 확인. 고치기 전 사본: `/root/backup/site-pre-offers-bottom-20261204.tgz`.
+- 올린 뒤: 5개 파일 해시 일치, `/` · `/business.html` · `/biz-admin.html` · `/ideas-admin.html` · `/api/health` 모두 200, 실제 페이지에서 상자가 `#privacy` 다음 · `<footer>` 앞에 있음.
+- 되돌리기: `tar -xzf /root/backup/site-pre-offers-bottom-20261204.tgz -C /root/ror_sites/site_en`.

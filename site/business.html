@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script>(function(){try{var t=localStorage.getItem('ror-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For businesses · ROR Labs</title>
+<meta name="description" content="Reach people who asked to hear about ways to lower their risks, without receiving any of their data.">
+<link rel="canonical" href="https://staywith.tech/business.html">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261204h">
+<style>
+.biz{max-width:720px;margin:0 auto;padding:56px 20px 24px;line-height:1.6}
+.biz h1{font-family:Sora,var(--kr);font-size:clamp(32px,6vw,48px);letter-spacing:-.03em;line-height:1.1;margin:0 0 14px}
+.biz .lead{font-size:18px;color:var(--muted);margin:0 0 28px;max-width:60ch}
+.biz h2{font-size:20px;margin:36px 0 10px}
+.biz ol{padding-left:20px;margin:0 0 8px}
+.biz li{margin:8px 0}
+.biz form{display:grid;gap:14px;margin-top:12px;padding:22px;border-radius:var(--radius-card);background:var(--surface);border:1px solid var(--line)}
+.biz label{display:grid;gap:6px;font-size:14px;font-weight:700}
+.biz input,.biz textarea{font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.biz textarea{min-height:140px;resize:vertical}
+.biz input:focus-visible,.biz textarea:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+.biz .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.biz .fine{font-size:13px;color:var(--muted);font-weight:400}
+.biz .msg{min-height:1.5em;font-weight:700}
+.biz .btn{justify-self:start}
+.biz-nav{display:flex;align-items:center;gap:16px;max-width:720px;margin:0 auto;padding:20px 20px 0;font-size:14px}
+.biz-nav a{color:var(--ink);text-decoration:none;font-weight:700}
+.biz-nav .home{font-family:Sora,var(--kr);font-weight:800;font-size:18px;margin-right:auto}
+.biz-foot{max-width:720px;margin:0 auto;padding:24px 20px 64px;color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+.biz-foot a{color:var(--muted)}
+@media (max-width:560px){.biz .two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="biz-nav"><a class="home" href="/">ROR Labs</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></header>
+<main class="biz">
+<h1>For businesses</h1>
+<p class="lead">Some of our members asked to hear from businesses that can help them lower a risk. If that is what you do, tell us about it.</p>
+
+<h2>How it works</h2>
+<ol>
+<li>You send us what you want to offer, and who it is for.</li>
+<li>We review it. If it fits, we publish it ourselves to members who agreed to hear from businesses.</li>
+<li>You can ask for it to go only to people it suits: by index range, one risk area, age, sex, income range or state. That choice is made on each member’s own device, so neither you nor we learn who matched.</li>
+<li>We tell you how many times it was shown and how many times it was opened. You don’t receive names, IDs or any member data.</li>
+</ol>
+
+<h2>Get in touch</h2>
+<form id="bizForm" novalidate>
+  <div class="two">
+    <label>Company<input id="bCompany" maxlength="80" autocomplete="organization" required></label>
+    <label>Your name<input id="bName" maxlength="60" autocomplete="name" required></label>
+  </div>
+  <label>Work email<input id="bEmail" type="email" maxlength="120" autocomplete="email" required><span class="fine">We use it only to answer you.</span></label>
+  <label>What would you like to offer?<textarea id="bMessage" maxlength="1000" required></textarea><span class="fine">10 to 1,000 characters. Plain text.</span></label>
+  <button class="btn btn-navy" type="submit" id="bSend">Send</button>
+  <p class="msg" id="bMsg" role="status" aria-live="polite"></p>
+  <p class="fine">We keep your company, name, email and message until we have dealt with your enquiry. See the <a href="/privacy.html">Privacy Policy</a>.</p>
+</form>
+</main>
+<footer class="biz-foot"><span>© 2026 ROR Labs</span><a href="/">Home</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Use</a></footer>
+<script>
+(function () {
+  'use strict';
+  var WHY = { text: 'Please fill in every box in plain text (the message needs at least 10 characters).', email: 'Check the email address.', rate: 'That’s the limit for today. Please try again tomorrow.', full: 'We can’t take more enquiries right now. Please try again later.' };
+  var form = document.getElementById('bizForm'), msg = document.getElementById('bMsg'), send = document.getElementById('bSend');
+  function val(id) { return document.getElementById(id).value; }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    send.disabled = true; msg.textContent = '';
+    fetch('/api/inquiry', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ company: val('bCompany'), name: val('bName'), email: val('bEmail'), message: val('bMessage') }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (r) {
+        send.disabled = false;
+        if (!r.ok) { msg.textContent = WHY[r.d && r.d.error] || 'That didn’t go through. Please try again.'; return; }
+        form.reset(); msg.textContent = 'Thank you. We’ll write back to the address you gave.';
+      })
+      .catch(function () { send.disabled = false; msg.textContent = 'That didn’t go through. Check your connection and try again.'; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
   "name": "ROR Labs · Personal Risk & Return",
   "short_name": "ROR Labs",
-  "description": "One Safety Score out of 1,000 for your health, money, driving, home, mind and more.",
+  "description": "One risk index for your health, money, driving, home, mind and more: what you could lose in a year, as a share of your income.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

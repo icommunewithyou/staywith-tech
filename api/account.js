@@ -10,6 +10,11 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { promisify } = require('util');
+const { mapStore, readOrCreateJson } = require('./store.js');
+const pbkdf2 = promisify(crypto.pbkdf2);
+/* recovery tries from one address in an hour, whatever IDs they name */
+const RECOVER_PER_ADDRESS = 20;
 
 const ID_RE = /^[가-힣A-Za-z0-9_]{2,20}$/;
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
@@ -19,16 +24,11 @@ const normEmail = s => String(s || '').trim();
 
 function init(dataDir, mail) {
   const KFILE = path.join(dataDir, 'server-key.json'), AFILE = path.join(dataDir, 'accounts.json');
-  let keys;
-  try { keys = JSON.parse(fs.readFileSync(KFILE, 'utf8')); } catch (e) {
-    keys = { enc: crypto.randomBytes(32).toString('hex'), pepper: crypto.randomBytes(32).toString('hex') };
-    fs.writeFileSync(KFILE, JSON.stringify(keys), { mode: 0o600 });
-  }
+  const keys = readOrCreateJson(KFILE, () => ({ enc: crypto.randomBytes(32).toString('hex'), pepper: crypto.randomBytes(32).toString('hex') }));
+  if (typeof keys.enc !== 'string' || typeof keys.pepper !== 'string') throw new Error('server-key.json is there but is not usable; not replacing it');
   const ENC = Buffer.from(keys.enc, 'hex'), PEPPER = keys.pepper;
-  let store = {};
-  try { store = JSON.parse(fs.readFileSync(AFILE, 'utf8')); } catch (e) { store = {}; }
-  let saveT = null;
-  function persist() { clearTimeout(saveT); saveT = setTimeout(() => { fs.writeFile(AFILE + '.tmp', JSON.stringify(store), () => fs.rename(AFILE + '.tmp', AFILE, () => {})); }, 300); }
+  const file = mapStore(AFILE, 'accounts'), store = file.data;
+  const persist = file.save;
   const h = s => crypto.createHmac('sha256', PEPPER).update(String(s)).digest('hex');
   function seal(s) { const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', ENC, iv); const ct = Buffer.concat([c.update(String(s), 'utf8'), c.final(), c.getAuthTag()]); return iv.toString('base64') + '.' + ct.toString('base64'); }
   function unseal(s) { const [iv, ct] = String(s).split('.').map(x => Buffer.from(x, 'base64')); const d = crypto.createDecipheriv('aes-256-gcm', ENC, iv); d.setAuthTag(ct.subarray(ct.length - 16)); return Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]).toString('utf8'); }
@@ -40,11 +40,24 @@ function init(dataDir, mail) {
   function register(b) {
     b = b || {}; const id = String(b.id || '');
     if (!ID_RE.test(id)) return { error: 'id' };
-    if (!validRec(b.rec)) return { error: 'rec' };
+    if (b.rec != null && !validRec(b.rec)) return { error: 'rec' };                /* the recovery seal may be added later (update) */
     if (!validToken(b.token)) return { error: 'token' };
-    const k = h(normId(id)); if (store[k]) return { error: 'taken' };
-    store[k] = { id_enc: seal(id), rec: copyRec(b.rec), token_hash: h(b.token), at: Date.now() };
-    persist(); return { ok: true };
+    if (b.terms !== true) return { error: 'terms' };                                /* accepting the Terms and the Privacy Policy is a condition of an account */
+    const k = h(normId(id));
+    if (store[k]) {
+      /* the same browser asking again (its first answer was lost, or it now has the recovery seal): not a second account */
+      if (store[k].token_hash !== h(b.token)) return { error: 'taken' };
+      if (b.rec && !store[k].rec) { store[k].rec = copyRec(b.rec); persist(); }
+      /* a choice made on the second try counts; saying nothing leaves the first one */
+      if (typeof b.marketing === 'boolean' && b.marketing !== !!(store[k].mk && store[k].mk.on)) { store[k].mk = { on: b.marketing, at: Date.now(), push: b.marketing ? pushOf(b) : null }; persist(); }
+      return { ok: true };
+    }
+    const now = Date.now();
+    store[k] = { id_enc: seal(id), rec: b.rec ? copyRec(b.rec) : null, token_hash: h(b.token), at: now, uid: crypto.randomBytes(16).toString('hex') };
+    store[k].tos = now;
+    if (b.marketing === true) store[k].mk = { on: true, at: now, push: pushOf(b) };
+    /* a sign-up is written before the answer goes out: the ID must not be lost to a sudden stop */
+    file.saveNow(); return { ok: true };
   }
   function auth(id, token) { const r = store[h(normId(id))]; return r && validToken(token) && r.token_hash === h(token) ? r : null; }
   function update(b) {
@@ -52,22 +65,39 @@ function init(dataDir, mail) {
     if (b.rec) { if (!validRec(b.rec)) return { error: 'rec' }; r.rec = copyRec(b.rec); }
     r.upd = Date.now(); persist(); return { ok: true };
   }
-  function remove(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; delete store[h(normId(b.id))]; persist(); return { ok: true }; }
+  /* marketing alerts from businesses: only an explicit yes turns it on, and the account holder can change it at any time */
+  /* the browser to alert is named by its push id (worked out by the server from the subscription), and only while the choice is on */
+  function pushOf(b) { return typeof b.pushId === 'string' && /^[0-9a-f]{32}$/.test(b.pushId) ? b.pushId : null; }
+  function marketing(b) {
+    b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' };
+    const on = b.on === true;
+    r.mk = { on, at: Date.now(), push: on ? (pushOf(b) || (r.mk && r.mk.push) || null) : null };
+    persist(); return { ok: true, marketing: on };
+  }
+  function marketingPush() { return Array.from(new Set(Object.values(store).filter(r => r.mk && r.mk.on && r.mk.push).map(r => r.mk.push))); }
+  function dropPush(pushId) { let changed = false; Object.values(store).forEach(r => { if (r.mk && r.mk.push === pushId) { r.mk.push = null; changed = true; } }); if (changed) persist(); }
+  function status(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; return { ok: true, recovery: !!r.rec, marketing: !!(r.mk && r.mk.on), marketingAt: r.mk ? r.mk.at : null, termsAt: r.tos || null }; }
+  function remove(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; delete store[h(normId(b.id))]; file.saveNow(); return { ok: true }; }
 
   const attempts = new Map();                                                     /* idHash → timestamps within the last hour */
-  function limited(k) { const now = Date.now(); const a = (attempts.get(k) || []).filter(t => now - t < 3600000); a.push(now); attempts.set(k, a); return a.length > 5; }
-  async function recoverPass(id, answers, email, lang) {
+  /* the list is kept small by dropping only what has aged out: emptying it would hand everyone their tries back */
+  function prune(now) { for (const [key, times] of attempts) if (!times.length || now - times[times.length - 1] >= 3600000) attempts.delete(key); }
+  function over(k, max) { const now = Date.now(); if (attempts.size > 20000) prune(now); const a = (attempts.get(k) || []).filter(t => now - t < 3600000); a.push(now); attempts.set(k, a); return a.length > max; }
+  async function recoverPass(id, answers, email, lang, ip) {
     const e = normEmail(email); if (!EMAIL_RE.test(e)) return { error: 'email' };
     const k = h(normId(String(id || '')));
-    if (limited(k)) return { error: 'rate' };
+    /* both are counted every time, so being held back on one never hides tries from the other */
+    const byAddress = !!ip && over('ip:' + ip, RECOVER_PER_ADDRESS), byId = over(k, 5);
+    if (byAddress || byId) return { error: 'rate' };
     const r = store[k];
-    if (!r || !Array.isArray(answers) || answers.length !== 5) return { error: 'answers' };
+    if (!r || !r.rec || !Array.isArray(answers) || answers.length !== 5) return { error: 'answers' };
     let pass = null;
     const salt = Buffer.from(r.rec.salt, 'base64');
     for (let i = 0; i < 5 && pass == null; i++) {
       const a = normAns(answers[i]); if (!a) continue;
       try {
-        const key = crypto.pbkdf2Sync(Buffer.from(a + '\n' + i, 'utf8'), salt, 250000, 32, 'sha256');
+        /* off the main thread: a wrong answer costs a quarter of a second, and nobody else should wait for it */
+        const key = await pbkdf2(Buffer.from(a + '\n' + i, 'utf8'), salt, 250000, 32, 'sha256');
         const ct = Buffer.from(r.rec.seals[i].ct, 'base64');
         const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(r.rec.seals[i].iv, 'base64')); d.setAuthTag(ct.subarray(ct.length - 16));
         pass = Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]).toString('utf8');
@@ -78,7 +108,16 @@ function init(dataDir, mail) {
     pass = null;
     return { ok: true, sent: res.sent, configured: res.configured };
   }
-  function stats() { return { accounts: Object.keys(store).length, mail: mail.configured }; }
-  return { check, register, update, remove, recoverPass, stats };
+  /* for other parts of the server: the lookup key of an account once its token checks out, and the ID behind a key */
+  /* the key belongs to this registration, not to the ID's spelling: a later account with the same ID gets a different one */
+  function linkOf(k, r) { return h('link:' + k + ':' + (r.uid || r.at || '')); }
+  function keyFor(id, token) { const r = auth(id, token); return r ? linkOf(h(normId(id)), r) : null; }
+  function idOf(key) {
+    const k = Object.keys(store).find(x => linkOf(x, store[x]) === key);
+    if (!k) return null;
+    try { return unseal(store[k].id_enc); } catch (e) { return null; }
+  }
+  function stats() { return { accounts: Object.keys(store).length, marketing: Object.values(store).filter(r => r.mk && r.mk.on).length, mail: mail.configured }; }
+  return { check, register, update, marketing, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf, flush: file.flush };
 }
 module.exports = { init, ID_RE, EMAIL_RE };

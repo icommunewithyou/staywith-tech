@@ -6,9 +6,19 @@
    bucketed factors and a pseudonymous token. */
 (function(){
   'use strict';
+  /* three significant figures: an expected yearly loss is not known to the won */
+  function sig3(n){n=+n||0;if(!n)return 0;var e=Math.floor(Math.log10(Math.abs(n)))-2,p=Math.pow(10,Math.max(0,e));return Math.round(n/p)*p;}
   var E=window.ROREngine; if(!E){console.warn('ROREngine missing');return;}
   var KO = /^ko/i.test(document.documentElement.lang||'') || /[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
   var API = (window.ROR_API_BASE||'')+'/api'; /* the native app sets ROR_API_BASE to https://rorlabs.ai */
+  /* safety rank: where the index falls among 10,000 simulated adults built from public statistics
+     (U.S.: staywith tools/scale/population.js, county-weighted; KR: rorlabs-ai 배포/tools/scale/population.js; seed 20261203). Not real users. The table is the index at every 1% of that
+     population; rank 1 is the safest. Regenerate it whenever the engine scale changes. */
+  var RANK_Q=KO?[63,74.1,75.9,77.1,78.2,79,79.8,80.5,81.2,81.8,82.4,83,83.5,84.1,84.7,85.2,85.8,86.3,86.8,87.4,87.9,88.4,89,89.6,90.1,90.7,91.2,91.8,92.4,93,93.7,94.3,95,95.6,96.3,97,97.7,98.4,99.1,99.8,100.6,101.4,102.2,103.1,104,105,106.1,107.2,108.3,109.5,110.8,112,113.4,114.7,116,117.2,118.4,119.7,120.9,122.2,123.4,124.6,125.9,127.2,128.5,129.9,131.5,133.2,134.9,136.7,138.6,140.4,142.2,144.2,146.3,148.4,150.4,152.6,154.8,157.1,159.4,161.9,164.4,167.2,170.4,173.9,177.8,181.8,186.1,191.2,197,203.9,212,221.6,233.5,249.2,268.9,297.9,346,441.8,896.5]
+    :[77.9,90.6,93.4,95.4,97,98.3,99.6,100.7,101.8,102.8,103.8,104.7,105.6,106.5,107.4,108.3,109.1,109.9,110.8,111.6,112.4,113.1,113.9,114.6,115.4,116.1,116.9,117.6,118.3,119,119.7,120.5,121.2,121.9,122.7,123.4,124.2,124.9,125.7,126.5,127.2,128.1,128.9,129.8,130.7,131.6,132.5,133.4,134.3,135.3,136.3,137.3,138.3,139.4,140.5,141.6,142.7,143.9,145.1,146.3,147.6,148.9,150.1,151.6,152.9,154.3,155.7,157.2,158.8,160.5,162.1,163.7,165.5,167.2,169.1,170.9,172.7,174.7,176.9,179,181.2,183.7,186.1,188.9,191.7,194.5,198,201.7,205.6,210.2,215.3,221.4,228.9,237.5,249.3,264.2,284.4,312.8,360,458.7,1145.5];
+  function rankOf(idx){var q=RANK_Q,n=q.length-1;if(!(idx>q[0]))return 1;if(idx>=q[n])return 10000;for(var i=1;i<=n;i++){if(idx<q[i]){var f=(i-1+(idx-q[i-1])/(q[i]-q[i-1]))/n;return Math.max(1,Math.min(10000,Math.round(f*10000)));}}return 10000;}
+  /* the index is the yearly loss as a share of yearly income, times 1,200: index / 12 = % of yearly income */
+  function incPct(r){return (Math.round(r.idx/12*10)/10).toFixed(1);}
 
   /* ------------------------------------------------------------------ copy */
   var T = KO ? {
@@ -25,11 +35,13 @@
       {type:'assets',t:'모아 둔 돈과 투자는?',hint:'대략의 금액을 만 원 단위로 적어 주세요. 없으면 0.',unit:'만 원',fields:[['dep','예·적금'],['stock','주식'],['deriv','옵션·선물'],['coin','코인']]},
       {type:'opts',t:'지금 사는 집은?',o:['자가','전세','부분전세(반전세)','월세'],deposit:{t:'보증금은 어떻게 지키고 있나요?',o:['전세보증보험에 가입했어요','1순위예요 (전입신고·확정일자, 선순위 대출 없음)','선순위 대출이 있거나 보증금이 집값의 80%를 넘어요'],hint:'등기부등본의 을구(근저당)와 확정일자를 보면 알 수 있어요. 모르면 고르지 않고 넘어가도 돼요. 그러면 전세 세입자 평균으로 계산해요.'}}
     ],
-    resTitle:'1단계 · 내가 입력한 정보로 본 점수', resBand:'오차 범위', resEl:'1년에 예상되는 손해',
-    resTop:'가장 큰 위험 3가지', resAct:'지금 가장 효과적인 행동',
-    resNote:'이 계산은 지금 이 브라우저 안에서만 이루어졌어요. 질문 8개로 낸 점수라 오차 범위가 넓고, 2단계에서 내 정보를 연결하면 좁아져요.',
+    resTitle:'1단계 · 내가 입력한 정보로 본 결과', resBand:'오차 범위', resEl:'1년에 예상되는 손해',
+    resTop:'돈이 가장 많이 나가는 곳 3가지', resAct:'지금 가장 효과적인 행동',
+    resIdx:'위험 지수', incLine:function(p){return '연소득의 '+p+'% 손실위험';}, rankLine:function(n){return '안전 순위 '+n.toLocaleString('ko-KR')+'위 / 1만 명';},
+    resIdxNote:'지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%예요. 낮을수록 좋아요. 안전 순위는 통계로 만든 가상의 성인 1만 명과 비교한 참고값이에요.',
+    resNote:'이 계산은 지금 이 브라우저 안에서만 이루어졌어요. 질문 8개로 낸 값이라 오차 범위가 넓고, 2단계에서 내 정보를 연결하면 좁아져요.',
     apply:'내 화면에 반영', share:'공유 카드 만들기', retry:'다시 답하기', goStage2:'2단계 · 찐위험 보기',
-    s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 오차 범위가 ±45에서 ±25로 줄어요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요.', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
+    s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 오차 범위가 좁아져서 숫자가 더 정확해져요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요.', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
     s2Sources:[['credit','신용점수·대출·보증','KCB · NICE · 크레딧포유'],['tax','소득·직장','국세청 홈택스'],['bank','예금·대출·금융투자·카드','은행·증권·카드 (어카운트인포)'],['nhis','진료·건강검진·투약','건강보험공단 · 나의건강기록'],['ins','보험·연금','내보험다보여 · 통합연금포털 · 국민연금'],['mobility','운전·차량·사고','티맵 · 카히스토리 · 자동차365'],['life','생활 기록','걸음 수 · 스크린타임 · 통신사']],
     s2Files:'인증서로 가져오기 · 내 파일 보관함', s2Device:'계산: 내 기기에서 (파일과 값은 기기 밖으로 나가지 않아요)',
     s2Manual:'직접 입력으로 계속', s2Saved:'이 기기에 저장된 값으로 계산', s2Need1:'먼저 1단계 질문 8개에 답해 주세요. 2단계는 그 위에 정보를 더해요.', s2Start1:'1단계 시작',
@@ -47,37 +59,40 @@
     s2ResTitle:'2단계 · 찐위험 점수', s2Vs:'1단계보다', s2Where:{secure:'계산: 저장하지 않는 서버에서 처리 후 즉시 삭제',local:'계산: 내 기기에서 (서버 연결 안 됨)'},
     s2Synced:'서버에 반영됨 · 점수와 오차 범위, 위험 구간만', s2NotSynced:'서버 반영 대기 · 연결되면 자동으로 보내요', s2Stored:'입력값은 이 기기에만 저장됐어요',
     s2Edit:'값 수정', backup:'백업 파일 내려받기', restore:'백업 파일 불러오기', restored:'백업을 불러왔어요',
-    chTitle:'내 안전점수', chLead:'두 가지 방식으로 볼 수 있어요.', ch1:'1단계 · 내가 입력한 정보로', ch2:'2단계 · 나의 모든 정보로 찐위험', chNone:'아직 없음', chGo1:'질문 8개 시작', chGo2:'정보 연결·입력', chView:'자세히', chBand:'오차',
+    chTitle:'내 위험 지수', chLead:'두 가지 방식으로 볼 수 있어요.', ch1:'1단계 · 내가 입력한 정보로', ch2:'2단계 · 나의 모든 정보로 찐위험', chNone:'아직 없음', chGo1:'질문 8개 시작', chGo2:'정보 연결·입력', chView:'자세히', chBand:'오차',
     shareTitle:'공유 카드', shareHint:'점수와 오차 범위, 영역 이름만 들어갑니다. 입력값은 카드에 들어갈 수 없어요.',
     amt:'예상 손해 금액도 넣기', export:'카드 이미지로 저장', studio:'스튜디오에서 더 꾸미기', exported:'저장했어요. 카드 이미지는 내 기기에만 있습니다.',
-    curr:function(n){return '₩'+Math.round(n).toLocaleString('ko-KR');},
-    month:'2026년 9월', cardTop:'안전점수', cardSub:'높을수록 안전', cardFoot:'내 폰에서 계산했어요', strongest:'가장 안전', working:'손보는 중', thisMonth:'이번 달',
+    curr:function(n){return '₩'+sig3(n).toLocaleString('ko-KR');},
+    month:'2026년 9월', cardTop:'위험 지수', cardSub:'100 = 연소득의 8.3% · 낮을수록 안전', cardFoot:'내 폰에서 계산했어요', strongest:'가장 안전', working:'손보는 중', thisMonth:'이번 달',
     mods:{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'},
-    acts:{M3:['운전 시간 20% 줄이기','+18 ~ +31'],M4:['비상자금 3개월치 만들기','+12 ~ +20'],M1:['올해 건강검진 예약','+6 ~ +11'],M2:['낙상·작업 안전 점검','+8 ~ +14'],M8:['주 1회 관계에 시간 쓰기','+5 ~ +9'],M6:['계정 2단계 인증·문단속','+4 ~ +8'],M5:['화재경보기·누수 점검','+3 ~ +6'],M7:['재해 대비 키트·보험 확인','+3 ~ +6'],M9:['계약서·약관 다시 읽기','+2 ~ +5']},
-    whyTitle:'점수는 이렇게 나왔어요', whyHead:['영역','점수','비중','손해 몫'],
-    whyRule:'500점은 우리나라 성인 평균이에요. 예상 손해가 평균의 두 배가 될 때마다 100점이 내려가요. 영역별 예상 손해는 각 위험의 전국 1인당 손해를 내 연 소득에 맞춰 계산해요. 그래서 같은 위험이라도 소득이 크면 손해 금액도 커요. 종합점수는 영역 점수의 평균이 아니라, 영역별 예상 손해를 모두 더해서 다시 점수로 바꾼 값이에요.',
-    whyEx:'아직 질문에 답하지 않아 예시 프로필의 값입니다.', whyMine:'내가 입력한 정보로 계산한 값입니다.', whyBtn:'질문 8개로 내 점수 내기',
+    acts:{M3:['운전 시간 20% 줄이기',[18,31]],M4:['비상자금 3개월치 만들기',[12,20]],M1:['올해 건강검진 예약',[6,11]],M2:['낙상·작업 안전 점검',[8,14]],M8:['주 1회 관계에 시간 쓰기',[5,9]],M6:['계정 2단계 인증·문단속',[4,8]],M5:['화재경보기·누수 점검',[3,6]],M7:['재해 대비 키트·보험 확인',[3,6]],M9:['계약서·약관 다시 읽기',[2,5]]},
+    actSave:'연 ', actPer:' 줄어요',
+    grades:{'safe+':'매우 안전','safe':'안전','ok':'양호','watch':'주의','risk':'위험','risk+':'매우 위험'},
+    whyTitle:'지수는 이렇게 나왔어요', whyHead:['영역','지수','비중','손해 몫'],
+    whyRule:'지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%, 지수 60이면 5%예요. 이 기준선은 고정이라 다른 사람이 어떻든 움직이지 않고, 낮을수록 좋아요. 안전 순위만 다른 사람과 비교한 값인데, 실제 사용자가 아니라 통계로 만든 가상의 성인 1만 명과 비교해요. 영역별 예상 손해는 각 위험의 전국 1인당 손해를 내 연 소득에 맞춰 계산해요. 같은 위험이라도 소득이 크면 손해 금액이 커요. 영역 지수를 그대로 다 더하면 종합 지수가 돼요.',
+    whyEx:'아직 질문에 답하지 않아 예시 프로필의 값입니다.', whyMine:'내가 입력한 정보로 계산한 값입니다.', whyBtn:'질문 8개로 내 지수 내기',
     stTitle:'이번 주 요약',
     stories:[
-      {k:'교통',v:'−12',t:'교통이 12점 내려갔어요',d:'출퇴근 운전이 주 9시간에서 11시간으로 늘었고, 그중 야간 비율이 30%예요. 노출시간이 이 영역 손해의 38%를 차지합니다.'},
-      {k:'갱신',v:'↻',t:'위험 계산 기준이 새로워졌어요',d:'이번 달 최신 통계로 내 폰에서 다시 계산했어요. 점수 변화는 +1 이내였어요.'},
-      {k:'호우',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'집중호우 예보가 있었어요',d:'주거 영역에 짧은 노출이 있었지만 점수는 그대로예요. 지하 주차장 침수 이력이 없는 동네예요.'},
-      {k:'이번 달',v:'+6',t:'이번 달 전체는 +6점',d:'돈 +9, 건강 +4, 범죄·보안 +3이 교통 −12를 상쇄했어요. 비상자금이 늘어난 게 가장 컸어요.'},
-      {k:'마음',v:'720',t:'마음·관계는 8주째 안정',d:'720점. 고립·직장 압박·돌봄 부담 지표가 모두 기준 안에 있어요. 주 1회 관계 시간을 유지 중이에요.'}
+      {k:'교통',v:'+0.9',t:'교통이 1년에 ₩33,000 더 나가요',d:'출퇴근 운전이 주 9시간에서 11시간으로 늘었고, 그중 야간 비율이 30%예요. 노출시간이 이 영역 손해의 38%를 차지합니다.'},
+      {k:'갱신',v:'↻',t:'위험 계산 기준이 새로워졌어요',d:'이번 달 최신 통계로 내 폰에서 다시 계산했어요. 지수 변화는 0.1 이내였어요.'},
+      {k:'호우',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'집중호우 예보가 있었어요',d:'주거 영역에 짧은 노출이 있었지만 지수는 그대로예요. 지하 주차장 침수 이력이 없는 동네예요.'},
+      {k:'이번 달',v:'−0.4',t:'이번 달 전체는 지수 0.4 내려갔어요',d:'돈 −0.7, 건강 −0.3, 범죄·보안 −0.3이 교통 +0.9를 덮었어요. 비상자금이 늘어난 게 가장 컸어요.'},
+      {k:'마음',v:'3.6',t:'마음·관계는 8주째 안정',d:'지수 3.6. 고립·직장 압박·돌봄 부담 지표가 모두 기준 안에 있어요. 주 1회 관계 시간을 유지 중이에요.'}
     ],
-    askTitle:'물어보기', askTag:'미리보기 · 내 브라우저 안에서만 답해요', askHello:'내 점수에 대해 물어보세요. 지금은 미리보기라 정해진 질문에만 답해요.', askPh:'예: 왜 교통이 제일 낮아?', askSend:'보내기',
-    askChips:['왜 교통이 제일 낮아?','기차로 바꾸면?','돈 점수 올리려면?','점수는 어떻게 계산해?','내 정보는 어디 있어?'],
+    askTitle:'물어보기', askTag:'미리보기 · 내 브라우저 안에서만 답해요', askHello:'내 지수에 대해 물어보세요. 지금은 미리보기라 정해진 질문에만 답해요.', askPh:'예: 왜 교통이 제일 큰가?', askSend:'보내기',
+    askChips:['왜 교통이 제일 큰가?','기차로 바꾸면?','돈 지수 낮추려면?','지수는 어떻게 계산해?','1만 명 중 몇 위야?','내 정보는 어디 있어?'],
     askRules:[
-      {re:/(교통|운전|차)/,a:function(r){return '교통이 '+r.m.M3+'점이에요. 노출시간이 이 영역 손해의 가장 큰 몫이라, 운전을 20% 줄이면 +18~+31점이 예상돼요.';}},
-      {re:/(기차|지하철|대중교통|버스)/,a:function(r){return '주 2회 대중교통으로 바꾸면 교통 '+r.m.M3+' → '+(r.m.M3+18)+'~'+(r.m.M3+31)+', 종합 '+r.total+' → '+(r.total+9)+'~'+(r.total+15)+' 정도예요.';}},
-      {re:/(돈|재무|대출|비상자금|저축)/,a:function(r){return '돈 영역은 '+r.m.M4+'점이에요. 3개월치 예·적금이 4% 대출 상환보다 꼬리 위험을 더 줄여요. 예상 효과 +12~+20점.';}},
-      {re:/(건강|검진|병원)/,a:function(r){return '건강은 '+r.m.M1+'점. 올해 건강검진을 예약하면 조기 발견으로 손해 심도가 낮아져 +6~+11점이 예상돼요.';}},
-      {re:/(마음|관계|외로|스트레스)/,a:function(r){return '마음·관계는 '+r.m.M8+'점이에요. 주 1회 관계에 시간을 쓰면 +5~+9점이에요.';}},
-      {re:/(계산|어떻게|수식|왜 .*점)/,a:function(r){return '500점이 우리나라 성인 평균이고, 예상 손해가 두 배가 될 때마다 100점이 내려가요. 지금 종합 '+r.total+'점은 영역별 예상 손해를 모두 더한 값에서 나왔어요.';}},
-      {re:/(정보|데이터|서버|저장|개인)/,a:function(){return '입력값은 이 브라우저에만 있어요. 서버에는 점수·오차 범위·위험 구간·가명 토큰만 가요. 피드 맨 아래 "영수증"에서 확인할 수 있어요.';}},
-      {re:/(이사|집|주거)/,a:function(r){return '집 영역은 '+r.m.M5+'점이에요. 이사 시뮬레이션은 준비 중인 기능이라 아직 답할 수 없어요.';}}
+      {re:/(기차|지하철|대중교통|버스)/,a:function(r){var g=r.el*r.shares.M3*.15;return '주 2회 대중교통으로 바꾸면 교통 지수가 '+r.mi.M3.toFixed(1)+' → '+(r.mi.M3*.85).toFixed(1)+'쯤 돼요. 1년에 '+T.curr(g)+' 덜 나가고, 종합 지수는 '+Math.round(r.idx)+'에서 '+Math.round(r.idx-r.mi.M3*.15)+'까지 내려가요.';}},
+      {re:/(교통|운전|차)/,a:function(r){return '교통에서 1년에 '+T.curr(r.el*r.shares.M3)+' 나가요. 노출시간이 이 영역 손해의 가장 큰 몫이라, 운전을 20% 줄이면 '+T.curr(r.el*r.shares.M3*.117)+'~'+T.curr(r.el*r.shares.M3*.193)+'쯤 줄어요.';}},
+      {re:/(돈|재무|대출|비상자금|저축)/,a:function(r){return '돈 영역에서 1년에 '+T.curr(r.el*r.shares.M4)+' 나가요. 3개월치 예·적금이 4% 대출 상환보다 드물지만 큰 손해를 더 줄여요. 연 '+T.curr(r.el*r.shares.M4*.08)+'~'+T.curr(r.el*r.shares.M4*.129)+' 정도 효과예요.';}},
+      {re:/(건강|검진|병원)/,a:function(r){return '건강에서 1년에 '+T.curr(r.el*r.shares.M1)+' 나가요. 가장 큰 칸이에요. 올해 건강검진을 예약하면 일찍 찾아내는 만큼 손해가 작아져서 연 '+T.curr(r.el*r.shares.M1*.04)+'~'+T.curr(r.el*r.shares.M1*.073)+' 줄어요.';}},
+      {re:/(마음|관계|외로|스트레스)/,a:function(r){return '마음·관계에서 1년에 '+T.curr(r.el*r.shares.M8)+' 나가요. 주 1회 관계에 시간을 쓰면 연 '+T.curr(r.el*r.shares.M8*.034)+'~'+T.curr(r.el*r.shares.M8*.06)+' 줄어요.';}},
+      {re:/(계산|어떻게|수식|왜 .*(점|지수))/,a:function(r){return '지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%고, 이 선은 고정이라 다른 사람이 어떻든 안 움직여요. 낮을수록 좋아요. 지금 내 지수 '+Math.round(r.idx)+'에서는 연소득의 '+incPct(r)+'%고, 이 지수는 영역 지수를 그대로 다 더한 값이에요. 돈으로는 1년에 '+T.curr(r.el)+'이에요.';}},
+      {re:/(순위|몇 ?위|등수)/,a:function(r){return '통계로 만든 가상의 성인 1만 명 중에서 '+rankOf(r.idx).toLocaleString('ko-KR')+'번째로 안전해요. 실제 사용자 순위가 아니라, 나이·지역·소득 분포를 공개 통계에 맞춰 만든 1만 명과 비교한 참고값이에요.';}},
+      {re:/(정보|데이터|서버|저장|개인)/,a:function(){return '입력값은 이 브라우저에만 있어요. 마지막 질문에서 보관에 동의했을 때만 서버에 지수·오차 범위·위험 구간·가명 토큰이 가요. 피드 맨 아래 "영수증"에서 확인하고, 동의를 철회할 수 있어요.';}},
+      {re:/(이사|집|주거)/,a:function(r){return '집 영역에서 1년에 '+T.curr(r.el*r.shares.M5)+' 나가요. 이사 시뮬레이션은 준비 중인 기능이라 아직 답할 수 없어요.';}}
     ],
-    askFallback:'그 질문은 아직 규칙에 없어요. 교통·돈·건강·마음·계산 방식·내 정보에 대해 물어보실 수 있어요.',
+    askFallback:'그 질문은 아직 규칙에 없어요. 교통·돈·건강·마음·지수 계산 방식·내 정보에 대해 물어보실 수 있어요.',
     upDone:'공감했어요', upUndo:'공감을 취소했어요', cmTitle:'댓글', cmHint:'댓글은 코호트 이름으로만 달려요. 이름·프로필은 없어요.', cmPh:'댓글 쓰기…', cmSend:'올리기',
     cmSeed:[['서울 · 40대 · 사무직','주 2회 재택으로 바꾸고 다음 달에 +9 나왔어요.'],['경기 · 30대 · 운전·배달','저는 야간만 줄였는데 +7. 낮 운전은 그대로.'],['서울 · 50대 · 사무직','기차 통근 3주째. 아직 재계산 전이라 기다리는 중.']],
     addDone:'내 할 일에 담았어요', addDup:'이미 담겨 있어요', listTitle:'내 할 일', listEmpty:'아직 담은 게 없어요.', listNote:'이 목록은 이 브라우저에만 있어요.', listBtn:'할 일',
@@ -86,7 +101,8 @@
     rcLeftRows:function(s){return s.synced?[['가명 토큰','····'+s.token.slice(-4)],['점수·오차 범위 ('+(s.stage2?'1·2단계':'1단계')+')','있음'],['위험 구간 (금액 아님)','상위 3개'],['소득·건강·주소·입력값','없음'],['2단계 입력값','계산 후 즉시 삭제']]:[];},
     rcStayRows:function(s){return [['1단계 답변',s.s1?'있음':'없음'],['2단계 연결·입력값',s.s2?'있음':'없음'],['계산된 점수',s.res?'있음':'없음'],['내 할 일',s.list+'개'],['저장한 글',s.saved+'개'],['공감·댓글',s.reacts+'개']];},
     rcNote:'토큰과 계정의 연결고리는 운영자가 감사 기록 하에만 열 수 있어요. 소득·건강·주소는 어떤 경우에도 서버에 남지 않아요.',
-    delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보, 점수, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지웁니다. 서버의 점수도 삭제 요청을 보내요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.', delFail:'서버에 연결하지 못해 아무것도 지우지 않았어요. 다시 시도해 주세요.', delLocked:'데이터가 잠겨 있어요. 기기 간에 장소를 연결했다면, 잠금을 먼저 풀어야 서버의 장소 목록도 지울 수 있어요.',
+    hcLabel:'건강 영역 지수를 포함한 내 지수를 ROR Labs 서버에 보관해서 비슷한 사람들과 비교할 수 있게 할게요. 선택 사항이에요. 체크하지 않아도 결과는 볼 수 있어요.', hcLink:'소비자 건강정보 처리방침', hcRow:'서버에 내 지수 보관(건강 포함)', hcOn:'동의함', hcOff:'동의 안 함', hcGrant:'서버에 지수 보관하기', hcWithdraw:'동의 철회하고 서버에서 지우기', hcGranted:'이제 서버에 지수를 보관해요.', hcWithdrawn:'동의를 철회했어요. 서버의 지수 기록을 지웠어요.', hcFail:'서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.',
+    delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보와 파일, 지수 결과, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지워요. 서버에 있는 내 지수 기록, 계정(복구 봉인 포함), 알림 등록, 장소 목록도 함께 지워요. 이 컴퓨터에서 직접 고른 폴더(ROR-vault)의 파일은 남으니 직접 지워 주세요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.', delFail:'서버에 연결하지 못해 아무것도 지우지 않았어요. 다시 시도해 주세요.', delLocked:'데이터가 잠겨 있어요. 기기 간에 장소를 연결했다면, 잠금을 먼저 풀어야 서버의 장소 목록도 지울 수 있어요.',
     vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버에 없고 우리도 모르기 때문에, 잊으면 복구할 수 없어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
     vPass:'비밀구절 (6자 이상)', vPass2:'한 번 더', vCreate:'잠그고 저장', vShort:'6자 이상 20자 이내로 만들어 주세요', vMismatch:'두 비밀구절이 달라요', vSkip:'암호화 없이 저장 (권장하지 않음)', vHint:'한글, 영문, 숫자, 기호 다 돼요. 띄어쓰기도 괜찮아요. 확인 칸은 눈 모양을 눌러 보이게 할 수 있어요.', vShow:'비밀구절 보기', vHide:'비밀구절 숨기기',
     vUnlockTitle:'내 정보 열기', vUnlockLead:'이 기기에 암호화되어 있는 내 정보를 열려면 비밀구절을 입력하세요.', vUnlock:'열기', vWrong:'비밀구절이 맞지 않아요', vForgot:'잊었어요 · 전부 지우고 새로 시작', vForgotConfirm:'비밀구절 없이는 복구할 수 없어요. 이 기기의 정보를 모두 지우고 새로 시작할까요?',
@@ -94,7 +110,7 @@
     vRow:'암호화 저장', vOn:'켜짐 · AES-256, 비밀구절로 잠금', vOff:'꺼짐 · 암호화 없이 저장됨', vNoCrypto:'이 브라우저는 암호화를 지원하지 않아요', vSaved:'암호화해서 저장했어요',
     saveNote:'이 점수는 아직 저장되지 않았어요. 저장하지 않으면 페이지를 닫을 때 답변과 점수가 사라져요.', saveBtn:'가입하고 저장하기'
   } : {
-    close:'Close', exit:'Exit', back:'Back', next:'Next', done:'See my score', pick:'Choose one',
+    close:'Close', exit:'Exit', back:'Back', next:'Next', done:'See my index', pick:'Choose one',
     reAskTitle:'One question to answer again', reAskHint:'The choices for this question have changed. Please pick the one that fits you now. Your other answers stay as they are.',
     s1Title:'8 questions', step:function(i){return 'Question '+i+' of 8';},
     q:[
@@ -108,73 +124,90 @@
       {type:'opts',t:'Do you own or rent your home?',o:['Own','Rent (lump-sum deposit lease)','Rent (deposit plus monthly rent)','Rent'],show:[0,3]}
     ],
     resTitle:'Stage 1 · based on your answers', resBand:'Range', resEl:'Expected loss per year', resTop:'Your top 3 risks', resAct:'Your most effective next step',
-    resNote:'Calculated in this browser. Your answers are not sent to us; only an anonymous score record is. Eight answers give a wide range; Stage 2 narrows it with your connected data.',
+    resIdx:'Risk index', incLine:function(p){return p+'% of yearly income at risk';}, rankLine:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';},
+    resIdxNote:'Divide the index by 12 and you get the share of your yearly income you could lose in a year. An index of 100 is 8.3%. Lower is better. The safety rank compares you with 10,000 simulated U.S. adults built from public statistics. It’s a reference, not a ranking of real users.',
+    resNote:'Calculated in this browser. Your answers are not sent to us; only an anonymous index record is. Eight answers give a wide range; in Stage 2 your own records replace our estimates.',
     apply:'Show it on this page', share:'Make a share card', retry:'Start over', goStage2:'Stage 2 · your full picture',
-    s2Title:'Stage 2 · your full risk picture, from all your data', s2Lead:'Adding credit, tax, banking and health records narrows the range from ±45 to ±25. Upload files you’ve downloaded from each provider, or type in the numbers you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you add is stored only on this device. Files and numbers never leave it, and your score is calculated here too.', s2FormLead:'Enter the numbers you see in each provider’s app. They’re stored only on this device.',
-    s2Sources:[['credit','Credit, loans & co-signed debt','credit bureaus'],['tax','Income & employer','tax records'],['bank','Accounts, loans, investments & cards','banks · brokerages · card issuers'],['nhis','Doctor visits, checkups & prescriptions','health insurance'],['ins','Insurance & retirement','insurance & retirement accounts'],['mobility','Driving, vehicle & accidents','navigation apps · vehicle history'],['life','Lifestyle data','steps · screen time · phone carrier']],
+    s2Title:'Stage 2 · your full risk picture, from all your data', s2Lead:'Your credit, work, banking, health and driving records replace our estimates with facts about you, each compared with published U.S. statistics. Upload files you’ve downloaded from each provider, or type in the numbers you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you add is stored only on this device. Files and numbers never leave it, and your score is calculated here too.', s2FormLead:'Enter the numbers you see in each provider’s app. They’re stored only on this device.',
+    s2Sources:[['credit','Credit score','credit bureaus · your bank or card app','https://www.annualcreditreport.com/'],['tax','Income & work','tax records · pay stubs','https://www.irs.gov/payments/online-account-for-individuals'],['bank','Accounts & investments','banks · brokerages'],['health','Chronic conditions & health coverage','your insurer’s portal · HealthCare.gov · Medicare.gov',['https://www.healthcare.gov/','https://www.medicare.gov/']],['mobility','Driving record & auto insurance','state DMV · your insurer','https://www.usa.gov/motor-vehicle-services'],['ui','Unemployment insurance','state unemployment office · pay stubs','https://www.dol.gov/general/topic/unemployment-insurance']],
+    s2Find:'Where to find it', s2Changed:'What changed your number', s2SrcWord:'Source', s2Approx:'approximate', s2Assumed:'weight set by us', s2Loss:'loss', s2Same:'· about the same',
+    s2NoWork:'Not working: no work adjustments.', s2NoDrive:'You don’t drive: no driving adjustments.', s2NoTenure:'Years at your job: only 10 years or more has a published figure, so no adjustment.', s2NoClass:'Type of employer: already counted in your Stage 1 answer about your work.',
+    s2Cov:{young:[[0,'Private insurance'],[1,'Medicaid or other public only'],[2,'None']],old:[[3,'Medicare only'],[4,'Medicare + private'],[5,'Medicare + Medicaid or other public']]},
+    s2Lbl:{usChronic:function(x){return 'Chronic conditions · '+(x.c?'two or more':'none or one');},
+      usCoverage:function(x){return 'Health coverage · '+({'private':'private insurance','public':'public only',none:'none',medicare:'Medicare only',medicarePrivate:'Medicare + private',medicarePublic:'Medicare + other public'}[x.kind]||'');},
+      usWorkClass:function(x){return 'Employer · '+(['private company','government','self-employed'][x.wc]||'');},
+      usUI:function(x){return 'Unemployment insurance · '+(x.covered?'covered':'not covered');},
+      usTenure:function(x){return x.years+' years at current job';},
+      usPriorCrash:function(x){return (x.n>=3?'3 or more crashes':x.n===1?'1 crash':x.n+' crashes')+' in the last 3 years';},
+      usCarIns:function(x){return 'Auto insurance · '+(x.insured?'insured':'none');},
+      usCredit:function(x){return 'Credit score '+x.score;},
+      assets2:function(x){return 'Your balances · '+x.months+' months of expenses';},invest2:function(){return 'Your investments · expected yearly loss';}},
+    s2SrcOf:{usChronic:'Agency for Healthcare Research and Quality',usCoverage:'Agency for Healthcare Research and Quality',usWorkClass:'U.S. Bureau of Labor Statistics',usUI:'U.S. Department of Labor',usTenure:'National Bureau of Economic Research',usPriorCrash:'California Department of Motor Vehicles',usCarIns:'National Highway Traffic Safety Administration · Insurance Research Council',usCredit:'Federal Reserve Board'},
     s2Files:'Import with my login · my file vault', s2Device:'Calculated on your device (files and numbers never leave it)',
     s2Manual:'Enter it manually instead', s2Saved:'Use the numbers saved on this device', s2Need1:'Answer the 8 Stage 1 questions first. Stage 2 builds on them.', s2Start1:'Start Stage 1',
     s2Groups:[
-      {k:'credit',t:'Credit',f:[['credit','Credit score (300–850)','num','e.g., 720']]},
-      {k:'tax',t:'Income & employer',f:[['annualIncome','Annual income ($)','num','e.g., 62000'],['jobType','Employment type','sel',['Full-time','Contract','Self-employed','Freelance','Not working']],['tenure','Years at current job','num','e.g., 6']]},
-      {k:'bank',t:'Banking & investments',f:[['deposits','Checking & savings ($)','num','e.g., 30000'],['invest','Investments · stocks, funds, bonds ($)','num','e.g., 15000'],['derivCoin','Options, futures & crypto ($)','num','e.g., 2000'],['loanBalance','Loan balance ($)','num','e.g., 120000'],['monthlyRepay','Monthly loan payments ($)','num','e.g., 850']]},
-      {k:'nhis',t:'Health insurance',f:[['visits','Doctor visits in the past year','num','e.g., 4'],['chronic','Chronic conditions','sel',['None','One','Two or more']]]},
-      {k:'ins',t:'Insurance',f:[['healthIns','Health insurance','sel',['No','Yes']],['carIns','Auto insurance','sel',['No','Yes']]]},
-      {k:'pension',t:'Retirement & unemployment',f:[['pensionMonthly','Expected monthly retirement benefit ($)','num','e.g., 950'],['employmentInsured','Covered by unemployment insurance','sel',['No','Yes']]]},
-      {k:'mobility',t:'Driving',f:[['drivingScore','Driving score (0–100)','num','e.g., 82'],['accidents','Accidents in the past 3 years','num','e.g., 0']]},
-      {k:'life',t:'Health & lifestyle',f:[['steps','Average daily steps','num','e.g., 6500'],['screenHours','Daily screen time (hours)','num','e.g., 4.5'],['propertyOwned','Own the home you live in','sel',['No','Yes']]]}
+      {k:'credit',t:'Credit',f:[['credit','Credit score (300–850)','num','e.g., 720','credit']]},
+      {k:'tax',t:'Income & work',f:[['annualIncome','Annual income ($)','num','e.g., 62000'],['workClass','Type of employer','sel',['Private company','Government','Self-employed','Not working'],'workClass'],['tenure','Years at current job','num','e.g., 6','tenure']]},
+      {k:'bank',t:'Banking & investments',f:[['deposits','Checking & savings ($)','num','e.g., 30000'],['invest','Investments · stocks, funds, bonds ($)','num','e.g., 15000'],['derivCoin','Options, futures & crypto ($)','num','e.g., 2000']]},
+      {k:'health',t:'Health',f:[['chronic2','Chronic conditions being treated','sel',['None or one','Two or more'],'chronic'],['coverage','Health coverage','cov',null,'coverage']]},
+      {k:'mobility',t:'Driving',f:[['carCover','Auto insurance','sel',['Yes','No','I don’t drive'],'carIns'],['accidents','Crashes in the past 3 years','num','e.g., 0','priorCrash']]},
+      {k:'ui',t:'Unemployment insurance',f:[['uiCovered','Covered by unemployment insurance','sel',['No','Yes'],'ui']]}
     ],
-    s2Keep:'Save on this device for next time', s2Compute:'Calculate my full score', s2Computing:'Calculating…',
-    s2ResTitle:'Stage 2 · full risk score', s2Vs:'vs. Stage 1', s2Where:{secure:'Calculated on a server that stores nothing, then deleted',local:'Calculated on your device (server unreachable)'},
-    s2Synced:'Sent to server · score, range and risk bands only', s2NotSynced:'Waiting to sync · sends automatically when you’re online', s2Stored:'Your entries are saved only on this device',
+    s2Keep:'Save on this device for next time', s2Compute:'Get my sharper number', s2Computing:'Calculating…',
+    s2ResTitle:'Stage 2 · your sharper number', s2Vs:'vs. Stage 1', s2Where:{secure:'Calculated on a server that stores nothing, then deleted',local:'Calculated on your device (server unreachable)'},
+    s2Synced:'Sent to server · index, range and risk bands only', s2NotSynced:'Waiting to sync · sends automatically when you’re online', s2Stored:'Your entries are saved only on this device',
     s2Edit:'Edit numbers', backup:'Download backup file', restore:'Restore from backup', restored:'Backup restored',
-    chTitle:'Your Safety Score', chLead:'Two ways to see it.', ch1:'Stage 1 · based on your answers', ch2:'Stage 2 · full picture from all your data', chNone:'Not yet', chGo1:'Start the 8 questions', chGo2:'Connect or enter data', chView:'Details', chBand:'range',
-    shareTitle:'Share card', shareHint:'Score, range and area names only. Your entries can never appear on a card.',
+    chTitle:'Your Risk Index', chLead:'Two ways to see it.', ch1:'Stage 1 · based on your answers', ch2:'Stage 2 · full picture from all your data', chNone:'Not yet', chGo1:'Start the 8 questions', chGo2:'Connect or enter data', chView:'Details', chBand:'range',
+    shareTitle:'Share card', shareHint:'Index, grade and area names only. Your entries can never appear on a card.',
     amt:'Include expected loss', export:'Save card as image', studio:'Open the studio', exported:'Saved. The image exists only on your device.',
     curr:function(n){return '$'+Math.round(n).toLocaleString('en-US');},
-    month:'Sep 2026', cardTop:'Safety Score', cardSub:'higher is safer', cardFoot:'Calculated on my phone', strongest:'Safest', working:'Working on', thisMonth:'This month',
+    month:'Sep 2026', cardTop:'Risk Index', cardSub:'100 = 8.3% of yearly income · lower is safer', cardFoot:'Calculated on my phone', strongest:'Safest', working:'Working on', thisMonth:'This month',
     mods:{M1:'Health',M2:'Accidents',M3:'Driving',M4:'Money',M5:'Home',M6:'Crime',M7:'Disaster',M8:'Mind',M9:'Legal'},
-    acts:{M3:['Cut driving time by 20%','+18 to +31'],M4:['Build a 3-month emergency fund','+12 to +20'],M1:['Schedule your annual physical','+6 to +11'],M2:['Check for fall and jobsite hazards','+8 to +14'],M8:['One hour a week with friends or family','+5 to +9'],M6:['Turn on two-factor login; lock up','+4 to +8'],M5:['Test smoke alarms, check for leaks','+3 to +6'],M7:['Build an emergency kit; review coverage','+3 to +6'],M9:['Reread your contracts and policies','+2 to +5']},
-    whyTitle:'How your score was calculated', whyHead:['Area','Score','Weight','Share of loss'],
-    whyRuleUS:'500 is the average U.S. adult; every time expected loss doubles, the score drops 100 points. Each area’s expected loss is the national loss per adult scaled to your annual income, so the same risk costs more in dollars when you earn more. Your total adds up expected loss across all areas and converts it back to points.',
-    whyRule:'500 is the average adult in South Korea, where our current data comes from; every time expected loss doubles, the score drops 100 points. Each area’s expected loss is the national loss per person scaled to your annual income, so the same risk costs more in dollars when you earn more. Your total adds up expected loss across all areas and converts it back to points.',
-    whyEx:'You haven’t answered yet, so these are numbers from a sample profile.', whyMine:'Calculated from what you entered.', whyBtn:'Get my score in 8 questions',
+    acts:{M3:['Cut driving time by 20%',[18,31]],M4:['Build a 3-month emergency fund',[12,20]],M1:['Schedule your annual physical',[6,11]],M2:['Check for fall and jobsite hazards',[8,14]],M8:['One hour a week with friends or family',[5,9]],M6:['Turn on two-factor login; lock up',[4,8]],M5:['Test smoke alarms, check for leaks',[3,6]],M7:['Build an emergency kit; review coverage',[3,6]],M9:['Reread your contracts and policies',[2,5]]},
+    actSave:'', actPer:' less a year',
+    grades:{'safe+':'Very safe','safe':'Safe','ok':'OK','watch':'Watch','risk':'At risk','risk+':'High risk'},
+    whyTitle:'How your index was calculated', whyHead:['Area','Index','Weight','Share of loss'],
+    whyRuleUS:'Divide the index by 12 and you get the share of your yearly income you could lose in a year: 100 is 8.3%, 60 is 5%. That line is fixed and doesn’t move when other people change, and lower is better. Only the safety rank compares you with others, and those others are 10,000 simulated U.S. adults built from public statistics, not real users. Each area’s expected loss is the national loss per adult scaled to your annual income, so the same risk costs more in dollars when you earn more. Add up the area indices and you get your total.',
+    whyRule:'Divide the index by 12 and you get the share of your yearly income you could lose in a year: 100 is 8.3%, 60 is 5%. That line is fixed and doesn’t move when other people change, and lower is better. Only the safety rank compares you with others, and those others are 10,000 simulated U.S. adults built from public statistics, not real users. Each area’s expected loss is the national loss per adult scaled to your annual income, so the same risk costs more in dollars when you earn more. Add up the area indices and you get your total.',
+    whyEx:'You haven’t answered yet, so these are numbers from a sample profile.', whyMine:'Calculated from what you entered.', whyBtn:'Get my index in 8 questions',
     stTitle:'Your week',
     stories:[
-      {k:'Driving',v:'−12',t:'Driving dropped 12',d:'Your commute went from 9 to 11 hours of driving a week, 30% of it at night. Time on the road is 38% of this area’s expected loss.'},
-      {k:'Update',v:'↻',t:'The risk model was updated',d:'Recalculated on your phone with this month’s statistics. The change was within +1.'},
-      {k:'Rain',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'A heavy-rain alert came in',d:'Brief exposure in the home area; score unchanged.'},
-      {k:'Month',v:'+6',t:'You’re up 6 for the month',d:'Money +9, health +4 and crime +3 outweighed driving −12.'},
-      {k:'Mind',v:'720',t:'Mind & relationships: steady for 8 weeks',d:'720. Isolation, work stress and caregiving load are all within your normal range.'}
+      {k:'Driving',v:'+0.9',t:'Driving costs you $43 more a year',d:'Your commute went from 9 to 11 hours of driving a week, 30% of it at night. Time on the road is 38% of this area’s expected loss.'},
+      {k:'Update',v:'↻',t:'The risk model was updated',d:'Recalculated on your phone with this month’s statistics. The index moved less than 0.1.'},
+      {k:'Rain',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'A heavy-rain alert came in',d:'Brief exposure in the home area; index unchanged.'},
+      {k:'Month',v:'−0.4',t:'You’re down 0.4 for the month',d:'Money −0.7, health −0.3 and crime −0.3 outweighed driving +0.9. Lower is better.'},
+      {k:'Mind',v:'3.6',t:'Mind & relationships: steady for 8 weeks',d:'Index 3.6. Isolation, work stress and caregiving load are all within your normal range.'}
     ],
-    askTitle:'Ask', askTag:'Preview · answers stay in this browser', askHello:'Ask about your score. This preview can answer a fixed set of questions.', askPh:'e.g., why is driving my worst?', askSend:'Send',
-    askChips:['Why is driving my worst?','What if I take the train?','How do I improve money?','How is the score calculated?','Where is my data?'],
+    askTitle:'Ask', askTag:'Preview · answers stay in this browser', askHello:'Ask about your index. This preview can answer a fixed set of questions.', askPh:'e.g., why is driving my worst?', askSend:'Send',
+    askChips:['Why is driving my worst?','What if I take the train?','How do I cut money losses?','How is the index calculated?','What’s my rank?','Where is my data?'],
     askRules:[
-      {re:/(transport|driv|car)/i,a:function(r){return 'Driving is '+r.m.M3+'. Cutting your driving by 20% is worth +18 to +31.';}},
-      {re:/(train|transit|bus|subway)/i,a:function(r){return 'Taking transit two days a week moves driving '+r.m.M3+' → '+(r.m.M3+18)+'–'+(r.m.M3+31)+' and your total '+r.total+' → '+(r.total+9)+'–'+(r.total+15)+'.';}},
-      {re:/(money|finance|loan|buffer|saving|cash|fund)/i,a:function(r){return 'Money is '+r.m.M4+'. A 3-month emergency fund cuts your worst-case risk more than paying off a 4% loan: +12 to +20.';}},
-      {re:/(health|screen|doctor|physical)/i,a:function(r){return 'Health is '+r.m.M1+'. Scheduling your annual physical: +6 to +11.';}},
-      {re:/(mind|relation|lonel|stress)/i,a:function(r){return 'Mind & relationships is '+r.m.M8+'. One hour a week with friends or family: +5 to +9.';}},
-      {re:/(comput|calculat|how|formula|why)/i,a:function(r){return '500 is the national average; every time expected loss doubles, you lose 100 points. Your '+r.total+' comes from adding up expected loss across all areas.';}},
-      {re:/(data|server|store|privacy|info)/i,a:function(){return 'Your answers stay in this browser. The server gets your score, range, risk bands and a pseudonymous token. See the receipt at the bottom of the feed.';}},
-      {re:/(move|home|house)/i,a:function(r){return 'Home is '+r.m.M5+'. A what-if for moving is on the roadmap.';}}
+      {re:/(transport|driv|car)/i,a:function(r){return 'Driving costs you '+T.curr(r.el*r.shares.M3)+' a year. Cutting your driving by 20% saves '+T.curr(r.el*r.shares.M3*.117)+' to '+T.curr(r.el*r.shares.M3*.193)+'.';}},
+      {re:/(train|transit|bus|subway)/i,a:function(r){return 'Taking transit two days a week takes driving from '+r.mi.M3.toFixed(1)+' to about '+(r.mi.M3*.85).toFixed(1)+', or '+T.curr(r.el*r.shares.M3*.15)+' a year, and your total from '+Math.round(r.idx)+' to '+Math.round(r.idx-r.mi.M3*.15)+'.';}},
+      {re:/(money|finance|loan|buffer|saving|cash|fund)/i,a:function(r){return 'Money costs you '+T.curr(r.el*r.shares.M4)+' a year. A 3-month emergency fund cuts your worst-case risk more than paying off a 4% loan: '+T.curr(r.el*r.shares.M4*.08)+' to '+T.curr(r.el*r.shares.M4*.129)+' a year.';}},
+      {re:/(health|screen|doctor|physical)/i,a:function(r){return 'Health costs you '+T.curr(r.el*r.shares.M1)+' a year. Scheduling your annual physical saves '+T.curr(r.el*r.shares.M1*.04)+' to '+T.curr(r.el*r.shares.M1*.073)+'.';}},
+      {re:/(mind|relation|lonel|stress)/i,a:function(r){return 'Mind & relationships costs you '+T.curr(r.el*r.shares.M8)+' a year. One hour a week with friends or family saves '+T.curr(r.el*r.shares.M8*.034)+' to '+T.curr(r.el*r.shares.M8*.06)+'.';}},
+      {re:/(comput|calculat|how|formula|why)/i,a:function(r){return 'Divide the index by 12 and you get the share of your yearly income you could lose in a year: 100 is 8.3%. That line is fixed, so it doesn’t move when other people change. Lower is better. Your '+Math.round(r.idx)+' is '+incPct(r)+'% of your yearly income, or '+T.curr(r.el)+' a year, and it’s the area indices added up.';}},
+      {re:/(rank|position|compare)/i,a:function(r){return 'Among 10,000 simulated U.S. adults built from public statistics, you’re number '+rankOf(r.idx).toLocaleString('en-US')+' from the safest. It’s a reference, not a ranking of real users.';}},
+      {re:/(data|server|store|privacy|info)/i,a:function(){return 'Your answers stay in this browser. Only if you agreed on the last question does the server keep your index, its range, risk bands and a pseudonymous token. See the receipt at the bottom of the feed, where you can also withdraw consent.';}},
+      {re:/(move|home|house)/i,a:function(r){return 'Home costs you '+T.curr(r.el*r.shares.M5)+' a year. A what-if for moving is on the roadmap.';}}
     ],
-    askFallback:'I can’t answer that one yet. Try driving, money, health, mind, how the score works, or your data.',
+    askFallback:'I can’t answer that one yet. Try driving, money, health, mind, how the index works, your rank, or your data.',
     upDone:'Upvoted', upUndo:'Upvote removed', cmTitle:'Comments', cmHint:'Comments show a group name only.', cmPh:'Write a comment…', cmSend:'Post',
     cmSeed:[['Sample · 40s · office','Two remote days a week, +9 the next month.'],['Sample · 30s · delivery','I just cut back on night driving: +7.'],['Sample · 50s · office','Week three on the train. Waiting for the recalculation.']],
     addDone:'Added to my list', addDup:'Already on your list', listTitle:'My list', listEmpty:'Nothing here yet.', listNote:'This list is saved only in this browser.', listBtn:'List',
     saveDone:'Saved', saveUndo:'Removed from saved', shareDone:'Link copied', shareTitleEv:'ROR Labs · The research',
     rcTitle:'Your data receipt', rcLeft:'Sent to the server', rcStay:'Only on this device', rcNone:'Nothing yet',
-    rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Score & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area scores','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, age band, job group)','yes'],['Income, health, address, your entries','never'],['Stage 2 entries','never']]:[];},
-    rcStayRows:function(s){return [['Stage 1 answers',s.s1?'yes':'none'],['Stage 2 data',s.s2?'yes':'none'],['Calculated scores',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts]];},
+    rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Index & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area indices','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, age band, job group)','yes'],['Income, health, address, your entries','never'],['Stage 2 entries','never']]:[];},
+    rcStayRows:function(s){return [['Stage 1 answers',s.s1?'yes':'none'],['Stage 2 data',s.s2?'yes':'none'],['Calculated results',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts]];},
     rcNote:'Only audited staff can link a token to an account. Your income, health and address never reach the server.',
-    delTitle:'Delete everything?', delBody:'This removes your answers, connected data and files, scores, list, saved posts and reactions from this browser, and deletes your score, your account and your alert subscription from the server. Files in a folder you chose on this computer stay there; delete that folder yourself.', delYes:'Yes, delete everything', delNo:'Cancel', delDone:'Deleted.', delFail:'Couldn’t reach the server, so nothing was deleted. Please try again.', delLocked:'Your data is locked. If you linked your places between devices, unlock first so that list can be deleted from the server too.',
+    hcLabel:'Keep my index on ROR Labs’ server, including my health area index, so I can compare with people like me. This is optional. You’ll see your result either way.', hcLink:'Consumer Health Data Privacy Policy', hcRow:'Index kept on our server (incl. health)', hcOn:'Yes, you agreed', hcOff:'No', hcGrant:'Keep my index on the server', hcWithdraw:'Withdraw consent and delete it', hcGranted:'Your index will be kept on the server.', hcWithdrawn:'Consent withdrawn. Your index was deleted from our server.', hcFail:'Couldn’t reach the server. Please try again.',
+    delTitle:'Delete everything?', delBody:'This removes your answers, connected data and files, index results, list, saved posts and reactions from this browser, and deletes your index, your account and your alert subscription from the server. Files in a folder you chose on this computer stay there; delete that folder yourself.', delYes:'Yes, delete everything', delNo:'Cancel', delDone:'Deleted.', delFail:'Couldn’t reach the server, so nothing was deleted. Please try again.', delLocked:'Your data is locked. If you linked your places between devices, unlock first so that list can be deleted from the server too.',
     vTitle:'Lock my data', vLead:'Your Stage 1 answers and Stage 2 data are encrypted on this device. Your passphrase never reaches the server, and we can’t recover it.', vMigrate:'Data you saved earlier isn’t encrypted yet. Create a passphrase to lock it now.',
     vPass:'Passphrase (6+ characters)', vPass2:'Re-enter passphrase', vCreate:'Lock and save', vShort:'Use 6 to 20 characters', vMismatch:'The passphrases don’t match', vSkip:'Save without encryption (not recommended)', vHint:'Any characters work: letters, numbers, symbols, even spaces. Tap the eye icon to show the second box.', vShow:'Show passphrase', vHide:'Hide passphrase',
     vUnlockTitle:'Unlock my data', vUnlockLead:'Enter your passphrase to open the data encrypted on this device.', vUnlock:'Unlock', vWrong:'Incorrect passphrase', vForgot:'Forgot it? Erase and start over', vForgotConfirm:'Without the passphrase, nothing can be recovered. Erase this device’s data and start over?',
     vLockNow:'Lock now', vLocked:'Locked. Use your passphrase next time.', vUnlocked:'Unlocked', vChange:'Change passphrase', vChanged:'Passphrase changed', vNavLock:'Unlock my data', vNavUnlock:'Lock · sign out',
     vRow:'Encrypted storage', vOn:'On · AES-256, passphrase-locked', vOff:'Off · saved unencrypted', vNoCrypto:'This browser can’t encrypt data', vSaved:'Encrypted and saved',
-    saveNote:'Your score isn’t saved yet. If you leave without saving, your answers and score are gone when you close this page.', saveBtn:'Sign up to save it'
+    saveNote:'Your result isn’t saved yet. If you leave without saving, your answers and result are gone when you close this page.', saveBtn:'Sign up to save it'
   };
 
   /* ------------------------------------------------------------------ storage & state */
@@ -205,18 +238,31 @@
   function persistSensitive(cb){ /* save s1/s2 on device; sets up the vault on first use */
     if(!CRYPTO||state.plain&&!state.vault&&state.skipVault){ls('ror-s1',state.s1);ls('ror-s2',state.s2);state.plain=true;cb&&cb();return;}
     if(state.key){vaultWrite().then(function(){updateLockBadge();cb&&cb();});return;}
+    /* locked data on this device: ask for its passphrase, never start a new sign-up over it. What was just answered is kept. */
+    if(state.vault&&state.locked){var s1=state.s1,s2=state.s2;openUnlock(function(){if(s1)state.s1=s1;if(s2)state.s2=s2;persistSensitive(cb);});return;}
     openSetup(function(){cb&&cb();},false);
   }
   function reopenWith(render){open(function(mm){mm.appendChild(el('div','ob-body'));render(mm);});}
-  function gate(fn){return function(){if(state.locked)openUnlock(fn);else fn();};}
+  function gate(fn){return function(){var A=window.RORAccount;if(A&&CRYPTO&&A.needRecovery())return A.recoverySetup(fn);if(state.locked)openUnlock(fn);else fn();};}
+  /* an account comes first: sign up before the questions, and from the second visit the five recovery questions before anything else */
+  function acctGate(fn){var A=window.RORAccount;if(!A||!CRYPTO)return false;if(A.needRecovery()){A.recoverySetup(fn);return true;}if(state.vault&&state.locked){openUnlock(fn);return true;}if(!A.account()){A.setup(fn,false);return true;}return false;}
 
-  function example(){var m={},k;for(k in E.BASE)m[k]=E.BASE[k];var sh=E.shares?E.shares(m,CN):{};var s=Object.keys(m).sort(function(a,c){return m[a]-m[c];});return {m:m,total:542,lo:507,hi:577,el:KO?2800000:2100,top:s.slice(0,3),best:s[s.length-1],shares:sh,stage:0};}
+  /* the sample shown before anyone answers: a real engine run on an average-wage 40-year-old, so it can never
+     drift away from what the engine actually produces. */
+  var EXAMPLE=null;
+  function example(){
+    if(EXAMPLE)return EXAMPLE;
+    var s=KO?{sido:'서울특별시',sgg:'서초구',age:40,sex:'m',occ:0,hours:2,house:1,income:363,health:1,housing:1,deposit:0,country:'KR',assets:{dep:1000,stock:500,deriv:0,coin:0}}
+            :{age:40,sex:'m',occ:0,house:1,income:4500,health:1,housing:0,country:'US',fx:1,regionCat:1,assets:{dep:12000,stock:6000,deriv:0,coin:0}};
+    try{EXAMPLE=E.stage1(s);EXAMPLE.stage=0;}catch(e){EXAMPLE={m:{},mi:{},idx:0,idxLo:0,idxHi:0,grade:'ok',el:0,elMonths:0,top:[],best:'M7',shares:{},stage:0};}
+    return EXAMPLE;
+  }
   function cur(){return state.r2||state.r1||example();}
 
   /* ------------------------------------------------------------------ styles */
   var css='.ob-ov{position:fixed;inset:0;background:rgba(17,14,34,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}'+
-  '.ob-m{width:min(600px,100%);max-height:92vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#141414);border:1px solid var(--line,#E4E4EA);border-radius:24px;padding:26px 26px 22px;box-shadow:0 30px 80px rgba(0,0,0,.35);position:relative}'+
-  '.ob-x{position:absolute;top:14px;right:14px;height:36px;padding:0 12px 0 14px;border-radius:999px;border:1px solid var(--line,#E4E4EA);background:var(--surface-2,#F6F6F6);color:var(--ink,#141414);font:inherit;font-size:13px;font-weight:700;cursor:pointer;line-height:1;z-index:1;display:inline-flex;align-items:center;gap:6px}.ob-x:hover{border-color:var(--navy,#3F39FC)}.ob-x b{font-size:18px;font-weight:400}.ob-m>.ob-body>.ob-eb:first-child{padding-right:96px;min-height:26px}.ob-pw{position:relative;display:flex;min-width:0}.ob-pw .ob-num{padding-right:48px}.ob-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--muted,#5C5C66);cursor:pointer;display:grid;place-items:center}.ob-eye:hover{background:var(--surface-2,#F6F6F6)}.ob-eye[aria-pressed=true]{color:var(--navy,#3F39FC)}.ob-eye svg{width:20px;height:20px}.ob-pwh{margin-top:8px}'+
+  '.ob-m{width:min(600px,100%);max-height:92vh;max-height:92dvh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#141414);border:1px solid var(--line,#E4E4EA);border-radius:24px;padding:26px 26px 22px;box-shadow:0 30px 80px rgba(0,0,0,.35);position:relative}'+
+  '.ob-x{position:absolute;top:10px;right:10px;height:44px;padding:0 12px 0 14px;border-radius:999px;border:1px solid var(--line,#E4E4EA);background:var(--surface-2,#F6F6F6);color:var(--ink,#141414);font:inherit;font-size:13px;font-weight:700;cursor:pointer;line-height:1;z-index:1;display:inline-flex;align-items:center;gap:6px}.ob-x:hover{border-color:var(--navy,#3F39FC)}.ob-x b{font-size:18px;font-weight:400}.ob-m>.ob-body>.ob-eb:first-child{padding-right:96px;min-height:26px}.ob-pw{position:relative;display:flex;min-width:0}.ob-pw .ob-num{padding-right:48px}.ob-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--muted,#5C5C66);cursor:pointer;display:grid;place-items:center}.ob-eye:hover{background:var(--surface-2,#F6F6F6)}.ob-eye[aria-pressed=true]{color:var(--navy,#3F39FC)}.ob-eye svg{width:20px;height:20px}.ob-pwh{margin-top:8px}'+
   '.ob-eb{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--navy,#3F39FC)}'+
   '.ob-prog{display:flex;gap:5px;margin:12px 0 18px}.ob-prog i{flex:1;height:5px;border-radius:99px;background:var(--line,#E4E4EA)}.ob-prog i.on{background:var(--navy,#3F39FC)}'+
   '.ob-q{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0 0 4px;line-height:1.2}.ob-h{color:var(--muted,#5C5C66);font-size:13px;margin:0 0 14px;line-height:1.5}'+
@@ -227,7 +273,8 @@
   '.ob-ft{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}'+
   '.ob-b{border-radius:999px;padding:12px 20px;font:inherit;font-weight:700;font-size:15px;border:2px solid transparent;cursor:pointer;white-space:nowrap}'+
   '.ob-b.pri{background:var(--accent,#DAE0FE);color:var(--accent-ink,#1A1466)}.ob-b.pri:disabled{opacity:.45;cursor:not-allowed}.ob-b.gh{background:transparent;border-color:var(--line,#E4E4EA);color:var(--ink,#141414)}.ob-b.nv{background:var(--navy,#3F39FC);color:#fff}.ob-b.bad{background:var(--bad,#C63B3B);color:#fff}.ob-b.sm{padding:8px 14px;font-size:13px}'+
-  '.ob-res{text-align:center}.ob-big{font-size:96px;font-weight:800;letter-spacing:-.06em;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums}.ob-delta{font-size:15px;font-weight:700;margin-top:4px}.ob-delta.up{color:var(--good,#1C8E5A)}.ob-delta.dn{color:var(--bad,#C63B3B)}'+
+  '.ob-res{text-align:center}.ob-big{font-size:clamp(34px,7.4vw,58px);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums}'+
+  '.ob-sub{font-size:15px;font-weight:600;color:var(--muted);margin-top:8px}.ob-delta{font-size:15px;font-weight:700;margin-top:4px}.ob-delta.up{color:var(--good,#1C8E5A)}.ob-delta.dn{color:var(--bad,#C63B3B)}.ob-src a.fi{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;color:var(--navy,#3F39FC);text-decoration:underline}.ob-chg{margin-top:14px;border-top:1px solid var(--line,#E4E4EA);padding-top:12px;text-align:left}.ob-chg .k{font-size:12px;font-weight:700;color:var(--muted,#5C5C66);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}.ob-chg .r{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line,#E4E4EA)}.ob-chg .r b{font-size:14px}.ob-chg .r .v{font-size:13px;font-weight:700;white-space:nowrap}.ob-chg .r .v.up{color:var(--good,#1C8E5A)}.ob-chg .r .v.dn{color:var(--bad,#C63B3B)}.ob-chg .r small{grid-column:1/-1;color:var(--muted,#5C5C66);font-size:12px}.ob-chg p{margin:8px 0 0;font-size:13px;color:var(--muted,#5C5C66)}'+
   '.ob-kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 14px;text-align:left}.ob-kv>div{background:var(--surface-2,#F6F6F6);border-radius:14px;padding:12px 14px}.ob-kv .k{font-size:12px;color:var(--muted,#5C5C66)}.ob-kv .v{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}.ob-kv .full{grid-column:span 2}'+
   '.ob-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ob-chip{background:var(--navy-soft,#DAE0FE);color:var(--navy,#3F39FC);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;border:0;font-family:inherit;cursor:pointer}'+
   '.ob-act{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}.ob-act b{font-size:15px}.ob-act .eff{color:var(--good,#1C8E5A);font-weight:800;white-space:nowrap}'+
@@ -236,20 +283,20 @@
   '.ob-src{display:grid;gap:8px;margin-top:12px}.ob-src>div{display:flex;align-items:center;gap:12px;border:1px solid var(--line,#E4E4EA);border-radius:14px;padding:12px 14px}.ob-src i{width:36px;height:36px;border-radius:10px;background:var(--navy-soft,#DAE0FE);display:grid;place-items:center;color:var(--navy,#3F39FC);font-weight:900;font-size:14px;font-style:normal;flex:none}.ob-src b{display:block;font-size:14px}.ob-src small{color:var(--muted,#5C5C66);font-size:12px}.ob-src .st{margin-left:auto;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface-2,#F6F6F6);color:var(--muted,#5C5C66);white-space:nowrap}.ob-src .st.on{background:var(--good-soft,#DDF3E6);color:var(--good,#1C8E5A)}'+
   '.ob-certs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.ob-certs button{border:1.5px solid var(--line,#E4E4EA);background:var(--surface,#fff);color:var(--ink,#141414);border-radius:14px;padding:12px 8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.ob-certs button:hover{border-color:var(--navy,#3F39FC)}'+
   '.ob-grp{border:1px solid var(--line,#E4E4EA);border-radius:14px;padding:12px 14px;margin-top:10px}.ob-grp .gt{font-size:13px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:8px}.ob-grp .gt i{width:8px;height:8px;border-radius:50%;background:var(--navy,#3F39FC)}'+
-  '.ob-sw{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:12px}.ob-sw input{width:18px;height:18px}'+
+  '.ob-sw{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:12px}.ob-sw input{width:18px;height:18px}.ob-hc{align-items:flex-start;text-align:left;line-height:1.5;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--surface-2,#F6F6F6)}.ob-hc input{flex:none;margin-top:2px}.ob-hc a{color:var(--blue,#3F39FC)}'+
   '.ob-ch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.ob-ch>div{border:1.5px solid var(--line,#E4E4EA);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px}.ob-ch .t{font-size:13px;font-weight:700;color:var(--muted,#5C5C66)}.ob-ch .s{font-size:44px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}.ob-ch .s small{font-size:13px;color:var(--muted,#5C5C66);font-weight:500;letter-spacing:0;margin-left:6px}.ob-ch .ob-b{margin-top:auto;align-self:flex-start}.ob-ch>div.on{border-color:var(--navy,#3F39FC);background:var(--navy-soft,#DAE0FE)}'+
   '.ob-tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.ob-tbl th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#5C5C66);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line,#E4E4EA)}.ob-tbl td{padding:8px 4px;border-bottom:1px solid var(--line,#E4E4EA);vertical-align:middle;font-variant-numeric:tabular-nums}.ob-tbl td.r{text-align:right;font-weight:700}.ob-bar{height:8px;background:var(--gauge-track,#E4E4EA);border-radius:99px;overflow:hidden;min-width:80px}.ob-bar i{display:block;height:100%;background:var(--navy,#3F39FC);border-radius:99px}.ob-bar i.low{background:var(--warn,#D98A1C)}'+
   '.ob-share .card-share{margin:14px auto 0;max-width:340px}.ob-skins{display:flex;gap:10px;justify-content:center;margin-top:14px}.ob-skins button{width:38px;height:38px;border-radius:50%;border:2px solid var(--line,#E4E4EA);cursor:pointer}.ob-skins button.on{border-color:var(--ink,#141414)}.ob-skins .aurora{background:linear-gradient(160deg,#2A16C8,#3F39FC 55%,#09B9FB)}.ob-skins .ink{background:linear-gradient(160deg,#201E1E,#201E1E)}.ob-skins .paper{background:linear-gradient(160deg,#F6F6F6,#DAE0FE)}.ob-msg{font-size:13px;color:var(--good,#1C8E5A);text-align:center;min-height:18px;margin-top:8px}'+
-  '.ob-st{background:linear-gradient(160deg,#201E1E,#2A16C8);color:#fff;border:0;padding:0;overflow:hidden;width:min(420px,100%);aspect-ratio:9/16;max-height:92vh;display:flex;flex-direction:column;user-select:none}.ob-st .ob-x{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}'+
+  '.ob-st{background:linear-gradient(160deg,#201E1E,#2A16C8);color:#fff;border:0;padding:0;overflow:hidden;width:min(420px,100%);aspect-ratio:9/16;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;user-select:none}.ob-st .ob-x{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}'+
   '.ob-stp{display:flex;gap:4px;padding:14px 14px 0}.ob-stp i{flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}.ob-stp i b{display:block;height:100%;width:0;background:#fff}.ob-stp i.done b{width:100%}.ob-stp i.run b{animation:obst 8s linear forwards}@keyframes obst{from{width:0}to{width:100%}}'+
   '.ob-sth{padding:16px 22px 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}.ob-stb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:22px 24px 30px}.ob-stv{font-size:88px;font-weight:800;letter-spacing:-.05em;line-height:1}.ob-stt{font-size:24px;font-weight:800;margin-top:14px;letter-spacing:-.02em;line-height:1.2}.ob-std{font-size:15px;opacity:.9;margin-top:10px;line-height:1.5}.ob-stn{position:absolute;top:0;bottom:0;width:35%;cursor:pointer}.ob-stn.l{left:0}.ob-stn.r{right:0}'+
   '.ob-chat{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding:4px 0;margin-top:10px}.ob-u,.ob-a{max-width:86%;padding:10px 12px;border-radius:16px;font-size:14px;line-height:1.45}.ob-u{align-self:flex-end;background:var(--navy,#3F39FC);color:#fff;border-bottom-right-radius:4px}.ob-a{align-self:flex-start;background:var(--surface-2,#F6F6F6);border-bottom-left-radius:4px}'+
-  '.ob-in{display:flex;gap:8px;margin-top:12px}.ob-in input{flex:1;border:1px solid var(--line,#E4E4EA);border-radius:999px;padding:11px 14px;font:inherit;font-size:14px;background:var(--surface,#fff);color:var(--ink,#141414)}'+
+  '.ob-in{display:flex;gap:8px;margin-top:12px}.ob-in input{flex:1;min-width:0;border:1px solid var(--line,#E4E4EA);border-radius:999px;padding:11px 14px;font:inherit;font-size:16px;background:var(--surface,#fff);color:var(--ink,#141414)}'+
   '.ob-cm{display:grid;gap:10px;margin-top:10px;max-height:44vh;overflow:auto}.ob-cm div{background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;font-size:14px}.ob-cm b{display:block;font-size:12px;color:var(--muted,#5C5C66);margin-bottom:3px}'+
   '.ob-li{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.ob-li li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;font-size:14px}.ob-li li b{font-weight:600}.ob-li li span{color:var(--good,#1C8E5A);font-weight:800;white-space:nowrap}.ob-li li button{border:0;background:transparent;color:var(--muted,#5C5C66);cursor:pointer;font-size:16px}'+
   '.ob-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink,#141414);color:var(--ground,#fff);padding:12px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:70;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;transition:opacity .2s;max-width:90vw;text-align:center}.ob-toast.on{opacity:1}'+
   '.react button.on{color:var(--navy,#3F39FC);font-weight:800}.t-score .foot,.t-story .foot,.t-ask .foot,.t-score .big,.hero .story{cursor:pointer}'+
-  '@media (max-width:560px){.ob-opts,.ob-opts.c3,.ob-row,.ob-ch,.ob-certs{grid-template-columns:1fr}.ob-big{font-size:72px}}'+
+  '@media (max-width:560px){.ob-opts,.ob-opts.c3,.ob-row,.ob-ch,.ob-certs{grid-template-columns:1fr}}'+
   '@media (prefers-reduced-motion:no-preference){.ob-m{animation:obin .22s ease-out}@keyframes obin{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
@@ -286,12 +333,21 @@
   function mkSel(opts,val,onch,ph){var s=document.createElement('select');s.className='ob-sel';if(ph){var o0=document.createElement('option');o0.value='';o0.textContent=ph;s.appendChild(o0);}opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(val!=null&&String(val)===String(o[0]))op.selected=true;s.appendChild(op);});s.addEventListener('change',function(){onch(s.value,s);});return s;}
 
   /* ------------------------------------------------------------------ server client */
-  function api(path,body,method){
+  function api(path,body,method,refusals){
     return fetch(API+path,{method:method||'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'omit'})
-      .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();});
+      .then(function(r){
+        if(r.ok)return r.json();
+        /* a caller that passes refusals=true gets the server's own answer for a refusal ({error:'taken'}, {error:'rate'}…) */
+        if(refusals&&r.status>=400&&r.status<500)return r.json().then(function(b){if(b&&typeof b.error==='string')return b;throw new Error('http '+r.status);},function(){throw new Error('http '+r.status);});
+        throw new Error('http '+r.status);
+      });
   }
+  /* consumer health data consent (Washington MHMDA and similar): nothing is kept on the server unless the visitor ticked the box */
+  var hcChoice=null;
+  function hcOK(){var h=ls('ror-hc');return !!(h&&h.ok);}
+  function hcSet(ok){ls('ror-hc',{ok:!!ok,v:1,t:Date.now()});}
   function sync(r){ /* only the whitelisted payload leaves the device */
-    if(!state.s1||!r||!r.stage)return Promise.resolve(false);
+    if(!state.s1||!r||!r.stage||!hcOK())return Promise.resolve(false);
     var p=E.serverPayload(state.token,state.s1,r);
     return api('/scores',p).then(function(res){state.synced={t:Date.now(),stage:r.stage,cohort:res.cohort||null};ls('ror-synced',state.synced);return true;}).catch(function(){return false;});
   }
@@ -323,9 +379,9 @@
     if(window.RORAccount)return window.RORAccount.unlock(cb);
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T.vUnlockTitle));body.appendChild(el('p','ob-h',T.vUnlockLead));
-      var p1=passField(T.vPass,'eye');body.appendChild(p1.box);var err=el('div','ob-note warn',T.vWrong);err.hidden=true;body.appendChild(err);
+      var p1=passField(T.vPass,'eye');p1.autocomplete='current-password';body.appendChild(p1.box);var err=el('div','ob-note warn',T.vWrong);err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T.vUnlock);go.type='button';
-      function submit(){if(!p1.value)return;go.disabled=true;vaultOpen(p1.value).then(function(){updateLockBadge();applyToPage(cur());toast(T.vUnlocked);close();cb&&cb();}).catch(function(){go.disabled=false;err.hidden=false;p1.select();});}
+      function submit(){if(!p1.value||go.disabled)return;go.disabled=true;vaultOpen(p1.value).then(function(){updateLockBadge();applyToPage(cur());toast(T.vUnlocked);close();cb&&cb();}).catch(function(){go.disabled=false;err.hidden=false;p1.select();});}
       go.onclick=submit;p1.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
       ft.style.justifyContent='flex-end';ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
     });
@@ -371,7 +427,7 @@
     return {fips:f,name:c[0]||null,st:st,d:dz[0],dl:dz[1],u:u[0],j:j[0],jl:j[1],h:h[0],hl:h[1],nh:D.r.meta.natHealth,a:air[0]!=null?air[0]:null,am:air[1]!=null?air[1]:null,ab:air[2]!=null?air[2]:null,p:s[5]!=null?s[5]:null,c:Array.isArray(cr[0])?cr[0][0]:null,cl:cr[1]};
   }
   function usPlace(us){return us.name?us.name+', '+us.st:us.st;}
-  function openOnboard(){single=false;if(healthStale())delete draft.health;state.i=0;open(renderQ);}
+  function openOnboard(){if(acctGate(openOnboard))return;single=false;if(healthStale())delete draft.health;state.i=0;open(renderQ);}
   /* The English health choices changed with engine 2.10.0 (Excellent · Very good · Good · Fair · Poor, the scale of the U.S. survey the
      score now uses). An answer stored before that carries the old meaning under the same number, so it is asked again, alone;
      hs on the stored answers marks which list they were given on. Asked once per page load or unlock, after any open dialog closes. */
@@ -456,12 +512,12 @@
       var hb=null;
       var showFU=function(scroll){if(!hb)return;hb.hidden=!FU.on(d[key]);if(scroll&&!hb.hidden&&hb.scrollIntoView)hb.scrollIntoView({block:'nearest',behavior:'smooth'});};
       q.o.forEach(function(o,j){if(q.show&&q.show.indexOf(j)<0)return;var btn=el('button','ob-opt'+(d[key]===j?' on':''),o);btn.type='button';btn.onclick=function(){d[key]=j;[].forEach.call(opts.children,function(c){c.classList.remove('on')});btn.classList.add('on');refresh();
-        if(FU){if(FU.on(j)){showFU(true);return;}delete d[FU.k];}setTimeout(go,160);};opts.appendChild(btn);});
+        if(FU){if(FU.on(j)){showFU(true);return;}delete d[FU.k];}if(i!==7)setTimeout(go,160);else refresh();};opts.appendChild(btn);});
       wrap.appendChild(opts);
       if(FU){
         hb=el('div','ob-hrs');hb.appendChild(el('div','ob-lbl',FU.c.t));
         var ho=el('div','ob-opts'+(FU.c.o.length>3?' c3':''));
-        FU.c.o.forEach(function(o,j){var b=el('button','ob-opt'+(d[FU.k]===j?' on':''),o);b.type='button';b.onclick=function(){d[FU.k]=j;[].forEach.call(ho.children,function(c){c.classList.remove('on')});b.classList.add('on');setTimeout(go,160);};ho.appendChild(b);});
+        FU.c.o.forEach(function(o,j){var b=el('button','ob-opt'+(d[FU.k]===j?' on':''),o);b.type='button';b.onclick=function(){d[FU.k]=j;[].forEach.call(ho.children,function(c){c.classList.remove('on')});b.classList.add('on');if(i!==7)setTimeout(go,160);else refresh();};ho.appendChild(b);});
         hb.appendChild(ho);hb.appendChild(el('p','ob-h',FU.c.hint));wrap.appendChild(hb);showFU(false);
       }
     }else if(q.type==='income'){
@@ -478,6 +534,7 @@
     body.appendChild(wrap);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.disabled=one||i===0;bk.hidden=one;bk.onclick=function(){if(!one&&state.i>0){state.i--;renderQ(m);}};m._onBack=function(){if(!one&&state.i>0){state.i--;renderQ(m);return true;}return false;};
+    if(i===7&&!one){if(hcChoice==null)hcChoice=hcOK();var hc=el('label','ob-sw ob-hc');var hcb=document.createElement('input');hcb.type='checkbox';hcb.checked=hcChoice;hcb.onchange=function(){hcChoice=hcb.checked;};hc.appendChild(hcb);var hct=el('span','',T.hcLabel+' ');var hca=document.createElement('a');hca.href='/health-data.html';hca.target='_blank';hca.rel='noopener';hca.textContent=T.hcLink;hct.appendChild(hca);hc.appendChild(hct);body.appendChild(hc);}
     ft.appendChild(bk);ft.appendChild(nx);body.appendChild(ft);refresh();
     if(!body.parentNode)m.appendChild(body);
     function go(){if(!valid(state.i))return;if(one){single=false;if(draft.q1==null&&draft.regionCat!=null)draft.q1=draft.regionCat;finish1(m);return;}if(state.i<7){state.i++;renderQ(m);}else{finish1(m);}}
@@ -487,6 +544,7 @@
     if(!KO){if(s1.us){delete s1.regionCat;delete s1.q1;}else{delete s1.zip;s1.regionCat=s1.q1!=null?s1.q1:2;}}
     state.s1=s1;state.r1=E.stage1(s1);
     if(state.s2){state.r2=E.stage2(s1,state.s2);}
+    if(hcChoice!=null)hcSet(hcChoice);
     sync(state.r1);
     /* score first: a first-time visitor sees the result straight away and is offered saving (sign-up) on the result screen.
        Someone who already has a vault, or chose to save unencrypted, is saved as before. */
@@ -495,12 +553,21 @@
   }
   /* answers exist only in this page's memory: nothing on the device yet, and no vault to write to */
   function unsaved(){return CRYPTO&&!state.key&&!state.vault&&!state.plain;}   /* plain = answers already kept unencrypted on this device: saved the old way */
-  function actFor(r){return T.acts[r.top[0]];}
+  /* the action tables hold the point gain each habit is assumed to be worth for that area. Points are internal now,
+     so show what the user actually keeps: a gain of g points multiplies that area's loss by 2^(-g/100). */
+  function actFor(r){
+    var k=r.top[0],a=T.acts[k];if(!a)return null;
+    var lossK=(r.el||0)*((r.shares||{})[k]||0),g=a[1];
+    var lo=lossK*(1-Math.pow(2,-g[0]/100)),hi=lossK*(1-Math.pow(2,-g[1]/100));
+    return [a[0],T.actSave+T.curr(lo)+' ~ '+T.curr(hi)+T.actPer];
+  }
   function renderRes1(m){
     m._onBack=null;var r=state.r1,body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body ob-res';
     body.appendChild(el('div','ob-eb',T.resTitle));
-    body.appendChild(el('div','ob-big',String(r.total)));
+    body.appendChild(el('div','ob-big',T.curr(r.el)));
+    body.appendChild(el('div','ob-sub',T.incLine(incPct(r))+' · '+T.resIdx+' '+Math.round(r.idx)+' · '+T.grades[r.grade]+' · '+T.rankLine(rankOf(r.idx))));
     body.appendChild(kvBlock(r));
+    body.appendChild(el('div','ob-note',T.resIdxNote));
     body.appendChild(el('div','ob-note',T.resNote));
     if(unsaved()){
       var sv=el('div','ob-note warn');sv.appendChild(el('span','',T.saveNote+' '));
@@ -516,18 +583,18 @@
   }
   function kvBlock(r){
     var kv=el('div','ob-kv');
-    kv.appendChild(el('div','','<div class="k">'+T.resBand+'</div><div class="v">'+r.lo+' ~ '+r.hi+'</div>'));
-    kv.appendChild(el('div','','<div class="k">'+T.resEl+'</div><div class="v">'+T.curr(r.el)+'</div>'));
+    kv.appendChild(el('div','','<div class="k">'+T.resBand+'</div><div class="v">'+T.curr(r.elLo)+' ~ '+T.curr(r.elHi)+'</div>'));
+    kv.appendChild(el('div','','<div class="k">'+T.resIdx+'</div><div class="v">'+Math.round(r.idx)+' <small style="font-weight:500;color:var(--muted)">'+Math.round(r.idxLo)+'~'+Math.round(r.idxHi)+'</small></div>'));
     var top=el('div','full','<div class="k">'+T.resTop+'</div>');var ch=el('div','ob-chips');
-    r.top.forEach(function(k){var c=el('button','ob-chip',T.mods[k]+' '+r.m[k]);c.type='button';c.onclick=openWhy;ch.appendChild(c);});top.appendChild(ch);kv.appendChild(top);
-    var a=actFor(r);
+    r.top.forEach(function(k){var c=el('button','ob-chip',T.mods[k]+' '+T.curr((r.el||0)*((r.shares||{})[k]||0)));c.type='button';c.onclick=openWhy;ch.appendChild(c);});top.appendChild(ch);kv.appendChild(top);
+    var a=actFor(r);if(!a)return kv;
     var actEl=el('div','full','<div class="k">'+T.resAct+'</div>');var line=el('div','ob-act','<b>'+a[0]+'</b><span class="eff">'+a[1]+'</span>');
     var ad=el('button','ob-b gh sm',KO?'할 일에 담기':'Add to my list');ad.type='button';ad.onclick=function(){addToList(a[0],a[1]);};line.appendChild(ad);actEl.appendChild(line);
     kv.appendChild(actEl);return kv;
   }
 
   /* ------------------------------------------------------------------ stage 2 */
-  function openStage2(){
+  function openStage2(){if(acctGate(openStage2))return;
     if(!state.s1){open(function(m){var b=el('div','ob-body');b.appendChild(el('div','ob-eb',T.s2Title));b.appendChild(el('p','ob-h',T.s2Need1));var ft=el('div','ob-ft');var g=el('button','ob-b pri',T.s2Start1);g.type='button';g.onclick=openOnboard;ft.appendChild(g);b.appendChild(ft);m.appendChild(b);});return;}
     open(renderConnect);
   }
@@ -536,7 +603,7 @@
     m._onBack=null;var body=m.querySelector('.ob-body')||el('div','ob-body');body.innerHTML='';body.className='ob-body';
     body.appendChild(el('div','ob-eb',T.s2Title));body.appendChild(el('p','ob-h',T.s2Lead));
     var src=el('div','ob-src');
-    T.s2Sources.forEach(function(s,i){var has=s2has(s[0]);src.appendChild(el('div','','<i>'+(i+1)+'</i><div><b>'+s[1]+'</b><small>'+s[2]+'</small></div><span class="st'+(has?' on':'')+'">'+(has?(KO?'입력됨':'entered'):(KO?'입력 전':'not yet'))+'</span>'));});
+    T.s2Sources.forEach(function(s,i){var has=s2has(s[0]);var url=s[3];if(Array.isArray(url))url=url[((state.s1&&+state.s1.age)||40)>=65?1:0];src.appendChild(el('div','','<i>'+(i+1)+'</i><div><b>'+s[1]+'</b><small>'+s[2]+'</small>'+(url?'<br><a class="fi" href="'+url+'" target="_blank" rel="noopener noreferrer">'+T.s2Find+'</a>':'')+'</div><span class="st'+(has?' on':'')+'">'+(has?(KO?'입력됨':'entered'):(KO?'입력 전':'not yet'))+'</span>'));});
     body.appendChild(src);
     var note=el('div','ob-note ok',T.s2DeviceNote);note.style.marginTop='12px';body.appendChild(note);
     var ft=el('div','ob-ft');
@@ -553,34 +620,57 @@
     T.s2Groups.forEach(function(g){
       var grp=el('div','ob-grp');grp.appendChild(el('div','gt','<i></i>'+g.t));
       var row=el('div','ob-row');
-      g.f.forEach(function(f){var fd=el('div','ob-field');fd.appendChild(el('div','ob-lbl',f[1]));
+      g.f.forEach(function(f){if(f[4]&&E.s2Tables&&E.s2Tables.indexOf(f[4])<0)return;   /* no published figure for it: not asked */
+        var fd=el('div','ob-field');fd.appendChild(el('div','ob-lbl',f[1]));
         if(f[2]==='num'){var n=mkNum(f[3],s2draft[f[0]],function(v){var x=num(v);s2draft[f[0]]=x!=null?x:'';});n.min='0';n.setAttribute('aria-label',f[1]);fd.appendChild(n);}
-        else{var opts=f[3].map(function(o,j){return [j,o];});var cur_=s2draft[f[0]];if(cur_===true)cur_=1;if(cur_===false)cur_=0;var s=mkSel(opts,cur_,function(v){s2draft[f[0]]=v===''?'':+v;},KO?'선택':'Select');fd.appendChild(s);}
+        else{var list=f[2]==='cov'?T.s2Cov[((state.s1&&+state.s1.age)||40)>=65?'old':'young']:f[3];var opts=list.map(function(o,j){return Array.isArray(o)?o:[j,o];});var cur_=s2draft[f[0]];if(cur_===true)cur_=1;if(cur_===false)cur_=0;var s=mkSel(opts,cur_,function(v){s2draft[f[0]]=v===''?'':+v;},KO?'선택':'Select');fd.appendChild(s);}
         row.appendChild(fd);});
-      grp.appendChild(row);body.appendChild(grp);
+      if(!row.firstChild)return;grp.appendChild(row);body.appendChild(grp);
     });
     var keep=el('label','ob-sw');var kc=document.createElement('input');kc.type='checkbox';kc.checked=true;keep.appendChild(kc);keep.appendChild(document.createTextNode(' '+T.s2Keep));body.appendChild(keep);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=function(){renderConnect(m);};m._onBack=function(){renderConnect(m);return true;};
-    var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){var s2={};for(var k in s2draft)if(s2draft[k]!==''&&s2draft[k]!=null)s2[k]=s2draft[k];s2.healthIns=s2.healthIns===1||s2.healthIns===true;s2.carIns=s2.carIns===1||s2.carIns===true;state.s2=s2;if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
+    var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){var s2={};for(var k in s2draft)if(s2draft[k]!==''&&s2draft[k]!=null)s2[k]=s2draft[k];if(KO){s2.healthIns=s2.healthIns===1||s2.healthIns===true;s2.carIns=s2.carIns===1||s2.carIns===true;}state.s2=s2;if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
     ft.appendChild(bk);ft.appendChild(go);body.appendChild(ft);
   }
   function computeStage2(m,btn){
     if(btn){btn.disabled=true;btn.textContent=T.s2Computing;}
     var local=E.stage2(state.s1,state.s2);
     (state.serverCompute?api('/compute',{stage:2,s1:state.s1,s2:state.s2}):Promise.reject(new Error('device'))).then(function(res){
-      if(res&&res.result&&res.result.total!=null){state.r2=res.result;state.where='secure';}else{state.r2=local;state.where='local';}
+      if(res&&res.result&&res.result.idx!=null){state.r2=res.result;state.where='secure';}else{state.r2=local;state.where='local';}
     }).catch(function(){state.r2=local;state.where='device';}).then(function(){
       return sync(state.r2).then(function(ok){state.r2.synced=ok;if(m&&m.isConnected)renderRes2(m);else reopenWith(renderRes2);});
     });
   }
+  /* what each Stage 2 answer did, with where its figure comes from (English site) */
+  function s2Changes(r){
+    if(!T.s2Lbl||!r||!r.trace2)return null;
+    var box=el('div','ob-chg'),rows=0;box.appendChild(el('div','k',T.s2Changed));
+    ['M1','M2','M3','M4','M5','M6','M7','M8','M9'].forEach(function(k){(r.trace2[k]||[]).forEach(function(s){
+      var fn=T.s2Lbl[s.f];if(!fn)return;var x=s.x||{},p=Math.round((Math.pow(2,-s.v/100)-1)*100);
+      var row=document.createElement('div');row.className='r';
+      var b=document.createElement('b');b.textContent=fn(x);row.appendChild(b);
+      var v=document.createElement('span');v.className='v '+(p>0?'dn':'up');v.textContent=T.mods[k]+' '+(p===0?T.s2Same:T.s2Loss+' '+(p>0?'+':'−')+Math.abs(p)+'%');if(p===0)v.className='v';row.appendChild(v);
+      var src=T.s2SrcOf[s.f];
+      if(src){var sm=document.createElement('small');sm.textContent=T.s2SrcWord+': '+src+(x.year?', '+x.year:'')+(x.approx?' · '+T.s2Approx:'')+(x.assumed?' · '+T.s2Assumed:'');row.appendChild(sm);}
+      box.appendChild(row);rows++;});});
+    var s2=state.s2||{},notes=[];if(+s2.workClass===3&&s2.workClass!=='')notes.push(T.s2NoWork);if(+s2.carCover===2&&s2.carCover!=='')notes.push(T.s2NoDrive);
+    var has=function(f){return (r.trace2.M4||[]).some(function(s){return s.f===f;});},working=+s2.workClass!==3||s2.workClass===''||s2.workClass==null,occ1=state.s1?+state.s1.occ:0;
+    if(working&&s2.tenure!=null&&s2.tenure!==''&&!has('usTenure')&&!(s2.workClass==null&&occ1>=11&&occ1<=14))notes.push(T.s2NoTenure);
+    if(s2.workClass!=null&&s2.workClass!==''&&+s2.workClass<3&&(occ1===8||occ1===9))notes.push(T.s2NoClass);
+    notes.forEach(function(t){var pp=document.createElement('p');pp.textContent=t;box.appendChild(pp);});
+    return rows||notes.length?box:null;
+  }
   function renderRes2(m){
     var r=state.r2,body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body ob-res';
     body.appendChild(el('div','ob-eb',T.s2ResTitle));
-    body.appendChild(el('div','ob-big',String(r.total)));
-    var base=state.r1?state.r1.total:(r.stage1Total!=null?r.stage1Total:r.total);var d=r.total-base;
-    body.appendChild(el('div','ob-delta '+(d>=0?'up':'dn'),T.s2Vs+' '+(d>=0?'+':'')+d));
+    body.appendChild(el('div','ob-big',T.curr(r.el)));
+    body.appendChild(el('div','ob-sub',T.incLine(incPct(r))+' · '+T.resIdx+' '+Math.round(r.idx)+' · '+T.grades[r.grade]+' · '+T.rankLine(rankOf(r.idx))));
+    var base=state.r1?state.r1.idx:(r.stage1Idx!=null?r.stage1Idx:r.idx);var d=Math.round((r.idx-base)*10)/10;
+    /* the index falls when things are better, so a negative change is the good one */
+    body.appendChild(el('div','ob-delta '+(d<=0?'up':'dn'),T.s2Vs+' '+T.resIdx+' '+(d>0?'+':'')+d));
     body.appendChild(kvBlock(r));
+    var chg=s2Changes(r);if(chg)body.appendChild(chg);
     body.appendChild(el('div','ob-note',state.where==='device'?T.s2Device:T.s2Where[state.where||'local']));
     body.appendChild(el('div','ob-note '+(r.synced?'ok':'warn'),r.synced?T.s2Synced:T.s2NotSynced));
     body.appendChild(el('div','ob-note',T.s2Stored));
@@ -593,11 +683,11 @@
   }
 
   /* ------------------------------------------------------------------ chooser (nav CTA) */
-  function openChooser(){
+  function openChooser(){if(acctGate(openChooser))return;
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.chTitle));body.appendChild(el('p','ob-h',T.chLead));
       var ch=el('div','ob-ch');
-      function card(title,r,goLbl,goFn,viewFn){var c=el('div',r?'on':'');c.appendChild(el('div','t',title));c.appendChild(el('div','s',r?(r.total+'<small>'+T.chBand+' '+r.lo+'~'+r.hi+'</small>'):'<small>'+T.chNone+'</small>'));var b=el('button','ob-b '+(r?'gh sm':'pri sm'),r?T.chView:goLbl);b.type='button';b.onclick=r?viewFn:goFn;c.appendChild(b);if(r){var b2=el('button','ob-b gh sm',goLbl);b2.type='button';b2.onclick=goFn;c.appendChild(b2);}return c;}
+      function card(title,r,goLbl,goFn,viewFn){var c=el('div',r?'on':'');c.appendChild(el('div','t',title));c.appendChild(el('div','s',r?(T.curr(r.el)+'<small>'+T.resIdx+' '+Math.round(r.idx)+' · '+T.grades[r.grade]+'</small>'):'<small>'+T.chNone+'</small>'));var b=el('button','ob-b '+(r?'gh sm':'pri sm'),r?T.chView:goLbl);b.type='button';b.onclick=r?viewFn:goFn;c.appendChild(b);if(r){var b2=el('button','ob-b gh sm',goLbl);b2.type='button';b2.onclick=goFn;c.appendChild(b2);}return c;}
       ch.appendChild(card(T.ch1,state.r1,T.chGo1,openOnboard,function(){open(function(mm){mm.appendChild(el('div','ob-body'));renderRes1(mm);});}));
       ch.appendChild(card(T.ch2,state.r2,T.chGo2,openStage2,function(){open(function(mm){mm.appendChild(el('div','ob-body'));renderRes2(mm);});}));
       body.appendChild(ch);m.appendChild(body);
@@ -614,13 +704,20 @@
   function applyToPage(r){
     if(!r||!r.stage)return;
     var from=applied||example();var map={};
-    map[String(from.total)]=String(r.total);map[String(from.lo)]=String(r.lo);map[String(from.hi)]=String(r.hi);
-    map[T.curr(from.el)]=T.curr(r.el);map[KO?'₩2,800,000':'$2,100']=T.curr(r.el);
+    map[String(Math.round(from.idx))]=String(Math.round(r.idx));
+    map[String(Math.round(from.idxLo))+'~'+String(Math.round(from.idxHi))]=String(Math.round(r.idxLo))+'~'+String(Math.round(r.idxHi));
+    map[T.curr(from.el)]=T.curr(r.el);
+    map[incPct(from)+'%']=incPct(r)+'%';
+    function rk(x){var n=rankOf(x.idx);return KO?n.toLocaleString('ko-KR')+'위':'rank '+n.toLocaleString('en-US');}
+    map[rk(from)]=rk(r);
+    map[T.grades[from.grade]]=T.grades[r.grade];
     ['.hero .scoreline','.t-score .big','.t-score .band','#shareCard'].forEach(function(sel){swapText(document.querySelector(sel),map);});
-    var ring=document.querySelector('.hero .ringmini');if(ring)ring.style.background='conic-gradient(var(--navy) 0 '+(r.total/10)+'%,var(--gauge-track) '+(r.total/10)+'% 100%)';
+    /* the ring is a burden meter: a full circle is index 200 (16.7% of yearly income), half is index 100 */
+    var fill=Math.max(0,Math.min(100,r.idx/2));
+    var ring=document.querySelector('.hero .ringmini');if(ring)ring.style.background='conic-gradient(var(--navy) 0 '+fill+'%,var(--gauge-track) '+fill+'% 100%)';
     var row=document.querySelectorAll('#shareCard .row3 b');if(row.length>=2){row[0].textContent=T.mods[r.best];row[1].textContent=T.mods[r.top[0]];}
     applied=r;
-    try{document.dispatchEvent(new CustomEvent('ror:score',{detail:{total:r.total,lo:r.lo,hi:r.hi,shares:r.shares,el:r.el,stage:r.stage}}));}catch(e){}
+    try{document.dispatchEvent(new CustomEvent('ror:score',{detail:{idx:r.idx,idxLo:r.idxLo,idxHi:r.idxHi,grade:r.grade,shares:r.shares,mi:r.mi,el:r.el,elMonths:r.elMonths,incPct:incPct(r),rank:rankOf(r.idx),stage:r.stage}}));}catch(e){}
   }
   if(state.r1||state.r2)applyToPage(cur());
 
@@ -630,12 +727,13 @@
       var r=cur(),b=E.burden(r.m,CN);
       var body=el('div','ob-body');
       body.appendChild(el('div','ob-eb',T.whyTitle+(r.stage?' · '+(KO?r.stage+'단계':'stage '+r.stage):'')));
-      body.appendChild(el('h3','ob-q',String(r.total)+' <span style="font-size:14px;font-weight:500;color:var(--muted)">· '+T.resBand+' '+r.lo+' ~ '+r.hi+'</span>'));
+      body.appendChild(el('h3','ob-q',T.curr(r.el)+' <span style="font-size:14px;font-weight:500;color:var(--muted)">· '+T.resIdx+' '+Math.round(r.idx)+' ('+Math.round(r.idxLo)+'~'+Math.round(r.idxHi)+') · '+T.grades[r.grade]+'</span>'));
       body.appendChild(el('p','ob-h',r.stage?T.whyMine:T.whyEx));
       var tb=el('table','ob-tbl');tb.innerHTML='<tr><th>'+T.whyHead[0]+'</th><th></th><th style="text-align:right">'+T.whyHead[1]+'</th><th style="text-align:right">'+T.whyHead[2]+'</th><th style="text-align:right">'+T.whyHead[3]+'</th></tr>';
-      Object.keys(r.m).sort(function(a,c){return r.m[a]-r.m[c];}).forEach(function(k){
-        var share=(E.shares?E.shares(r.m,CN)[k]:0)*100;
-        tb.appendChild(el('tr','','<td>'+T.mods[k]+'</td><td><div class="ob-bar"><i class="'+(r.m[k]<650?'low':'')+'" style="width:'+(r.m[k]/10)+'%"></i></div></td><td class="r">'+r.m[k]+'</td><td class="r" style="font-weight:500;color:var(--muted)">'+((E.weights?E.weights(CN):E.W)[k]*100).toFixed(0)+'%</td><td class="r">'+share.toFixed(0)+'%</td>'));
+      var mi=r.mi||{},mx=0,k0;for(k0 in mi)if(mi[k0]>mx)mx=mi[k0];
+      Object.keys(mi).sort(function(a,c){return mi[c]-mi[a];}).forEach(function(k){
+        var share=(r.shares||{})[k]*100;
+        tb.appendChild(el('tr','','<td>'+T.mods[k]+'</td><td><div class="ob-bar"><i class="'+(mi[k]>=15?'low':'')+'" style="width:'+(mx?mi[k]/mx*100:0)+'%"></i></div></td><td class="r">'+mi[k].toFixed(1)+'</td><td class="r" style="font-weight:500;color:var(--muted)">'+((E.weights?E.weights(CN):E.W)[k]*100).toFixed(0)+'%</td><td class="r">'+share.toFixed(0)+'%</td>'));
       });
       body.appendChild(tb);body.appendChild(el('div','ob-note',(USB&&T.whyRuleUS?T.whyRuleUS:T.whyRule)+' · '+T.resEl+' '+T.curr(r.el)));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
@@ -707,7 +805,12 @@
       var tb=el('table','ob-tbl');T.rcStayRows(s).forEach(function(r){tb.appendChild(el('tr','','<td>'+r[0]+'</td><td class="r">'+r[1]+'</td>'));});
       tb.appendChild(el('tr','','<td>'+T.vRow+'</td><td class="r" style="color:'+(state.vault?'var(--good)':'var(--warn)')+'">'+(state.vault?T.vOn:(CRYPTO?T.vOff:T.vNoCrypto))+'</td>'));body.appendChild(tb);
       body.appendChild(el('div','ob-note',T.rcNote));
+      var hcT=el('table','ob-tbl');hcT.appendChild(el('tr','','<td>'+T.hcRow+'</td><td class="r" style="color:'+(hcOK()?'var(--good)':'var(--muted)')+'">'+(hcOK()?T.hcOn:T.hcOff)+'</td>'));body.appendChild(hcT);
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
+      var hcBtn=el('button','ob-b gh',hcOK()?T.hcWithdraw:T.hcGrant);hcBtn.type='button';hcBtn.onclick=function(){hcBtn.disabled=true;
+        if(hcOK()){var gone=state.token&&state.synced?api('/scores/'+state.token,null,'DELETE'):Promise.resolve();gone.then(function(){hcSet(false);hcChoice=false;state.synced=null;ls('ror-synced',null);toast(T.hcWithdrawn);close();},function(){hcBtn.disabled=false;toast(T.hcFail);});}
+        else{hcSet(true);hcChoice=true;sync(cur()).then(function(){toast(T.hcGranted);close();});}};
+      ft.appendChild(hcBtn);
       if(state.vault&&!state.locked){var lk=el('button','ob-b gh',T.vLockNow);lk.type='button';lk.onclick=function(){vaultLock();toast(T.vLocked);close();};var cp=el('button','ob-b gh',T.vChange);cp.type='button';cp.onclick=openChangePass;ft.appendChild(lk);ft.appendChild(cp);}
       else if(!state.vault&&CRYPTO&&(state.s1||state.s2)){var mk=el('button','ob-b nv',T.vTitle);mk.type='button';mk.onclick=function(){openSetup(null,true);};ft.appendChild(mk);}
       var bu=el('button','ob-b gh',T.backup);bu.type='button';bu.onclick=downloadBackup;var rs=el('button','ob-b gh',T.restore);rs.type='button';rs.onclick=restoreBackup;
@@ -746,7 +849,7 @@
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.rcTitle));body.appendChild(el('h3','ob-q',T.delTitle));body.appendChild(el('p','ob-h',T.delBody));if(state.locked)body.appendChild(el('div','ob-note',T.delLocked));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
-      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-push'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
+      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-push','ror-hc'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
       var n=el('button','ob-b gh',T.delNo);n.type='button';n.onclick=function(){close();};ft.appendChild(y);ft.appendChild(n);body.appendChild(ft);m.appendChild(body);
     });
   }
@@ -767,9 +870,9 @@
       ft.appendChild(ex);ft.appendChild(go);body.appendChild(ft);body.appendChild(msg);m.appendChild(body);
     });
   }
-  function buildCard(){var c=el('div','card-share');c.setAttribute('data-skin','aurora');c.innerHTML='<div class="orb"></div><div class="top"><span>'+T.cardTop+' · '+T.month+'</span><span>ROR Labs</span></div><div><div class="num-big">742</div><div class="sub">'+T.resBand+' <b>707 ~ 777</b> · '+T.cardSub+'</div></div><div class="row3"><div>'+T.strongest+'<b>—</b></div><div>'+T.working+'<b>—</b></div><div>'+T.thisMonth+'<b>+6</b></div></div><div class="bottom"><span>'+T.cardFoot+'</span></div>';return c;}
+  function buildCard(){var c=el('div','card-share');c.setAttribute('data-skin','aurora');c.innerHTML='<div class="orb"></div><div class="top"><span>'+T.cardTop+' · '+T.month+'</span><span>ROR Labs</span></div><div><div class="num-big">'+Math.round(example().idx)+'</div><div class="sub">'+T.grades[example().grade]+' · '+T.cardSub+'</div></div><div class="row3"><div>'+T.strongest+'<b>—</b></div><div>'+T.working+'<b>—</b></div><div>'+T.thisMonth+'<b>—</b></div></div><div class="bottom"><span>'+T.cardFoot+'</span></div>';return c;}
   function exportCard(card,withAmt){
-    var skin=card.getAttribute('data-skin')||'aurora';var numTxt=(card.querySelector('.num-big')||{}).textContent||'742';var band=(card.querySelector('.sub b')||{}).textContent||'';
+    var skin=card.getAttribute('data-skin')||'aurora';var numTxt=(card.querySelector('.num-big')||{}).textContent||'';var band=(card.querySelector('.sub')||{}).textContent||'';
     var labels=[].map.call(card.querySelectorAll('.row3 div'),function(d){var b=d.querySelector('b');return [d.firstChild?d.firstChild.textContent:'',b?b.textContent:''];});
     var subs=card.querySelectorAll('.sub'),amtTxt=(withAmt&&subs[1])?subs[1].textContent:'';
     var W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');var grad=g.createLinearGradient(0,0,W,H);
@@ -778,10 +881,10 @@
     g.strokeStyle=skin==='paper'?'rgba(36,28,79,.10)':'rgba(255,255,255,.16)';g.lineWidth=70;g.beginPath();g.arc(W+20,-20,300,0,Math.PI*2);g.stroke();
     var F='Inter, "Pretendard Variable", Pretendard, "Nanum Gothic", Roboto, Arial, sans-serif';
     g.fillStyle=ink;g.globalAlpha=.85;g.font='600 30px '+F;g.textBaseline='top';g.fillText((T.cardTop+' · '+T.month).toUpperCase(),80,80);g.textAlign='right';g.fillText('ROR LABS',W-80,80);g.textAlign='left';g.globalAlpha=1;
-    g.font='800 300px '+F;g.fillText(numTxt,70,400);g.font='500 38px '+F;g.globalAlpha=.92;g.fillText(T.resBand+' '+band+' · '+T.cardSub,80,730);if(amtTxt)g.fillText(amtTxt,80,790);g.globalAlpha=1;
+    g.font='800 300px '+F;g.fillText(numTxt,70,400);g.font='500 38px '+F;g.globalAlpha=.92;g.fillText(band,80,730);if(amtTxt)g.fillText(amtTxt,80,790);g.globalAlpha=1;
     var bw=(W-160-40)/3,y=930;labels.forEach(function(l,i){var x=80+i*(bw+20);g.fillStyle=skin==='paper'?'rgba(36,28,79,.08)':'rgba(255,255,255,.14)';roundRect(g,x,y,bw,150,24);g.fill();g.fillStyle=ink;g.font='500 28px '+F;g.fillText(l[0],x+28,y+30);g.font='700 44px '+F;g.fillText(l[1],x+28,y+76);});
     g.fillStyle=ink;g.globalAlpha=.85;g.font='500 30px '+F;g.fillText(T.cardFoot,80,H-110);g.strokeStyle=ink;g.lineWidth=9;g.lineCap='round';g.beginPath();g.arc(W-116,H-90,32,Math.PI*.75,Math.PI*2.25);g.stroke();g.beginPath();g.arc(W-116,H-90,10,0,Math.PI*2);g.fill();g.globalAlpha=1;
-    var a=document.createElement('a');a.download='ror-safety-score-'+numTxt+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
+    var a=document.createElement('a');a.download='ror-risk-index-'+numTxt+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
   }
   function roundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 
@@ -809,5 +912,5 @@
   if(state.needsMigration){setTimeout(function(){openSetup(null,true);},800);}
   if(healthStale()){askHealthSoon(1500);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,passField:passField,api:api},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:openList,state:state,engine:E};
+  window.RORLabs={_:{usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,rankOf:rankOf,incPct:incPct,passField:passField,api:api},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:openList,state:state,engine:E};
 })();

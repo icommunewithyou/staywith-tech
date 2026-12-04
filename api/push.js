@@ -8,6 +8,7 @@ const https = require('https');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { mapStore, readOrCreateJson } = require('./store.js');
 
 function b64u(buf) { return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function ub64u(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Buffer.from(s, 'base64'); }
@@ -20,20 +21,14 @@ function init(dataDir, opts) {
   const SUBJECT = opts.subject || 'https://staywith.tech';
 
   /* ---- VAPID key pair, generated once and kept next to the data ---- */
-  let vapid;
-  try { vapid = JSON.parse(fs.readFileSync(VFILE, 'utf8')); } catch (e) {
-    const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
-    vapid = { pub: b64u(ecdh.getPublicKey()), priv: b64u(ecdh.getPrivateKey()) };
-    fs.writeFileSync(VFILE, JSON.stringify(vapid));
-  }
+  const vapid = readOrCreateJson(VFILE, () => { const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys(); return { pub: b64u(ecdh.getPublicKey()), priv: b64u(ecdh.getPrivateKey()) }; });
+  if (typeof vapid.pub !== 'string' || typeof vapid.priv !== 'string') throw new Error('vapid.json is there but is not usable; not replacing it');
   const pubRaw = ub64u(vapid.pub);
   const privKey = crypto.createPrivateKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: b64u(pubRaw.subarray(1, 33)), y: b64u(pubRaw.subarray(33, 65)), d: b64u(ub64u(vapid.priv)) } });
 
   /* ---- subscription store ---- */
-  let subs = {};
-  try { subs = JSON.parse(fs.readFileSync(PFILE, 'utf8')); } catch (e) { subs = {}; }
-  let saveT = null;
-  function persist() { clearTimeout(saveT); saveT = setTimeout(() => { fs.writeFile(PFILE + '.tmp', JSON.stringify(subs), () => fs.rename(PFILE + '.tmp', PFILE, () => {})); }, 300); }
+  const file = mapStore(PFILE, 'push'), subs = file.data;
+  const persist = file.save;
   function idOf(endpoint) { return crypto.createHash('sha256').update(String(endpoint)).digest('hex').slice(0, 32); }
 
   const SIDO = /^[가-힣]{2,10}(특별시|광역시|특별자치시|특별자치도|도)$/;
@@ -146,7 +141,7 @@ function init(dataDir, opts) {
   /* read-only view for server-side alerting (wrn.js): id, places, topics, language — no endpoints or keys */
   function list() { return Object.keys(subs).map(id => ({ id: id, places: subs[id].places || [], topics: subs[id].topics || {}, lang: subs[id].lang })); }
 
-  return { publicKey: vapid.pub, subscribe, unsubscribe, deliver, broadcast, stats, idOf, cleanPlaces, list };
+  return { publicKey: vapid.pub, subscribe, unsubscribe, deliver, broadcast, stats, idOf, cleanPlaces, list, flush: file.flush };
 }
 
 module.exports = { init };

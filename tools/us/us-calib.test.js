@@ -199,3 +199,59 @@ test('a missing or broken survey table is reported by name, or left out, instead
     assert.ok(rr[0] > 0);
   }
 });
+
+const { stage2Tables, STAGE2 } = require('./us-calib.js');
+
+/* a small made-up table: only the arithmetic is under test */
+const S2 = () => ({
+  chronic: { year: 2014, checked: 'page', source: 'x', bands: [{ from: 18, to: 64, few: { mean: 600, share: 70 }, many: { mean: 1300, share: 30 } }, { from: 65, to: 200, all: 1000, few: { mean: 800 }, many: { mean: 1500 } }] },
+  coverage: { year: 2014, checked: 'page', source: 'x', under65: { all: 500, private: { mean: 600 }, public: { mean: 250 }, none: { mean: 700 } },
+    over65: { medicare: { mean: 1200, share: 40 }, medicarePrivate: { mean: 1400, share: 50 }, medicarePublic: { mean: 400, share: 10 } } },
+  workClass: { year: 2024, checked: 'page', source: 'x', all: 4, private: 3.8, government: 2, self: 4.4 },
+  ui: { year: 2024, checked: 'page', source: 'x', recipiency: 0.3, replacement: 0.4, coveredJobs: 150, employed: 160 },
+  priorCrash: { year: 1998, checked: 'page', source: 'x', groups: [{ drivers: 800, rate: 10 }, { drivers: 150, rate: 15 }, { drivers: 40, rate: 20 }, { drivers: 10, rate: 30 }] },
+  carIns: { year: 2019, checked: 'page', source: 'x', insurerShare: 0.5, uninsured: 0.2 },
+  tenure: { year: 2008, checked: 'page', source: 'x', all: 10, bands: [[0, 1, 15], [20, 99, 5]] },
+  credit: { year: 2023, checked: 'page', source: 'x', all: 4, bands: [[300, 619, 16], [620, 719, 6], [720, 850, 1]], share: { value: 0.25, checked: 'assumption', source: 'ours' } },
+});
+const near = (a, b) => assert.ok(Math.abs(a - b) < 6e-5, a + ' is not ' + b);
+
+test('stage2 tables: each ratio is the group value over the share-weighted average', () => {
+  const t = stage2Tables(S2());
+  near(t.chronic.bands[0][2], 600 / 810); near(t.chronic.bands[0][3], 1300 / 810);
+  near(t.chronic.bands[1][2], 0.8); near(t.chronic.bands[1][3], 1.5);            /* a printed average is used as it is */
+  assert.deepEqual(t.chronic.bands.map((b) => [b[0], b[1]]), [[18, 64], [65, 200]]);
+  near(t.coverage.under65.private, 1.2); near(t.coverage.under65.public, 0.5); near(t.coverage.under65.none, 1.4);
+  near(t.coverage.over65.medicare, 1200 / 1220); near(t.coverage.over65.medicarePublic, 400 / 1220);
+  near(t.workClass.rr.private, 0.95); near(t.workClass.rr.government, 0.5); near(t.workClass.rr.self, 1.1);
+  assert.deepEqual([t.ui.recipiency, t.ui.replacement], [0.3, 0.4]); near(t.ui.covered, 150 / 160);
+  const avg = (800 * 10 + 150 * 15 + 40 * 20 + 10 * 30) / 1000;
+  t.priorCrash.rr.forEach((r, i) => near(r, [10, 15, 20, 30][i] / avg));
+  assert.deepEqual([t.carIns.insurerShare, t.carIns.insuredRate], [0.5, 0.8]);
+  assert.deepEqual(t.tenure.bands, [[0, 1, 1.5], [20, 99, 0.5]]);
+  assert.deepEqual(t.credit.bands, [[300, 619, 4], [620, 719, 1.5], [720, 850, 0.25]]); assert.equal(t.credit.s, 0.25);
+  assert.equal(t.chronic.year, 2014); assert.equal(t.sources.chronic, 'x');
+});
+
+test('stage2 tables: a table with a missing or non-positive figure is left out, the others stay', () => {
+  const a = S2(); delete a.priorCrash.groups[2].drivers; a.workClass.all = 0; delete a.credit.share; a.carIns.insurerShare = 1; delete a.tenure;
+  const t = stage2Tables(a);
+  for (const k of ['priorCrash', 'workClass', 'credit', 'carIns', 'tenure']) { assert.equal(t[k], undefined, k); assert.equal(t.sources[k], undefined, k); }
+  assert.ok(t.chronic && t.coverage && t.ui);
+  const b = S2(); delete b.coverage.over65.medicare.share; delete b.chronic.bands[0].few.share;
+  const u = stage2Tables(b);
+  assert.equal(u.coverage.over65, undefined); assert.ok(u.coverage.under65);       /* one age band can stand without the other */
+  assert.deepEqual(u.chronic.bands.map((x) => x[0]), [65]);
+  assert.deepEqual(stage2Tables({}), { sources: {} });
+});
+
+test('stage2 tables: every figure used carries a source and a checked level', () => {
+  for (const [k, v] of Object.entries(STAGE2)) {
+    assert.ok(typeof v.source === 'string' && v.source.length > 20, k + ' source'); assert.ok(v.year, k + ' year');
+    assert.ok(['page', 'api'].includes(v.checked), k + ' checked');
+  }
+  if (STAGE2.credit) assert.equal(STAGE2.credit.share.checked, 'assumption');
+  const real = stage2Tables(STAGE2);
+  for (const k of Object.keys(STAGE2)) assert.ok(real[k], k + ' is complete');
+  assert.equal(calibration(1e9).meta.stage2.sources.chronic, real.sources.chronic);
+});

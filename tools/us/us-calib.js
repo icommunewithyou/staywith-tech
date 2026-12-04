@@ -257,6 +257,78 @@ function personTables(adults, input, roadDeaths) {
     sources: [P.jobs.source, P.jobs.classSource, P.injury.source, P.employed.source, P.medical.source, P.alone.source, P.road.source, P.road.workDeathsSource, P.mind.source, P.health.source, P.spouse.source, C.source, C.popSource, MS && MS.source, FS.source, FS.adultsSource].filter(Boolean) };
 }
 
+/* ---- Stage 2: what a person's own records change. Each figure was read in the publisher's own document.
+   The engine turns each into "the group's value ÷ everyone's" (api/engine.js, U.S. branch of stage2). */
+const STAGE2 = {
+  /* mean yearly out-of-pocket spending of adults with health care expenses, by treated chronic conditions (0–1 · 2 or more);
+     everyone of the age group with expenses (all) is from Statistical Brief 495, Figure 1, the same survey and year */
+  chronic: { year: 2014, checked: 'page', source: 'Agency for Healthcare Research and Quality, Medical Expenditure Panel Survey, Statistical Brief 498 (2017), Figure 1 · mean out-of-pocket spending of adults with health care expenses by number of treated chronic conditions and age, 2014; Statistical Brief 495, Figure 1 · all people with expenses by age',
+    bands: [{ from: 18, to: 64, all: 685, few: { mean: 568 }, many: { mean: 1152 } }, { from: 65, to: 200, all: 1253, few: { mean: 839 }, many: { mean: 1437 } }] },
+  /* mean yearly out-of-pocket spending of people with health care expenses, by insurance coverage */
+  coverage: { year: 2014, checked: 'page', source: 'Agency for Healthcare Research and Quality, Medical Expenditure Panel Survey, Statistical Brief 495 (2016), Figures 1 and 5 · average out-of-pocket payments of people with health care expenses by age and insurance coverage, 2014',
+    /* under 65 (children included): share = people of the coverage group (millions, 2014 file) × the part of them with any expense */
+    under65: { private: { mean: 656, share: 182.183883 * 0.877 }, public: { mean: 236, share: 57.232656 * 0.856 }, none: { mean: 752, share: 31.062732 * 0.518 } },
+    under65Source: 'Agency for Healthcare Research and Quality, MEPS HC-171 (2014 Full Year Consolidated File) codebook, variable INSURC14 · weighted persons by full-year coverage; Statistical Brief 495, footnote 4 · percent with any expense',
+    over65: { all: 1253, medicare: { mean: 1231 }, medicarePrivate: { mean: 1438 }, medicarePublic: { mean: 427 } } },
+  /* unemployment rate, %, by class of worker */
+  workClass: { year: 2024, checked: 'page', all: 4.0, private: 3.9, government: 2.1, self: 3.2,
+    source: 'U.S. Bureau of Labor Statistics, Current Population Survey, 2024 annual averages, Table 26 · unemployment rate by class of worker (private wage and salary, government, self-employed)' },
+  /* unemployment insurance: people drawing regular benefits ÷ all unemployed; the average weekly benefit ÷ the average weekly
+     wage of covered jobs (496.22 ÷ 1,514.00); jobs covered (thousands) and people employed (thousands, 2024) */
+  ui: { year: 2026, checked: 'page', recipiency: 0.25, replacement: 496.22 / 1514, coveredJobs: 153870, employed: 161346,
+    source: 'U.S. Department of Labor, State Unemployment Insurance Data Summary, 3rd quarter 2026, United States, past 12 months · recipiency rate of regular programs, average weekly benefit amount, average weekly wage, covered employment; U.S. Bureau of Labor Statistics, Current Population Survey, 2024 annual averages · employed' },
+  /* workers who lost a job in three years, %: those with more than ten years at the job, and everyone (2007–09). The other
+     lengths of service are printed only as a chart, so they have no figure. */
+  tenure: { year: '2007–2009', checked: 'page', all: 16.0, bands: [[10, 99, 6.3]],
+    source: 'Henry S. Farber, Job Loss in the Great Recession and Its Aftermath: U.S. Evidence from the Displaced Workers Survey (NBER Working Paper 21216, 2015) · three-year rate of job loss, all workers and workers with more than 10 years of tenure' },
+  /* credit-card balances 30 or more days past due, %, by credit score (Equifax Risk Score): under 620, 620–719, 720 and over.
+     How much of the money area this stands for is not a statistic: share is our assumption. */
+  credit: { year: 2023, checked: 'page', all: 3.5, bands: [[300, 619, 15.4], [620, 719, 5.3], [720, 850, 1]],
+    share: { value: 0.25, checked: 'assumption', source: 'Our assumption: late payments are a different loss from the unemployment loss the money area is built on' },
+    source: 'Board of Governors of the Federal Reserve System, FEDS Notes, The Effects of Credit Score Migration on Subprime Auto Loan and Credit Card Delinquencies (January 12, 2024), Table 2 · credit card delinquency rates by credit score, 2023:Q3' },
+  /* drivers and mean crashes per driver in the following three years (1996–98), by crashes in the three years before (1993–95): 0, 1, 2, 3 or more */
+  priorCrash: { year: '1993–1998', checked: 'page', source: 'California Department of Motor Vehicles, An Inventory of California Driver Accident Risk Factors (RSS-03-204, 2003), Table 14 · crashes in 1996–98 by crashes in 1993–95, a 1% sample of California drivers',
+    groups: [{ drivers: 159937, rate: 0.140 }, { drivers: 21990, rate: 0.211 }, { drivers: 2576, rate: 0.296 }, { drivers: 333, rate: 0.456 }] },
+  /* insurers' share of the economic cost of crashes, and the share of drivers without insurance */
+  carIns: { year: 2019, checked: 'page', insurerShare: 0.537, uninsured: 0.154, uninsuredYear: 2023,
+    source: 'National Highway Traffic Safety Administration, The Economic and Societal Impact of Motor Vehicle Crashes, 2019 (Revised) (DOT HS 813 403), Table 15-5 · share of economic costs paid by insurers; Insurance Research Council, news release of February 17, 2025 · uninsured drivers, 2023' },
+};
+
+const pos = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+/* everyone's average: the printed one when there is one, otherwise the group means weighted by the group shares */
+function overall(groups, printed) {
+  if (pos(printed)) return printed;
+  if (!groups.length || groups.some((g) => !g || !pos(g.mean) || !pos(g.share))) return null;
+  return groups.reduce((t, g) => t + g.mean * g.share, 0) / groups.reduce((t, g) => t + g.share, 0);
+}
+/**
+ * Ratios for the Stage 2 steps. A table with a figure missing is left out, so its step never fires; the others stay.
+ * @param {typeof STAGE2} [input]  overrides, for tests
+ * @returns {object} the complete tables, and sources by table name
+ */
+function stage2Tables(input) {
+  const S = input || STAGE2, out = {}, r4 = (v) => round(v, 4);
+  const ratios = (keys, G, printed) => { if (!G) return null; const gs = keys.map((k) => G[k]); if (gs.some((g) => !g || !pos(g.mean))) return null;
+    const all = overall(gs, printed); return all ? Object.fromEntries(keys.map((k) => [k, r4(G[k].mean / all)])) : null; };
+  const make = {
+    chronic: (T) => { const bands = (T.bands || []).map((b) => { const r = ratios(['few', 'many'], b, b.all); return r && [b.from, b.to, r.few, r.many]; }).filter(Boolean); return bands.length ? { bands } : null; },
+    coverage: (T) => { const u = ratios(['private', 'public', 'none'], T.under65, T.under65 && T.under65.all), o = ratios(['medicare', 'medicarePrivate', 'medicarePublic'], T.over65, T.over65 && T.over65.all);
+      return u || o ? { ...(u ? { under65: u } : {}), ...(o ? { over65: o } : {}) } : null; },
+    workClass: (T) => ([T.all, T.private, T.government, T.self].every(pos) ? { rr: { private: r4(T.private / T.all), government: r4(T.government / T.all), self: r4(T.self / T.all) } } : null),
+    ui: (T) => ([T.recipiency, T.replacement, T.coveredJobs, T.employed].every(pos) && T.recipiency < 1 && T.replacement < 1 && T.coveredJobs <= T.employed && T.recipiency <= T.coveredJobs / T.employed
+      ? { recipiency: T.recipiency, replacement: r4(T.replacement), covered: r4(T.coveredJobs / T.employed) } : null),
+    priorCrash: (T) => { const g = T.groups; if (!Array.isArray(g) || g.length !== 4 || g.some((x) => !x || !pos(x.drivers) || !pos(x.rate))) return null;
+      const all = g.reduce((t, x) => t + x.drivers * x.rate, 0) / g.reduce((t, x) => t + x.drivers, 0); return { rr: g.map((x) => r4(x.rate / all)) }; },
+    carIns: (T) => (pos(T.insurerShare) && pos(T.uninsured) && T.uninsured < 1 && T.insurerShare < 1 - T.uninsured ? { insurerShare: T.insurerShare, insuredRate: r4(1 - T.uninsured) } : null),
+    tenure: (T) => (pos(T.all) && Array.isArray(T.bands) && T.bands.length && T.bands.every((b) => Array.isArray(b) && b[0] >= 0 && b[1] > b[0] && pos(b[2])) ? { bands: T.bands.map((b) => [b[0], b[1], r4(b[2] / T.all)]) } : null),
+    credit: (T) => (pos(T.all) && T.share && pos(T.share.value) && T.share.value <= 1 && Array.isArray(T.bands) && T.bands.length && T.bands.every((b) => Array.isArray(b) && pos(b[2]))
+      ? { s: T.share.value, bands: T.bands.map((b) => [b[0], b[1], r4(b[2] / T.all)]) } : null),
+  };
+  const sources = {};
+  for (const k of Object.keys(make)) { const T = S[k]; if (!T || typeof T !== 'object') continue; const t = make[k](T); if (!t) continue; out[k] = { year: T.year, ...t }; sources[k] = T.source; }
+  return { ...out, sources };
+}
+
 /**
  * @param {number} hazardLoss  FEMA expected annual building loss for the nation, dollars (from api/us/disaster-data.js)
  * @param {{BASIS?: object, FIGURES?: object}} [input]  overrides, for tests
@@ -290,7 +362,7 @@ function calibration(hazardLoss, input) {
   const total = Object.keys(L).reduce((s, k) => s + L[k].f, 0);
   const W = Object.fromEntries(Object.keys(L).map((k) => [k, round(L[k].f / total, 3)]));
   return { meta: { Yref, creditRef: B.avgCreditScore.value, F: round(total, 6), adults, popYear: B.adults.year, incomeSource: B.meanWage.source, hazardShare: round(hazardLoss / (hazardLoss + fireOther), 3), workShare: round(workShare, 3), crimeShare: round(v('propertyCrime') / (v('propertyCrime') + v('fraudReported')), 3),
-    ...(input && !input.AGE ? {} : { age: ageTables(input && input.AGE) }), ...(input && !input.INVEST ? {} : { invest: investTable(input && input.INVEST) }), ...(input && !input.PERSON ? {} : { person: personTables(adults, input && input.PERSON) }) }, L, W };
+    ...(input && !input.AGE ? {} : { age: ageTables(input && input.AGE) }), ...(input && !input.INVEST ? {} : { invest: investTable(input && input.INVEST) }), ...(input && !input.PERSON ? {} : { person: personTables(adults, input && input.PERSON) }), ...(input && !input.STAGE2 ? {} : { stage2: stage2Tables(input && input.STAGE2) }) }, L, W };
 }
 
-module.exports = { BASIS, FIGURES, AGE, INVEST, PERSON, calibration, ageTables, investTable, personTables };
+module.exports = { BASIS, FIGURES, AGE, INVEST, PERSON, calibration, ageTables, investTable, personTables, STAGE2, stage2Tables };

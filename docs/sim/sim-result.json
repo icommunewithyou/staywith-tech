@@ -1,0 +1,459 @@
+{
+ "checks": [
+  {
+   "area": "start",
+   "name": "server starts with an empty data folder",
+   "ok": true
+  },
+  {
+   "area": "first visit",
+   "name": "all 100 people get through sign-up and their first screens",
+   "ok": false,
+   "detail": {
+    "failedSteps": 3,
+    "byStep": {
+     "leave a tip → 429 rate": {
+      "n": 3,
+      "kinds": {
+       "phone": 2,
+       "desktop": 1
+      },
+      "who": [
+       "sim_p33",
+       "sim_p40",
+       "sim_d04"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "area": "first visit",
+   "name": "every sign-up is stored",
+   "ok": true
+  },
+  {
+   "area": "operator",
+   "name": "operator page opens with the key",
+   "ok": true
+  },
+  {
+   "area": "operator",
+   "name": "agreed count matches the people who ticked the box",
+   "ok": true
+  },
+  {
+   "area": "operator",
+   "name": "reachable count matches agreed people with alerts on",
+   "ok": true
+  },
+  {
+   "area": "operator",
+   "name": "alert statistics count every subscribed browser that is still there",
+   "ok": true
+  },
+  {
+   "area": "offer alert",
+   "name": "offer with an alert is published",
+   "ok": true
+  },
+  {
+   "area": "offer alert",
+   "name": "alert goes to every agreed browser that still works",
+   "ok": true
+  },
+  {
+   "area": "offer alert",
+   "name": "each of those devices can decrypt the alert, and it opens the offers box",
+   "ok": true
+  },
+  {
+   "area": "offer alert",
+   "name": "nobody who did not agree receives the business alert",
+   "ok": true
+  },
+  {
+   "area": "offer alert",
+   "name": "a browser the push service reports gone no longer counts as reachable",
+   "ok": true
+  },
+  {
+   "area": "offer alert",
+   "name": "an alert with a filter is refused",
+   "ok": true
+  },
+  {
+   "area": "offer counts",
+   "name": "the shown count equals the number of members who saw the offer",
+   "ok": false,
+   "detail": {
+    "membersWhoSawIt": 82,
+    "theirDistinctAddresses": 37,
+    "shownCountedByServer": 37,
+    "filteredMatchedOnDevices": 16,
+    "filteredShownToOperator": null
+   }
+  },
+  {
+   "area": "offer counts",
+   "name": "a filtered offer seen by fewer than 20 stays hidden from the operator",
+   "ok": true
+  },
+  {
+   "area": "second visit",
+   "name": "every account reports its recovery seal and its marketing choice",
+   "ok": true
+  },
+  {
+   "area": "second visit",
+   "name": "withdrawing consent lowers the agreed count at once",
+   "ok": true
+  },
+  {
+   "area": "second visit",
+   "name": "someone who withdrew consent gets no further business alert",
+   "ok": true
+  },
+  {
+   "area": "second visit",
+   "name": "a \"news\" broadcast does not reach someone who withdrew marketing consent",
+   "ok": false,
+   "detail": {
+    "reached": [
+     "sim_p08",
+     "sim_p50",
+     "sim_d35",
+     "sim_t09"
+    ],
+    "note": "the alert subscription keeps its own news flag, set when alerts were turned on"
+   }
+  },
+  {
+   "area": "alerts",
+   "name": "a risk broadcast reaches every working subscribed browser",
+   "ok": true
+  },
+  {
+   "area": "places",
+   "name": "a phone can hand its places to a desktop once with a code",
+   "ok": true
+  },
+  {
+   "area": "tips",
+   "name": "the operator sees every tip that was accepted",
+   "ok": true
+  },
+  {
+   "area": "tips",
+   "name": "the operator sees who sent a tip by ID",
+   "ok": true
+  },
+  {
+   "area": "tips",
+   "name": "approving a tip works",
+   "ok": true
+  },
+  {
+   "area": "tips",
+   "name": "the operator can write back",
+   "ok": true
+  },
+  {
+   "area": "tips",
+   "name": "the sender finds the reply on the site",
+   "ok": true
+  },
+  {
+   "area": "tips",
+   "name": "an approved tip shows on the public board without the sender",
+   "ok": true
+  },
+  {
+   "area": "enquiry",
+   "name": "a business can send an enquiry",
+   "ok": true
+  },
+  {
+   "area": "enquiry",
+   "name": "one address is held to three enquiries a day",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "an ID already taken is refused",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "the same ID in capitals is the same ID",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "the same browser registering again is not an error",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "another person’s token opens nothing",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "an ID with a space is refused",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "broken JSON gets a clear refusal",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "an oversized request gets an answer the page can show",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "a malformed alert subscription is refused",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "a score upload carrying a personal field is rejected",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "the operator page refuses a visitor without the key",
+   "ok": true
+  },
+  {
+   "area": "edge",
+   "name": "deleting an unknown index is harmless",
+   "ok": true
+  },
+  {
+   "area": "recovery",
+   "name": "wrong answers open nothing",
+   "ok": true
+  },
+  {
+   "area": "recovery",
+   "name": "one right answer is accepted",
+   "ok": true
+  },
+  {
+   "area": "recovery",
+   "name": "guessing is cut off after five tries an hour",
+   "ok": true
+  },
+  {
+   "area": "leaving",
+   "name": "turning alerts off keeps the marketing choice and unlinks the browser",
+   "ok": true
+  },
+  {
+   "area": "leaving",
+   "name": "deleting an account frees the ID and removes the stored index",
+   "ok": true
+  },
+  {
+   "area": "shared address",
+   "name": "thirty people behind one address can all load the page data within a minute",
+   "ok": true
+  },
+  {
+   "area": "restart",
+   "name": "stored indexes survive a restart",
+   "ok": true
+  },
+  {
+   "area": "restart",
+   "name": "accounts and consent survive a restart",
+   "ok": true
+  },
+  {
+   "area": "restart",
+   "name": "alert subscriptions survive a restart",
+   "ok": true
+  },
+  {
+   "area": "restart",
+   "name": "offers, their counts and enquiries survive a restart",
+   "ok": true
+  },
+  {
+   "area": "restart",
+   "name": "tips survive a restart",
+   "ok": true
+  },
+  {
+   "area": "restart",
+   "name": "a member can still sign in after a restart",
+   "ok": true
+  }
+ ],
+ "metrics": {
+  "firstVisitSeconds": 0.498,
+  "firstVisitFailures": {
+   "leave a tip → 429 rate": {
+    "n": 3,
+    "kinds": {
+     "phone": 2,
+     "desktop": 1
+    },
+    "who": [
+     "sim_p33",
+     "sim_p40",
+     "sim_d04"
+    ]
+   }
+  },
+  "limitedByIp": {
+   "100.64.2.1": 1,
+   "100.64.4.1": 1,
+   "198.51.100.7": 1
+  },
+  "pushStats": {
+   "subscriptions": 42,
+   "web": 42,
+   "android": 0,
+   "ios": 0,
+   "native_configured": {
+    "android": false,
+    "ios": false
+   },
+   "risk": 42,
+   "news": 34,
+   "places_by_sido": {
+    "US-TX": 8,
+    "US-FL": 6,
+    "US-AZ": 6,
+    "US-CA": 7,
+    "US-NY": 4,
+    "US-IL": 3,
+    "US-WA": 3,
+    "US-MA": 5
+   }
+  },
+  "offerAlertSeconds": 0.07,
+  "offerCounts": {
+   "membersWhoSawIt": 82,
+   "theirDistinctAddresses": 37,
+   "shownCountedByServer": 37,
+   "filteredMatchedOnDevices": 16,
+   "filteredShownToOperator": null
+  },
+  "newsBroadcast": {
+   "matched": 34,
+   "sent": 33,
+   "failed": 1,
+   "removed": 0
+  },
+  "riskBroadcast": {
+   "matched": 42,
+   "sent": 40,
+   "failed": 2,
+   "removed": 0
+  },
+  "tipReplyAlert": "none",
+  "oversizedAnswer": {
+   "code": 413,
+   "body": {
+    "error": "too large"
+   }
+  },
+  "recoveryMail": {
+   "ok": true,
+   "sent": false,
+   "configured": false
+  },
+  "recoveryMs": 55,
+  "recoveryWrongTryMs": [
+   256,
+   252,
+   263,
+   257,
+   288
+  ],
+  "bystanderDuringRecoveryMs": 2,
+  "alertsToDeletedAccounts": {
+   "leaversWithAlerts": 3,
+   "stillReached": 3
+  },
+  "pageDataFromOneAddress": {
+   "asked": 30,
+   "served": 30,
+   "refused": 0
+  },
+  "signUpThenHardStop": "kept",
+  "requests": 1278,
+  "byCode": {
+   "200": 1238,
+   "400": 12,
+   "403": 2,
+   "404": 10,
+   "409": 2,
+   "413": 1,
+   "429": 5,
+   "502": 4,
+   "ERR": 4
+  },
+  "slow": [],
+  "blockedOutbound": {},
+  "serverLogTail": [
+   "ror api on 38243 · engine 3.1.0",
+   "ror api on 38243 · engine 3.1.0",
+   "ror api on 38243 · engine 3.1.0"
+  ],
+  "dataFiles": [
+   "accounts.json 85077",
+   "inquiries.json 767",
+   "offers.json 824",
+   "places.json 1131",
+   "push.json 16409",
+   "scores.json 37881",
+   "server-key.json 150",
+   "suggest.json 6767",
+   "vapid.json 150"
+  ],
+  "people": {
+   "phone": 50,
+   "desktop": 40,
+   "tablet": 10,
+   "withAlerts": 44,
+   "agreedAtSignUp": 82,
+   "byDevice": [
+    "iphone 25",
+    "android 25",
+    "ipad 6",
+    "androidTab 4",
+    "win 30",
+    "mac 10"
+   ]
+  }
+ },
+ "notes": [
+  {
+   "area": "alerts",
+   "text": "Anyone who knows a browser’s push address can unsubscribe it; the address is a long secret only that browser and the server hold.",
+   "data": {
+    "code": 200
+   }
+  },
+  {
+   "area": "leaving",
+   "text": "The API keeps a browser’s alert subscription after its account is deleted; whether the page also unsubscribes is checked in the browser test.",
+   "data": {
+    "leaversWithAlerts": 3,
+    "stillReached": 3
+   }
+  },
+  {
+   "area": "restart",
+   "text": "A sign-up followed within 0.3 s by a hard stop (a crash; on Windows every stop is a hard stop) is kept. A normal stop on the server gives pending writes one second.",
+   "data": null
+  }
+ ]
+}

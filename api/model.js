@@ -22,7 +22,7 @@ const DROP = {
   RORHealth: ['meta.built', 'meta.rateByAge'],
   RORWork: ['meta.built', 'hours.dep', 'hours.anx', 'hours.depWork', 'hours.anxWork', 'hours.depAll', 'hours.anxAll'],
   RORFire: ['meta.built'],
-  RORUSCalib: ['meta.built', 'meta.incomeSource', 'meta.adults', 'meta.age.fraud.sources', 'meta.age.road.sources', 'meta.invest.sources', 'meta.person.sources', 'L.*.source', 'L.*.checked', 'L.*.note', 'L.*.usd'],   /* the site shows L.*.agency */
+  RORUSCalib: ['meta.built', 'meta.incomeSource', 'meta.adults', 'meta.age.fraud.sources', 'meta.age.road.sources', 'meta.invest.sources', 'meta.person.sources', 'meta.stage2.sources', 'L.*.source', 'L.*.checked', 'L.*.note', 'L.*.usd'],   /* the site shows L.*.agency */
 };
 /* citations leave the server as agency names only (no table ids, figures, assumptions or reports) */
 const AGENCIES = ['국가데이터처', '통계청', '근로복지공단', '질병관리청', '도로교통공단', '주택도시보증공사', '소방청', '검찰청', '행정안전부', '국민건강보험공단',
@@ -91,9 +91,11 @@ function allowed(req) {
   if (sfs && sfs !== 'same-origin') return false;
   return SITES.some(re => re.test(r));
 }
-/* a model is ~70 KB and needed once per visit: 20 a minute per address is plenty */
+/* a model is ~70 KB and needed once per visit; an office or a phone carrier puts many people behind one address,
+   so the limit is per address for a crowd, not for one person */
+const MODEL_PER_MINUTE = 90;
 const seen = new Map();
-function limited(ip) { const now = Date.now(); const h = (seen.get(ip) || []).filter(x => now - x < 60000); h.push(now); seen.set(ip, h); if (seen.size > 5000) seen.clear(); return h.length > 20; }
+function limited(ip) { const now = Date.now(); const h = (seen.get(ip) || []).filter(x => now - x < 60000); h.push(now); seen.set(ip, h); if (seen.size > 5000) seen.clear(); return h.length > MODEL_PER_MINUTE; }
 
 /* which set a caller gets: the U.S. one only when the page asks for it (GET /api/model?set=us). The English site's bundle asks
    from engine 2.8.1 on; a page still running an older bundle does not ask and keeps getting every table, which it needs. */
