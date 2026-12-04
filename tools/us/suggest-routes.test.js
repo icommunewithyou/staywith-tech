@@ -102,7 +102,7 @@ const site = (body, ip) => ({ body, ip: ip || '198.51.100.120', headers: { Origi
 const op = (body) => ({ body, ip: '198.51.100.121', headers: { 'X-Admin-Key': KEY } });
 
 test('the operator sees who left a tip, writes to them, and they read and answer when signed in', async () => {
-  assert.strictEqual((await call('POST', '/api/account/register', site({ id: ACCOUNT.id, token: ACCOUNT.token, rec: REC }))).status, 200);
+  assert.strictEqual((await call('POST', '/api/account/register', site({ id: ACCOUNT.id, token: ACCOUNT.token, rec: REC, terms: true }))).status, 200);
   const text = 'A tip whose sender asked to hear back.';
   assert.strictEqual((await call('POST', '/api/suggest', site({ kind: 'site', text, account: ACCOUNT }))).status, 200);
   const row = (await call('GET', '/api/suggest/admin', op())).data.pending.find(p => p.text === text);

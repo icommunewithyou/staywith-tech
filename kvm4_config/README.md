@@ -177,3 +177,13 @@
 - 백업: `/root/backup/staywith-pre-location-20261204.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-location-20261204.tgz`.
 - 올리기 전: 서버의 두 파일이 저장소 마지막 커밋과 같음을 확인. 올린 뒤: 해시 2개 일치, 두 주소 200, "Malaysia" 0건.
 - `tools/legal/privacy.html` 원문에도 같은 문구를 맞춤(게시되지 않음).
+
+### 가입 먼저 받기·등록 박스·마케팅 동의 배포 (2026-12-04) — 버전 20261204e
+- 내용: 시작 버튼(Get your index / Start with 8 questions / Get a sharper number)을 누르면 가입하지 않은 사람에게 가입창이 먼저 뜸(건너뛰기 없음). 가입창은 아이디·비밀문구·체크란 2개(약관·방침 동의 필수, 기업 마케팅 알림 선택, 둘 다 기본 체크; 필수 해제 시 팝업). 찾기 질문 5개는 두 번째 접속부터 받음. 첫 화면 숫자 아래 등록 박스(`#signup`), 가입 뒤에는 마케팅 알림 스위치.
+- 서버: 가입 때 `terms: true`가 없으면 거절(400 `terms`), 찾기 봉인 없이 가입 가능, 같은 토큰의 재등록은 성공 처리, 마케팅 동의와 날짜 저장. 새 주소 `PUT /api/account/marketing`, `POST /api/account/status`.
+- 올린 파일 9개: `api/account.js`, `api/server.js`, `site_en/index.html`, `site_en/ideas-admin.html`(캐시 태그), `site_en/terms.html`, `site_en/privacy.html`, `site_en/assets/ror-account.js`, `ror-onboard.js`, `ror-site.css`. `docker restart ror_api_en`.
+- 백업: `/root/backup/staywith-pre-signup-20261204.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-signup-20261204.tgz && docker restart ror_api_en`.
+- 올리기 전: 서버 9개 파일이 저장소 마지막 커밋과 같음을 확인. 컨테이너 시험(네트워크 없음): 약관 없는 가입 400, 가입 200, 같은 토큰 재등록 200, 다른 토큰 409, 상태·마케팅 변경 200, 틀린 토큰 403, 삭제 200, health·model·suggest 200.
+- 올린 뒤: 해시 9개 일치, 엔진 3.1.0. 실제 사이트: 등록 박스 표시, 시작 버튼 → 가입창, 체크란 2개 기본 체크, 필수 해제 팝업, 약관 없는 가입 요청 400, 약관·방침 문구 반영.
+- 확인하지 못한 것: 실제 사이트에서 가입 완료와 두 번째 접속의 질문 5개(계정을 만들어야 해서 운영자가 직접 시험).
+- 알려진 것: 기업 마케팅 알림을 실제로 보내는 기능은 아직 없음(동의와 날짜만 저장). 예전 화면을 캐시로 쓰는 브라우저의 가입은 새 화면을 받을 때까지 서버 등록이 거절됨(기기에는 저장되고 다음 접속 때 다시 시도).

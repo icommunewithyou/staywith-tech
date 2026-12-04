@@ -40,10 +40,20 @@ function init(dataDir, mail) {
   function register(b) {
     b = b || {}; const id = String(b.id || '');
     if (!ID_RE.test(id)) return { error: 'id' };
-    if (!validRec(b.rec)) return { error: 'rec' };
+    if (b.rec != null && !validRec(b.rec)) return { error: 'rec' };                /* the recovery seal may be added later (update) */
     if (!validToken(b.token)) return { error: 'token' };
-    const k = h(normId(id)); if (store[k]) return { error: 'taken' };
-    store[k] = { id_enc: seal(id), rec: copyRec(b.rec), token_hash: h(b.token), at: Date.now(), uid: crypto.randomBytes(16).toString('hex') };
+    if (b.terms !== true) return { error: 'terms' };                                /* accepting the Terms and the Privacy Policy is a condition of an account */
+    const k = h(normId(id));
+    if (store[k]) {
+      /* the same browser asking again (its first answer was lost, or it now has the recovery seal): not a second account */
+      if (store[k].token_hash !== h(b.token)) return { error: 'taken' };
+      if (b.rec && !store[k].rec) { store[k].rec = copyRec(b.rec); persist(); }
+      return { ok: true };
+    }
+    const now = Date.now();
+    store[k] = { id_enc: seal(id), rec: b.rec ? copyRec(b.rec) : null, token_hash: h(b.token), at: now, uid: crypto.randomBytes(16).toString('hex') };
+    store[k].tos = now;
+    if (b.marketing === true) store[k].mk = { on: true, at: now };
     persist(); return { ok: true };
   }
   function auth(id, token) { const r = store[h(normId(id))]; return r && validToken(token) && r.token_hash === h(token) ? r : null; }
@@ -52,6 +62,9 @@ function init(dataDir, mail) {
     if (b.rec) { if (!validRec(b.rec)) return { error: 'rec' }; r.rec = copyRec(b.rec); }
     r.upd = Date.now(); persist(); return { ok: true };
   }
+  /* marketing alerts from businesses: only an explicit yes turns it on, and the account holder can change it at any time */
+  function marketing(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; r.mk = { on: b.on === true, at: Date.now() }; persist(); return { ok: true, marketing: r.mk.on }; }
+  function status(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; return { ok: true, recovery: !!r.rec, marketing: !!(r.mk && r.mk.on), marketingAt: r.mk ? r.mk.at : null, termsAt: r.tos || null }; }
   function remove(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; delete store[h(normId(b.id))]; persist(); return { ok: true }; }
 
   const attempts = new Map();                                                     /* idHash → timestamps within the last hour */
@@ -61,7 +74,7 @@ function init(dataDir, mail) {
     const k = h(normId(String(id || '')));
     if (limited(k)) return { error: 'rate' };
     const r = store[k];
-    if (!r || !Array.isArray(answers) || answers.length !== 5) return { error: 'answers' };
+    if (!r || !r.rec || !Array.isArray(answers) || answers.length !== 5) return { error: 'answers' };
     let pass = null;
     const salt = Buffer.from(r.rec.salt, 'base64');
     for (let i = 0; i < 5 && pass == null; i++) {
@@ -87,7 +100,7 @@ function init(dataDir, mail) {
     if (!k) return null;
     try { return unseal(store[k].id_enc); } catch (e) { return null; }
   }
-  function stats() { return { accounts: Object.keys(store).length, mail: mail.configured }; }
-  return { check, register, update, remove, recoverPass, stats, keyFor, idOf };
+  function stats() { return { accounts: Object.keys(store).length, marketing: Object.values(store).filter(r => r.mk && r.mk.on).length, mail: mail.configured }; }
+  return { check, register, update, marketing, status, remove, recoverPass, stats, keyFor, idOf };
 }
 module.exports = { init, ID_RE, EMAIL_RE };

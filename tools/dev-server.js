@@ -47,6 +47,15 @@ http.createServer((req, res) => {
     return res.end(JSON.stringify(MODEL.payload(MODEL.setFor(url.searchParams.get('set')))));
   }
   if (url.pathname.startsWith('/api/suggest')) return previewSuggest(req, res, url);
+  /* preview accounts: nothing is kept; every ID is free and every change succeeds */
+  if (url.pathname.startsWith('/api/account/')) {
+    const chunks = []; req.on('data', c => chunks.push(c));
+    return req.on('end', () => {
+      let b = {}; try { b = JSON.parse(Buffer.concat(chunks).toString('utf8')) || {}; } catch (e) { b = {}; }
+      const out = url.pathname.endsWith('/check') ? { ok: true, available: true } : url.pathname.endsWith('/marketing') ? { ok: true, marketing: b.on === true } : { ok: true };
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(out));
+    });
+  }
   if (url.pathname.startsWith('/api/')) { res.writeHead(404); return res.end('{"error":"not in preview"}'); }
   let p = path.normalize(path.join(ROOT, decodeURIComponent(url.pathname)));
   if (!p.startsWith(ROOT)) { res.writeHead(403); return res.end(); }

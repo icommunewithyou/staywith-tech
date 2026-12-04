@@ -241,7 +241,9 @@
     openSetup(function(){cb&&cb();},false);
   }
   function reopenWith(render){open(function(mm){mm.appendChild(el('div','ob-body'));render(mm);});}
-  function gate(fn){return function(){if(state.locked)openUnlock(fn);else fn();};}
+  function gate(fn){return function(){var A=window.RORAccount;if(A&&CRYPTO&&A.needRecovery())return A.recoverySetup(fn);if(state.locked)openUnlock(fn);else fn();};}
+  /* an account comes first: sign up before the questions, and from the second visit the five recovery questions before anything else */
+  function acctGate(fn){var A=window.RORAccount;if(!A||!CRYPTO)return false;if(A.needRecovery()){A.recoverySetup(fn);return true;}if(!state.locked&&!A.account()){A.setup(fn,false);return true;}return false;}
 
   /* the sample shown before anyone answers: a real engine run on an average-wage 40-year-old, so it can never
      drift away from what the engine actually produces. */
@@ -418,7 +420,7 @@
     return {fips:f,name:c[0]||null,st:st,d:dz[0],dl:dz[1],u:u[0],j:j[0],jl:j[1],h:h[0],hl:h[1],nh:D.r.meta.natHealth,a:air[0]!=null?air[0]:null,am:air[1]!=null?air[1]:null,ab:air[2]!=null?air[2]:null,p:s[5]!=null?s[5]:null,c:Array.isArray(cr[0])?cr[0][0]:null,cl:cr[1]};
   }
   function usPlace(us){return us.name?us.name+', '+us.st:us.st;}
-  function openOnboard(){single=false;if(healthStale())delete draft.health;state.i=0;open(renderQ);}
+  function openOnboard(){if(acctGate(openOnboard))return;single=false;if(healthStale())delete draft.health;state.i=0;open(renderQ);}
   /* The English health choices changed with engine 2.10.0 (Excellent · Very good · Good · Fair · Poor, the scale of the U.S. survey the
      score now uses). An answer stored before that carries the old meaning under the same number, so it is asked again, alone;
      hs on the stored answers marks which list they were given on. Asked once per page load or unlock, after any open dialog closes. */
@@ -585,7 +587,7 @@
   }
 
   /* ------------------------------------------------------------------ stage 2 */
-  function openStage2(){
+  function openStage2(){if(acctGate(openStage2))return;
     if(!state.s1){open(function(m){var b=el('div','ob-body');b.appendChild(el('div','ob-eb',T.s2Title));b.appendChild(el('p','ob-h',T.s2Need1));var ft=el('div','ob-ft');var g=el('button','ob-b pri',T.s2Start1);g.type='button';g.onclick=openOnboard;ft.appendChild(g);b.appendChild(ft);m.appendChild(b);});return;}
     open(renderConnect);
   }
@@ -674,7 +676,7 @@
   }
 
   /* ------------------------------------------------------------------ chooser (nav CTA) */
-  function openChooser(){
+  function openChooser(){if(acctGate(openChooser))return;
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.chTitle));body.appendChild(el('p','ob-h',T.chLead));
       var ch=el('div','ob-ch');
