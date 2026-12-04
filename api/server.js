@@ -20,11 +20,22 @@ const PLACES = require('./places.js');
 const MAIL = require('./mail.js');
 const ACCOUNT = require('./account.js');
 const MODEL = require('./model.js');
+const { mapStore } = require('./store.js');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || '/data';
 const FILE = path.join(DATA_DIR, 'scores.json');
 const MAX_BODY = 64 * 1024;
+/* requests a minute from one address before it is asked to wait. One address is often many people (an office, a phone
+   carrier), and one page load makes several requests, so this is set for a crowd; the costly routes have their own limits. */
+const REQUESTS_PER_MINUTE = 600;
+const TRACKED_ADDRESSES = 20000;
+/* an oversized request is read this far so its sender can be told; beyond it the line is closed */
+const DRAIN_LIMIT = 1024 * 1024;
+/* anything that slips past a handler is written down instead of ending the process */
+process.on('unhandledRejection', (e) => console.log('unhandled rejection: ' + (e && e.stack || e)));
+/* after an exception nobody caught the state cannot be trusted: save what there is and leave, so the container starts clean */
+process.on('uncaughtException', (e) => { console.log('uncaught exception: ' + (e && e.stack || e)); try { saveAll(); } catch (e2) { console.log('could not save on the way out (' + e2.message + ')'); } process.exit(1); });
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 /* county code → [name, state] for alert wording; alerts still work without the file, naming only the state */
@@ -54,13 +65,12 @@ function senderOf(b) {
 }
 /* where an alert can reach this browser, when it sends its push address along */
 function pushIdOf(b) { return b && typeof b.endpoint === 'string' && b.endpoint.length < 1024 ? push.idOf(b.endpoint) : undefined; }
-/* a stop request: write waiting tips to disk first, then leave after a moment so other saves can finish */
-process.once('SIGTERM', () => { try { suggest.flush(); offers.flush(); inquiry.flush(); } catch (e) { console.log('suggest: could not save on stop (' + e.message + ')'); } setTimeout(() => process.exit(0), 1000); });
+/* a stop request: write everything that is still waiting to disk, then leave */
+function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['offers', offers], ['inquiry', inquiry]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
+for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { saveAll(); setTimeout(() => process.exit(0), 200); });
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
-let store = {};
-try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { store = {}; }
-let saveT = null;
-function persist() { clearTimeout(saveT); saveT = setTimeout(() => { fs.writeFile(FILE + '.tmp', JSON.stringify(store), () => fs.rename(FILE + '.tmp', FILE, () => {})); }, 300); }
+const scores = mapStore(FILE, 'scores'), store = scores.data;
+const persist = scores.save;
 
 const ALLOWED = ['token', 'stage', 'index_total', 'index_modules', 'index_band_95', 'factors', 'cohort_key', 'data_completeness', 'source_mode', 'versions'];
 const FORBIDDEN = /income|asset|salary|health|address|birth|loan|repay|visit|chronic|credit|name|email|phone|age$|sex|sido|sgg|dep|stock|invest|deriv|coin/i;
@@ -96,20 +106,30 @@ function json(res, code, obj) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
-    req.on('data', c => { size += c.length; if (size > MAX_BODY) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null); } catch (e) { reject(new Error('bad json')); } });
+    if (+req.headers['content-length'] > MAX_BODY) { req.resume(); return reject(new Error('too large')); }
+    /* past the limit the rest is read and thrown away, so the sender gets an answer instead of a dropped line */
+    let over = false;
+    req.on('data', c => { size += c.length; if (size > MAX_BODY) { over = true; chunks.length = 0; if (size > DRAIN_LIMIT) { reject(new Error('too large')); req.destroy(); } } else if (!over) chunks.push(c); });
+    req.on('end', () => { if (over) return reject(new Error('too large')); try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null); } catch (e) { reject(new Error('bad json')); } });
     req.on('error', reject);
   });
 }
 
 /* light rate limit per ip */
 const hits = new Map();
-function limited(ip) { const now = Date.now(); const h = hits.get(ip) || []; const recent = h.filter(t => now - t < 60000); recent.push(now); hits.set(ip, recent); return recent.length > 120; }
+function limited(ip) { const now = Date.now(); if (hits.size > TRACKED_ADDRESSES) for (const [a, t] of hits) if (!t.length || now - t[t.length - 1] >= 60000) hits.delete(a); const h = hits.get(ip) || []; const recent = h.filter(t => now - t < 60000); recent.push(now); hits.set(ip, recent); return recent.length > REQUESTS_PER_MINUTE; }
+/* the operator routes for alerts share the wrong-key limit of the other operator routes */
+function operator(req, res, ip) {
+  if (suggest.keyBlocked(ip)) { json(res, 429, { error: 'rate' }); return false; }
+  if (!isAdmin(req)) { if (ADMIN_KEY) suggest.keyFail(ip); json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' }); return false; }
+  return true;
+}
 
 /* CORS: only the app shells (Capacitor local origins) call the API cross-origin; the web site is same-origin */
 const CORS_ORIGINS = new Set(["https://localhost", "capacitor://localhost", "http://localhost"]);
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://x");
+  let url;
+  try { url = new URL(req.url, "http://x"); } catch (e) { return json(res, 400, { error: 'bad request' }); }
   const origin = req.headers.origin;
   if (origin && CORS_ORIGINS.has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
@@ -240,10 +260,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const r = account.marketing(Object.assign({}, b, { pushId: pushIdOf(b) })); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/status') { const b = await readBody(req); const r = account.status(b); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) suggest.forget(key); return json(res, r.error ? 403 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang, ip); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
     /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */
     if (req.method === 'POST' && url.pathname === '/api/places/pair') { const b = await readBody(req); return json(res, 200, places.pair(b || {})); }
-    if (req.method === 'POST' && url.pathname === '/api/places/claim') { const b = await readBody(req); const r = places.claim(b && b.code); return r ? json(res, 200, r) : json(res, 404, { error: 'code' }); }
+    if (req.method === 'POST' && url.pathname === '/api/places/claim') { const b = await readBody(req); const r = places.claim(b && b.code, ip); return r ? json(res, 200, r) : json(res, 404, { error: 'code' }); }
     const pm = url.pathname.match(/^\/api\/places\/([0-9a-f]{24})$/);
     if (pm) {
       if (req.method === 'GET') { const r = places.get(pm[1]); return r ? json(res, 200, r) : json(res, 404, { error: 'sid' }); }
@@ -277,17 +297,17 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, await building.info(adm, bun, ji, mt));
     }
     if (url.pathname === '/api/push/wrn' || url.pathname === '/api/push/wrn-dry') {
-      if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });
+      if (!operator(req, res, ip)) return;
       if (req.method === 'GET' && url.pathname === '/api/push/wrn') return json(res, 200, wrn.status());
       if (req.method === 'POST' && url.pathname === '/api/push/wrn-dry') { const b = await readBody(req); if (!b || typeof b.text !== 'string') return json(res, 400, { error: 'text' }); return json(res, 200, await wrn.dryRun(b.text.slice(0, 4000))); }
     }
     if (url.pathname === '/api/push/us-alerts' || url.pathname === '/api/push/us-alerts-dry') {
-      if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });
+      if (!operator(req, res, ip)) return;
       if (req.method === 'GET' && url.pathname === '/api/push/us-alerts') return json(res, 200, usAlerts.status());
       if (req.method === 'POST' && url.pathname === '/api/push/us-alerts-dry') { const b = await readBody(req); if (!b || !Array.isArray(b.features)) return json(res, 400, { error: 'features' }); return json(res, 200, await usAlerts.dryRun(b)); }
     }
     if (url.pathname === '/api/push/broadcast' || url.pathname === '/api/push/stats') {
-      if (!isAdmin(req)) return json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' });
+      if (!operator(req, res, ip)) return;
       if (req.method === 'GET' && url.pathname === '/api/push/stats') return json(res, 200, push.stats());
       if (req.method === 'POST' && url.pathname === '/api/push/broadcast') {
         const b = await readBody(req); if (!b || typeof b.title !== 'string' || typeof b.body !== 'string') return json(res, 400, { error: 'title/body' });
@@ -296,7 +316,13 @@ const server = http.createServer(async (req, res) => {
     }
     return json(res, 404, { error: 'not found' });
   } catch (e) {
-    return json(res, 400, { error: e.message === 'too large' ? 'too large' : 'bad request' });
+    if (e.message === 'too large') return json(res, 413, { error: 'too large' });
+    if (e.message === 'bad json') return json(res, 400, { error: 'bad request' });
+    /* the sender went away mid-request: nothing to answer, nothing worth a log line */
+    if (e.code === 'ECONNRESET' || e.message === 'aborted') return res.destroy();
+    /* our own fault, not the sender's: say so and leave a trace (the path only, never what was sent) */
+    console.log('error on ' + req.method + ' ' + url.pathname + ': ' + (e && e.stack || e));
+    return json(res, 500, { error: 'server' });
   }
 });
 server.listen(PORT, () => console.log('ror api on ' + PORT + ' · engine ' + E.VERSION));

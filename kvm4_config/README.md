@@ -207,3 +207,13 @@
 - 백업: `/root/backup/pre_bizadmin_ko_20261204.tgz` (600). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/pre_bizadmin_ko_20261204.tgz`.
 - 올리기 전: 서버의 `biz-admin.html`이 저장소 마지막 커밋과 같음을 확인. 올린 뒤: 해시 2개 일치, 실제 사이트에서 두 언어 전환 확인.
 - 확인하지 못한 것: 실제 사이트에서 키를 넣은 뒤의 목록 화면(운영자 키 필요, 미리보기에서는 확인).
+
+## 2026-12-04 100명 연습에서 나온 결함 수정 (서버 견고화 + 화면 손질)
+
+- 내용: `docs/sim/01-시뮬레이션-결함-명세.md`의 S1~S12, C1~C10, D1~D7. 저장 방식 변경(깨진 파일은 `.bad-시각`으로 옮김, 임시 파일 → 바꿔치기, 가입·탈퇴는 즉시 저장), 열쇠 파일이 읽히지 않으면 시작 거부, 잘못된 주소·큰 요청 처리, 한도 조정(전체 분당 600, 계산표 분당 90), 비밀구절 찾기 비동기 + 주소당 제한, 잠긴 회원은 잠금 풀기 먼저, 폰 첫 화면 겹침 해소, 누르는 곳 44px.
+- 올린 파일 17개: `api/` 7개(store, server, account, push, places, model, suggest), `site_en/assets/` 5개(ror-onboard.js, ror-account.js, ror-places.js, ror-offers.js, ror-site.css), `site_en/` 5개(sw.js, index.html, biz-admin.html, business.html, ideas-admin.html). `docker restart ror_api_en` 1회. 버전 꼬리표 `20261204g`, 서비스 워커 캐시 `staywith-v7`.
+- 백업: `/root/backup/pre-harden-20261204-183946.tgz` (600, api 전체 + data_en 전체 + 바뀐 화면 파일). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/pre-harden-20261204-183946.tgz && docker restart ror_api_en`.
+- 올리기 전: 서버의 기존 파일 17개가 저장소 마지막 커밋과 같음을 확인. 재시작 정책 `unless-stopped` 확인. 서버 자료 사본으로 컨테이너 시험(네트워크 없음, `tools/sim/stage-check.js`): 기존 점수 유지, 열쇠 파일 그대로, 가입 후 강제 종료해도 가입 유지, 큰 요청 413.
+- 올린 뒤: 해시 17개 일치, 엔진 3.1.0, 재시작 횟수 0, 로그에 오류 없음. 실제 사이트: health·model·offers·push key 200, ID 확인 정상, 큰 요청 413, 폰 크기에서 가입 상자와 지수 원이 겹치지 않음(51px 간격), 가로 넘침 0, 콘솔 오류 없음.
+- 확인하지 못한 것: 실제 사이트에서의 가입·잠금 풀기 흐름(계정을 만들어야 해서 운영자가 직접 시험, 미리보기에서는 확인), 실제 알림·메일 발송, 아이폰 홈 화면 알림.
+- 알려진 것: 못 잡은 오류가 나면 서버가 저장 후 스스로 끝나고 Docker가 다시 띄움. 결정이 필요한 항목(R1~R11)과 운영 보완은 `docs/sim/`의 두 명세 참고. 정기 백업은 아직 없음.

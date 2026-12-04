@@ -1,4 +1,4 @@
-const CACHE = 'staywith-v6';
+const CACHE = 'staywith-v7';
 const SHELL = ['/', '/manifest.json'];
 
 self.addEventListener('install', (e) => {
@@ -21,8 +21,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        /* only a good answer is kept: an error page must never replace the copy used when offline */
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
         return res;
       })
       .catch(() => caches.match(e.request))

@@ -69,6 +69,7 @@
     if (later.length) sendTimer = setTimeout(sendDue, Math.max(1000, Math.min.apply(null, later.map(function (h) { return h.due; })) - now));
   }
   function el(tag, cls, words) { var e = document.createElement(tag); if (cls) e.className = cls; if (words != null) e.textContent = words; return e; }
+  var jumped = false;
   function draw() {
     box.textContent = '';
     var acc = root.RORAccount.account();
@@ -87,6 +88,8 @@
       count(o.id, 'shown');
     });
     box.appendChild(el('p', 'of-n', TEXT.note));
+    /* an alert about an offer opens /#offers; the box is filled in after the page has loaded, so go to it now (once) */
+    if (!jumped && root.location && root.location.hash === '#offers') { jumped = true; box.scrollIntoView({ block: 'start' }); }
   }
   function refresh() {
     var acc = root.RORAccount.account();

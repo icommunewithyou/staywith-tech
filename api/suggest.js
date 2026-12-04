@@ -134,7 +134,8 @@ function init(dataDir, opts) {
     fs.writeFile(file + '.tmp', JSON.stringify({ items }), (err) => { if (err) return done(err); fs.rename(file + '.tmp', file, done); });
   }
   function persist() { clearTimeout(timer); timer = setTimeout(write, 300); if (timer.unref) timer.unref(); }
-  function flush() { clearTimeout(timer); fs.writeFileSync(file, JSON.stringify({ items })); }
+  /* written beside the file and moved into place, so a stop half way through never leaves a broken file */
+  function flush() { clearTimeout(timer); fs.writeFileSync(file + '.tmpf', JSON.stringify({ items })); fs.renameSync(file + '.tmpf', file); }
 
   function submit(body, ip, link) {
     const kind = body && body.kind !== undefined ? body.kind : 'risk';

@@ -91,9 +91,11 @@ function allowed(req) {
   if (sfs && sfs !== 'same-origin') return false;
   return SITES.some(re => re.test(r));
 }
-/* a model is ~70 KB and needed once per visit: 20 a minute per address is plenty */
+/* a model is ~70 KB and needed once per visit; an office or a phone carrier puts many people behind one address,
+   so the limit is per address for a crowd, not for one person */
+const MODEL_PER_MINUTE = 90;
 const seen = new Map();
-function limited(ip) { const now = Date.now(); const h = (seen.get(ip) || []).filter(x => now - x < 60000); h.push(now); seen.set(ip, h); if (seen.size > 5000) seen.clear(); return h.length > 20; }
+function limited(ip) { const now = Date.now(); const h = (seen.get(ip) || []).filter(x => now - x < 60000); h.push(now); seen.set(ip, h); if (seen.size > 5000) seen.clear(); return h.length > MODEL_PER_MINUTE; }
 
 /* which set a caller gets: the U.S. one only when the page asks for it (GET /api/model?set=us). The English site's bundle asks
    from engine 2.8.1 on; a page still running an older bundle does not ask and keeps getting every table, which it needs. */

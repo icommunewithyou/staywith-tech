@@ -238,8 +238,8 @@
       al.appendChild(stt);
       var row=el('div','ob-ft');row.style.marginTop='6px';
       var on=el('button','ob-b pri',pushOn()?T.alOff:T.alOn);on.type='button';
-      on.onclick=function(){on.disabled=true;(pushOn()?disablePush().then(function(){toast(T.alOffNow);}):enablePush(topics).then(function(ok){toast(ok?T.alOnNow:T.alErr);})).catch(function(e){toast(e==='denied'||(Notification.permission==='denied')?T.alDenied:T.alErr);}).then(function(){on.disabled=false;on.textContent=pushOn()?T.alOff:T.alOn;tb.hidden=!pushOn();drawSt();});};
-      var tb=el('button','ob-b gh',T.alTest);tb.type='button';tb.hidden=!pushOn();tb.onclick=function(){var pr=ls('ror-push');if(!pr)return;api('/push/test',{endpoint:pr.endpoint},'POST').then(function(){toast(T.alTestSent);}).catch(function(){toast(T.alErr);});};
+      on.onclick=function(){on.disabled=true;(pushOn()?disablePush().then(function(){toast(T.alOffNow);}):enablePush(topics).then(function(ok){toast(ok?T.alOnNow:T.alErr);/* someone who agreed to business alerts before turning alerts on is linked now, not at the next visit */if(ok&&window.RORAccount&&window.RORAccount.syncPush)window.RORAccount.syncPush();})).catch(function(e){toast(e==='denied'||(Notification.permission==='denied')?T.alDenied:T.alErr);}).then(function(){on.disabled=false;on.textContent=pushOn()?T.alOff:T.alOn;tb.hidden=!pushOn();drawSt();});};
+      var tb=el('button','ob-b gh',T.alTest);tb.type='button';tb.hidden=!pushOn();tb.onclick=function(){var pr=ls('ror-push');if(!pr)return;api('/push/test',{endpoint:pr.endpoint,lang:KO?'ko':'en'},'POST').then(function(){toast(T.alTestSent);}).catch(function(){toast(T.alErr);});};
       row.appendChild(tb);row.appendChild(on);al.appendChild(row);
     }
     body.appendChild(al);

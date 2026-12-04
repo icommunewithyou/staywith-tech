@@ -273,11 +273,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
   .t-score,.t-story,.t-pulse,.t-ask,.t-share,.t-future,.t-mind{grid-column:span 2}
   .nav ul{display:none}
 }
-@media (max-width:640px){
+/* up to a small tablet the header buttons show their icons only: with labels they pushed the page 26px wider than the screen */
+@media (max-width:820px){
   .nav .wrap{gap:6px;min-width:0}
   .ob-placebtn .lbl,.ob-lockbtn .lbl{display:none}
-  .ob-placebtn,.ob-lockbtn{padding:7px 9px!important;font-size:15px!important}
-  .ob-listbtn{padding:7px 9px!important;font-size:12px!important}
+  .ob-placebtn,.ob-lockbtn{padding:7px 9px!important;font-size:15px!important;min-width:44px;min-height:44px;justify-content:center}
+  .ob-listbtn{padding:7px 9px!important;font-size:12px!important;min-height:44px}
+  .nav .btn,.nav .theme{min-height:44px}
+  .nav .theme{width:44px}
   .nav{overflow-x:clip}
 }
 @media (max-width:480px){
@@ -568,7 +571,12 @@ section.block{padding:112px 0}
 .signup .su-in{font-size:15px}
 .signup .su-mk{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
 .signup .su-mk input{width:20px;height:20px;accent-color:var(--navy)}
-@media (max-width:560px){.signup{margin-bottom:12px;padding:12px 14px;gap:8px}.signup .su-f{grid-template-columns:1fr 1fr}.signup .su-f .btn{grid-column:1/-1}}
+.signup .su-i,.signup .su-f .btn{min-height:44px}
+@media (max-width:560px){.signup{margin-bottom:12px;padding:12px 14px;gap:8px}.signup .su-f{grid-template-columns:1fr 1fr}.signup .su-f .btn{grid-column:1/-1}
+  /* phone: the sign-up form and the explainer together reached up over the index circle; the circle already shows the same three figures */
+  .signup:has(.su-f)~.lead{display:none}
+  .signup .su-h p{font-size:13px}}
+@media (max-width:560px) and (max-height:720px){.signup .su-h p{display:none}}
 
 /* offers from businesses, shown only to people who agreed and only when they match on the device */
 .offers{margin:28px 0 0;padding:20px 22px;border-radius:var(--radius-card);background:var(--surface);border:1px solid var(--line);display:grid;gap:14px}
