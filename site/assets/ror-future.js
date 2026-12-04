@@ -228,6 +228,7 @@
   lever.addEventListener('change', draw);
   /* new answers, a second stage, or the vault opening: forget the old runs and draw again */
   doc.addEventListener('ror:score', function () { runs = {}; draw(); });
-  root.RORFuture = { draw: draw };
+  /* at(years): the projection itself, for ror-ask.js, so both say the same numbers */
+  root.RORFuture = { draw: draw, at: function (years) { return ahead(answers(), years); } };
   draw();
 })(typeof window !== 'undefined' ? window : globalThis);

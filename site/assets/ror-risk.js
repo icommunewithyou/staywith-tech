@@ -144,7 +144,7 @@
     assets:function(x){return 'Savings · '+x.months+' months of expenses'+(x.risky?' · options/futures/crypto '+x.risky+'%':'');},
     housing:function(x){return 'Home · '+opt(7,x);},
     district:function(x){return 'Location · '+x.sido+(x.level==='district'?' '+x.sgg:' (regional average)');},
-    regionType:function(x){return 'Location type · '+['Seoul','Seoul-area city','Metro city','Provincial city','County'][x.cat];},
+    regionType:function(x){return 'Location type · '+opt(1,x.cat);},
     usHazard:function(x){return 'Natural-disaster losses · '+usWhere(x);},usJobs:function(x){return 'Local unemployment'+(x.u?' '+x.u+'%':'')+' · '+usWhere(x);},
     usHealth:function(x){return 'Local chronic-illness rates · '+usWhere(x);},usMind:function(x){return 'Local depression rates · '+usWhere(x);},usAir:function(x){return 'Local air quality · '+usWhere(x)+usAirNote(x);},usCrime:function(x){return 'Local property crime · '+usWhere(x);},usFraudAge:function(x){return 'Fraud losses · '+usStage(x);},usRoadAge:function(x){return 'Traffic injuries · '+usStage(x);},
     usOccJobs:function(x){return 'Work · unemployment in this kind of work · '+opt(2,x.occ);},usOccInj:function(x){return 'Work · on-the-job injuries · '+opt(2,x.occ)+(x.work?'':' · no on-the-job risk');},usMedAge:function(x){return 'Out-of-pocket medical costs · '+(x.sex?(x.sex==='f'?'women, ':'men, '):'')+usStage(x);},usAlone:function(x){return x.alone?'Living alone · feelings of depression':'Living with others · feelings of depression';},
@@ -406,6 +406,8 @@
     body.appendChild(ft);m.appendChild(body);
   }
 
+  /* the name of one step of the engine's record, as this page writes it; ror-ask.js uses it for its reasons */
+  R.stepLabel=function(s){try{var x=s.x==null?{}:s.x,S2=(R._&&R._.T&&R._.T.s2Lbl)||{};return s.f==='base'?L.base:L[s.f]?L[s.f](x):S2[s.f]?S2[s.f](x):s.f;}catch(e){return s.f;}};
   R.openRisk=function(k){
     if(KEYS.indexOf(k)<0)k='M1';
     _.open(function(m){m._x=m.querySelector('.ob-x');build(k,m);});
