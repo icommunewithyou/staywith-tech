@@ -217,3 +217,31 @@
 - 올린 뒤: 해시 17개 일치, 엔진 3.1.0, 재시작 횟수 0, 로그에 오류 없음. 실제 사이트: health·model·offers·push key 200, ID 확인 정상, 큰 요청 413, 폰 크기에서 가입 상자와 지수 원이 겹치지 않음(51px 간격), 가로 넘침 0, 콘솔 오류 없음.
 - 확인하지 못한 것: 실제 사이트에서의 가입·잠금 풀기 흐름(계정을 만들어야 해서 운영자가 직접 시험, 미리보기에서는 확인), 실제 알림·메일 발송, 아이폰 홈 화면 알림.
 - 알려진 것: 못 잡은 오류가 나면 서버가 저장 후 스스로 끝나고 Docker가 다시 띄움. 결정이 필요한 항목(R1~R11)과 운영 보완은 `docs/sim/`의 두 명세 참고. 정기 백업은 아직 없음.
+
+## 2026-12-04 자료 정기 백업 (서버 안)
+
+- 내용: 매일 08:17 UTC(한국 17:17)에 `/root/bin/backup-data.sh`가 `data_en`, `data_ko`, `Caddyfile`, `docker-compose.yml`을 묶어 `/root/backup/daily/`에 저장. 원본은 저장소의 `kvm4_config/backup-data.sh`.
+- 보관: 매일 것 14개, 일요일 것(`data-weekly-…`) 8개. 권한 600. 만든 뒤 다시 읽어 보고, 열쇠 파일 두 개가 들어 있는지 확인한 것만 남김.
+- 기록: `/root/backup/backup.log`에 한 줄씩. 성공은 `ok …`, 실패는 `FAILED: …`.
+- 등록: root crontab 한 줄(`17 8 * * * /root/bin/backup-data.sh`). 그전에는 예약 작업이 없었음.
+- 시험: 손으로 한 번 실행해 파일 생성 확인. 그 파일을 임시 폴더에 풀어 열쇠 파일 2개와 점수 파일이 원본과 같음을 확인하고, 풀어낸 자료로 네트워크 없는 컨테이너에서 서버를 띄워 기록 7건이 읽히는 것 확인.
+- 되살리기: `cd /root/ror_sites && docker stop ror_api_en && tar xzf /root/backup/daily/<파일> data_en && docker start ror_api_en` (설정 파일까지 되돌리려면 `data_en` 대신 원하는 항목).
+- 확인하지 못한 것: 예약 시각에 실제로 도는지는 다음 날 `tail /root/backup/backup.log`로 확인 필요.
+- 남은 것: 이 백업은 자료와 같은 디스크에 있음. 디스크가 고장 나면 함께 사라지므로 서버 밖 사본이 아직 필요.
+
+## 2026-12-04 서버 밖 사본 (rorlabs.ai 서버로 보내기)
+
+- 매일 백업(`/root/bin/backup-data.sh`)이 끝나면 같은 파일을 **KVM2(187.52.118.77, rorlabs.ai 서버)** 로 보낸다. 받는 곳: `/root/backup/staywith/data-<날짜-시각>.tgz` (폴더 700, 파일 600, 최근 30개 보관).
+- 보내는 열쇠: KVM4 `/root/.ssh/backup_push` (이 용도로 새로 만든 것, KVM4 밖으로 나간 적 없음). KVM2 `authorized_keys` 에는 `command="/root/bin/receive-backup.sh",restrict` 로 등록해서, 이 열쇠로는 **백업 파일 하나를 넘기는 것 말고는 아무것도 못 한다** (다른 명령을 시켜도 받는 스크립트만 실행됨: 시험함). 받는 스크립트 원본: `kvm4_config/receive-backup.sh`.
+- KVM2 의 호스트 키는 이 PC 가 이미 알고 있던 것과 같은지 확인한 뒤 KVM4 `known_hosts` 에 넣었다.
+- 고치기 전 파일: KVM2 `/root/.ssh/authorized_keys.bak-20261204`, KVM4 `/root/bin/backup-data.sh.bak-20261204`.
+- 확인: 직접 실행 → 로그 `ok …` 다음 줄에 `off-server ok data-… 4249`, 두 서버 파일의 sha256 일치, KVM2 사본 안에 열쇠 파일 있음. 보내기가 실패하면 로그에 `FAILED: off-server copy …` 가 남고 KVM4 안의 사본은 그대로 있다.
+- 되살리기(KVM2 사본에서): KVM2 에서 `scp /root/backup/staywith/<파일> root@2.25.243.236:/root/` 는 안 된다(KVM2 에는 KVM4 로 가는 열쇠가 없음). 관리 PC 로 내려받아 KVM4 에 올린 뒤 `tar -xzf <파일> -C /root/ror_sites`.
+- 남은 한계: 두 서버 모두 같은 회사(Hostinger), 같은 관리 열쇠다. 계정 자체에 문제가 생기는 경우까지 대비하려면 다른 곳에 한 벌 더 필요.
+
+## 2026-12-04 배포: 기업 연결 상자를 사이트 맨 아래로
+
+- 올린 파일(`site_en`): `index.html`(`#offers` 상자를 첫 화면 아래 → 마지막 구역과 바닥글 사이로), `sw.js`(캐시 `staywith-v8`), `business.html`, `biz-admin.html`, `ideas-admin.html`(버전 표시 `20261204h` 만 바뀜). api 는 안 바뀌어 컨테이너 재시작 없음.
+- 올리기 전: 서버의 5개 파일이 마지막 커밋과 같은 것 확인. 고치기 전 사본: `/root/backup/site-pre-offers-bottom-20261204.tgz`.
+- 올린 뒤: 5개 파일 해시 일치, `/` · `/business.html` · `/biz-admin.html` · `/ideas-admin.html` · `/api/health` 모두 200, 실제 페이지에서 상자가 `#privacy` 다음 · `<footer>` 앞에 있음.
+- 되돌리기: `tar -xzf /root/backup/site-pre-offers-bottom-20261204.tgz -C /root/ror_sites/site_en`.
