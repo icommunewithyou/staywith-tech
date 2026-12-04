@@ -167,3 +167,8 @@ test('a U.S. visitor\'s area type is named with the U.S. choices, not Korean cit
   assert.ok(!/Seoul-area city/.test(risk));
   assert.ok(risk.includes("regionType:function(x){return 'Location type · '+opt(1,x.cat);}"));
 });
+
+test('the page says "device", not "phone", for where things are worked out and kept', () => {
+  assert.ok(!/(on|leaves|left) (your|my|their) phone(?!, light on the web)/i.test(PAGES.en + SOURCE + onboard));
+  assert.ok(!/내 폰|폰 (안|밖)/.test(SOURCE + onboard));
+});

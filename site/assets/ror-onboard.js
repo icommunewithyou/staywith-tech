@@ -63,7 +63,7 @@
     shareTitle:'공유 카드', shareHint:'점수와 오차 범위, 영역 이름만 들어갑니다. 입력값은 카드에 들어갈 수 없어요.',
     amt:'예상 손해 금액도 넣기', export:'카드 이미지로 저장', studio:'스튜디오에서 더 꾸미기', exported:'저장했어요. 카드 이미지는 내 기기에만 있습니다.',
     curr:function(n){return '₩'+sig3(n).toLocaleString('ko-KR');},
-    month:'2026년 9월', cardTop:'위험 지수', cardSub:'100 = 연소득의 8.3% · 낮을수록 안전', cardFoot:'내 폰에서 계산했어요', strongest:'가장 안전', working:'손보는 중', thisMonth:'이번 달',
+    month:'2026년 9월', cardTop:'위험 지수', cardSub:'100 = 연소득의 8.3% · 낮을수록 안전', cardFoot:'내 기기에서 계산했어요', strongest:'가장 안전', working:'손보는 중', thisMonth:'이번 달',
     mods:{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'},
     acts:{M3:['운전 시간 20% 줄이기',[18,31]],M4:['비상자금 3개월치 만들기',[12,20]],M1:['올해 건강검진 예약',[6,11]],M2:['낙상·작업 안전 점검',[8,14]],M8:['주 1회 관계에 시간 쓰기',[5,9]],M6:['계정 2단계 인증·문단속',[4,8]],M5:['화재경보기·누수 점검',[3,6]],M7:['재해 대비 키트·보험 확인',[3,6]],M9:['계약서·약관 다시 읽기',[2,5]]},
     actSave:'연 ', actPer:' 줄어요',
@@ -74,7 +74,7 @@
     stTitle:'이번 주 요약',
     stories:[
       {k:'교통',v:'+0.9',t:'교통이 1년에 ₩33,000 더 나가요',d:'출퇴근 운전이 주 9시간에서 11시간으로 늘었고, 그중 야간 비율이 30%예요. 노출시간이 이 영역 손해의 38%를 차지합니다.'},
-      {k:'갱신',v:'↻',t:'위험 계산 기준이 새로워졌어요',d:'이번 달 최신 통계로 내 폰에서 다시 계산했어요. 지수 변화는 0.1 이내였어요.'},
+      {k:'갱신',v:'↻',t:'위험 계산 기준이 새로워졌어요',d:'이번 달 최신 통계로 내 기기에서 다시 계산했어요. 지수 변화는 0.1 이내였어요.'},
       {k:'호우',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'집중호우 예보가 있었어요',d:'주거 영역에 짧은 노출이 있었지만 지수는 그대로예요. 지하 주차장 침수 이력이 없는 동네예요.'},
       {k:'이번 달',v:'−0.4',t:'이번 달 전체는 지수 0.4 내려갔어요',d:'돈 −0.7, 건강 −0.3, 범죄·보안 −0.3이 교통 +0.9를 덮었어요. 비상자금이 늘어난 게 가장 컸어요.'},
       {k:'마음',v:'3.6',t:'마음·관계는 8주째 안정',d:'지수 3.6. 고립·직장 압박·돌봄 부담 지표가 모두 기준 안에 있어요. 주 1회 관계 시간을 유지 중이에요.'}
@@ -154,7 +154,7 @@
     shareTitle:'Share card', shareHint:'Index, grade and area names only. Your entries can never appear on a card.',
     amt:'Include expected loss', export:'Save card as image', studio:'Open the studio', exported:'Saved. The image exists only on your device.',
     curr:function(n){return '$'+Math.round(n).toLocaleString('en-US');},
-    month:'Sep 2026', cardTop:'Risk Index', cardSub:'100 = 8.3% of yearly income · lower is safer', cardFoot:'Calculated on my phone', strongest:'Safest', working:'Working on', thisMonth:'This month',
+    month:'Sep 2026', cardTop:'Risk Index', cardSub:'100 = 8.3% of yearly income · lower is safer', cardFoot:'Calculated on my device', strongest:'Safest', working:'Working on', thisMonth:'This month',
     mods:{M1:'Health',M2:'Accidents',M3:'Driving',M4:'Money',M5:'Home',M6:'Crime',M7:'Disaster',M8:'Mind',M9:'Legal'},
     acts:{M3:['Cut driving time by 20%',[18,31]],M4:['Build a 3-month emergency fund',[12,20]],M1:['Schedule your annual physical',[6,11]],M2:['Check for fall and jobsite hazards',[8,14]],M8:['One hour a week with friends or family',[5,9]],M6:['Turn on two-factor login; lock up',[4,8]],M5:['Test smoke alarms, check for leaks',[3,6]],M7:['Build an emergency kit; review coverage',[3,6]],M9:['Reread your contracts and policies',[2,5]]},
     actSave:'', actPer:' less a year',
@@ -166,7 +166,7 @@
     stTitle:'Your week',
     stories:[
       {k:'Driving',v:'+0.9',t:'Driving costs you $43 more a year',d:'Your commute went from 9 to 11 hours of driving a week, 30% of it at night. Time on the road is 38% of this area’s expected loss.'},
-      {k:'Update',v:'↻',t:'The risk model was updated',d:'Recalculated on your phone with this month’s statistics. The index moved less than 0.1.'},
+      {k:'Update',v:'↻',t:'The risk model was updated',d:'Recalculated on your device with this month’s statistics. The index moved less than 0.1.'},
       {k:'Rain',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'A heavy-rain alert came in',d:'Brief exposure in the home area; index unchanged.'},
       {k:'Month',v:'−0.4',t:'You’re down 0.4 for the month',d:'Money −0.7, health −0.3 and crime −0.3 outweighed driving +0.9. Lower is better.'},
       {k:'Mind',v:'3.6',t:'Mind & relationships: steady for 8 weeks',d:'Index 3.6. Isolation, work stress and caregiving load are all within your normal range.'}

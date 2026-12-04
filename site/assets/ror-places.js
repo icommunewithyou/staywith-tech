@@ -14,7 +14,7 @@
   var IS_MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&innerWidth<900);
   var T=KO?{
     nav:'내 장소·알림', title:'내 장소와 이동 알림',
-    leadM:'폰이 자주 있는 동네를 익혀 집과 직장을 알아서 채워요. 위치와 동네 이름은 이 기기에서만 다뤄요.',
+    leadM:'기기가 자주 있는 동네를 익혀 집과 직장을 알아서 채워요. 위치와 동네 이름은 이 기기에서만 다뤄요.',
     leadP:'휴대폰에서 익힌 집·직장을 먼저 가져오고, 없으면 직접 골라요.',
     home:'집', work:'직장', sido:'시·도', sgg:'시·군·구', none:'아직 안 정함',
     learnTitle:'자주 있는 곳 학습', learnOff:'앱을 열어 둔 동안 10분마다 동네를 기록해요. 좌표가 아니라 동네 이름만 남고, 서버로는 가지 않아요.',
@@ -26,7 +26,7 @@
     fromPhone:function(when,src){return '휴대폰에서 가져옴 · '+when+(src==='learned'?' · 자동 학습':'');}, fromPhoneNone:'휴대폰에 아직 자료가 없어요. 아래에서 직접 고르세요.', editHere:'여기서 직접 고치기', unlink:'휴대폰 연결 끊기',
     cmpTitle:'집과 비교하면', same:'집과 같은 유형의 지역이라 위험 지수 차이가 없어요.', worse:'위험이 올라가요', better:'위험이 내려가요', total:'위험 지수',
     hereBtn:'지금 위치로 확인', hereBusy:'위치 확인 중…', here:'지금 여기', hereDenied:'위치 권한이 없어요. 동네를 직접 골라 주세요.', hereFail:'동네 이름을 찾지 못했어요. 직접 골라 주세요.',
-    hereNote:'위치는 폰에서 읽고, 동네 이름을 알아내려고 좌표만 지도 서비스(OpenStreetMap)에 보내요. 우리 서버로는 가지 않아요.',
+    hereNote:'위치는 기기에서 읽고, 동네 이름을 알아내려고 좌표만 지도 서비스(OpenStreetMap)에 보내요. 우리 서버로는 가지 않아요.',
     srcNote:function(y){return '시·군·구 통계 기준 · 행정안전부 지역안전지수 '+y.grades+'년, 교통사고 '+y.traffic+'년, 화재 '+y.fire+'년 (통계청 KOSIS)';}, srcType:'이 동네는 통계표에 없어 지역 유형(도시·군 등)으로만 비교해요.',
     noS1:'1단계 답변이 없어 기준 인물(40세)로 비교해요. 질문 8개에 답하면 내 기준으로 바뀌어요.',
     alTitle:'알림', alLead:'앱을 열지 않아도 알림을 받으려면 켜 두세요. 서버에는 알림 주소와 동네 이름(시·군·구)만 저장돼요. 이름·좌표·입력값은 안 가요.',
@@ -36,7 +36,7 @@
     alStatusOn:'켜짐', alStatusOff:'꺼짐', save:'저장', saved:'저장했어요', localAlert:function(n){return '지금 있는 곳은 집보다 위험 지수가 '+n+' 높아요.';}
   }:{
     nav:'Places & alerts', title:'My places and travel alerts',
-    leadM:'Your phone learns the districts you’re in most and fills in home and work for you. Your location and district names stay on this device.',
+    leadM:'This device learns the districts you’re in most and fills in home and work for you. Your location and district names stay on this device.',
     leadP:'Home and work come from your phone first. If there’s no phone data, pick them manually.',
     home:'Home', work:'Work', sido:'Region', sgg:'District', none:'not set',
     learnTitle:'Learn my frequent places', learnOff:'While the app is open, it records your district every 10 minutes. Only district names are saved, never coordinates, and nothing goes to the server.',
@@ -48,7 +48,7 @@
     fromPhone:function(when,src){return 'From your phone · '+when+(src==='learned'?' · learned automatically':'');}, fromPhoneNone:'No phone data yet. Pick your places below.', editHere:'Edit here instead', unlink:'Unlink phone',
     cmpTitle:'Compared with home', same:'Same type of area as home, so the score doesn’t change.', worse:'risk goes up', better:'risk goes down', total:'Risk index',
     hereBtn:'Check my location now', hereBusy:'Locating…', here:'Where you are now', hereDenied:'Location access is off. Pick your district manually.', hereFail:'Couldn’t identify this district. Pick it manually.',
-    hereNote:'Your location is read on your phone. Only the coordinates go to a map service (OpenStreetMap) to look up the district name. Nothing goes to our server.',
+    hereNote:'Your location is read on your device. Only the coordinates go to a map service (OpenStreetMap) to look up the district name. Nothing goes to our server.',
     srcNote:function(y){return 'Korean district statistics · MOIS Regional Safety Index '+y.grades+', traffic accidents '+y.traffic+', fires '+y.fire+' (KOSIS)';}, srcType:'This district isn’t in the statistics table, so only the area type is compared.',
     noS1:'No stage-1 answers yet, so this uses a reference person (age 40). Answer the 8 questions to personalize it.',
     alTitle:'Alerts', alLead:'Turn this on to get alerts without opening the app. The server stores only your push address and your area: district names, or the U.S. county found from your ZIP code. No name, ZIP code, coordinates, or answers.',

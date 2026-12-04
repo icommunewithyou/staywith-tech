@@ -131,7 +131,7 @@
   function josa(word, withFinal, without) { return word + (batchim(word) ? withFinal : without); }
   var WORDS = {
     ko: {
-      title: '물어보기', tag: '폰 안에서만 답해요', hello: '내 지수에 대해 물어보세요. 정해진 질문에 계산기 숫자로 답해요.',
+      title: '물어보기', tag: '내 기기 안에서만 답해요', hello: '내 지수에 대해 물어보세요. 정해진 질문에 계산기 숫자로 답해요.',
       placeholder: '예: 왜 건강이 커요?', send: '보내기',
       q: {
         why: function (a) { return a ? '왜 ' + josa(a, '이', '가') + ' 제일 커요?' : '왜 이런 숫자가 나왔어요?'; },
@@ -172,7 +172,7 @@
       fallback: '그 질문은 아직 답할 수 없어요. 아래 질문 가운데 골라 주세요.'
     },
     en: {
-      title: 'Ask', tag: 'answered on your phone only', hello: 'Ask about your index. A fixed set of questions, answered with the engine\'s own numbers.',
+      title: 'Ask', tag: 'answered on this device only', hello: 'Ask about your index. A fixed set of questions, answered with the engine\'s own numbers.',
       placeholder: 'e.g. why is health so high?', send: 'Send',
       q: {
         why: function (a) { return a ? 'Why is ' + a + ' my biggest area?' : 'Why is my number what it is?'; },
