@@ -154,14 +154,17 @@
   if (!I || !E || !doc || !doc.getElementById('future')) return;
   var T = wordsFor(doc.documentElement.lang), state = I.state;
   var TILE_YEARS = 10, DEFAULT_AGE = 40;
+  /* after a failed request for other people's figures, how long before it is tried again */
+  var RETRY_MS = 60 * 1000;
   var at = function (id) { return doc.getElementById(id); };
   var slider = at('yrs'), lever = at('leverToggle'), why = at('fWhy'), sample = at('fSample'), tile = at('futTile');
   if (!slider || !lever || !why) return;
-  var bands = null, asked = null, runs = {};
+  var bands = null, asked = null, retryAt = 0, runs = {};
 
-  /* whose answers: this visitor's when they can be read, the sample person's otherwise */
+  /* whose answers: this visitor's when the page holds a result for them, the sample person's otherwise. The test is
+     the same one cur() makes, so the answers always belong to the result they are compared with. */
   function answers() {
-    if (state.s1) return { s1: state.s1, s2: state.r2 ? state.s2 : null, mine: true };
+    if (state.s1 && (state.r2 || state.r1)) return { s1: state.s1, s2: state.r2 ? state.s2 : null, mine: true };
     return { s1: I.exampleAnswers(), s2: null, mine: false };
   }
   /* the engine's result for the same answers at another age; kept until the answers change */
@@ -210,15 +213,16 @@
     if (ten) tile.textContent = T.tile(year + TILE_YEARS, Math.round(ten.lo), Math.round(ten.hi));
     ask(country);
   }
-  /* other people's figures: asked once per country, drawn in when they arrive; without them, statistics alone */
+  /* other people's figures: asked once per country, drawn in when they arrive; without them, statistics alone.
+     A request that fails is tried again on a later draw, a minute on at the earliest. */
   function ask(country) {
     var path = agesPath(country);
-    if (!path || asked === country) return;
+    if (!path || asked === country || Date.now() < retryAt) return;
     asked = country; bands = null;
     I.api(path, null, 'GET').then(function (r) {
       if (asked !== country || !r || !r.bands || typeof r.bands !== 'object') return;
       bands = r.bands; draw();
-    }, function () { /* no figures: the projection stays on statistics */ });
+    }, function () { if (asked === country) { asked = null; retryAt = Date.now() + RETRY_MS; } });
   }
   slider.addEventListener('input', draw);
   lever.addEventListener('change', draw);
