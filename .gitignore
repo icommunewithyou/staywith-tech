@@ -5,3 +5,4 @@ tools/us/raw/
 # local scratch
 node_modules/
 api/engine-old-tmp.js
+.superpowers/
