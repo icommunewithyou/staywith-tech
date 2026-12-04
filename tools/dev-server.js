@@ -12,6 +12,33 @@ const PORT = +process.argv[2] || 8791;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain', '.xml': 'application/xml' };
 
+/* "Pass it on" in the preview: same module as production, kept in a throwaway folder; the operator key here is the word "preview" */
+const suggest = require('../api/suggest.js').init(fs.mkdtempSync(path.join(require('os').tmpdir(), 'preview-suggest-')));
+const PREVIEW_KEY = 'preview';
+const previewIds = new Map();
+function previewKey(id) { const key = require('crypto').createHash('sha256').update(id).digest('hex'); previewIds.set(key, id); return key; }
+function previewSuggest(req, res, url) {
+  const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+  const chunks = [];
+  req.on('data', c => chunks.push(c));
+  req.on('end', () => {
+    let body = null;
+    try { body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null; } catch (e) { return send(400, { error: 'bad request' }); }
+    const answer = r => send(r.error ? r.code : 200, r.error ? { error: r.error } : r);
+    if (req.method === 'GET' && url.pathname === '/api/suggest') return send(200, suggest.list());
+    /* preview accounts are not checked: any ID is taken at its word and turned into a stand-in key */
+    const who = body && body.account && typeof body.account.id === 'string' ? previewKey(body.account.id) : null;
+    if (req.method === 'POST' && url.pathname === '/api/suggest') return answer(suggest.submit(body, 'preview', who ? { who } : undefined));
+    if (req.method === 'POST' && url.pathname === '/api/suggest/inbox') return who ? answer(suggest.inbox(who)) : send(403, { error: 'account' });
+    if (req.method === 'POST' && url.pathname === '/api/suggest/answer') return who ? answer(suggest.answer(who, body, 'preview')) : send(403, { error: 'account' });
+    if (req.headers['x-admin-key'] !== PREVIEW_KEY) return send(403, { error: 'forbidden' });
+    if (req.method === 'GET' && url.pathname === '/api/suggest/admin') { const a = suggest.admin(), named = i => Object.assign({}, i, { who: undefined, from: i.who ? previewIds.get(i.who) || null : null }); return send(200, { pending: a.pending.map(named), approved: a.approved.map(named) }); }
+    if (req.method === 'POST' && url.pathname === '/api/suggest/message') { const r = suggest.message(body); return r.error ? answer(r) : send(200, { ok: true, alert: 'none' }); }
+    if (req.method === 'POST' && url.pathname === '/api/suggest/decide') return answer(suggest.decide(body));
+    return send(404, { error: 'not found' });
+  });
+}
+
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/model') {
@@ -19,6 +46,7 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify(MODEL.payload(MODEL.setFor(url.searchParams.get('set')))));
   }
+  if (url.pathname.startsWith('/api/suggest')) return previewSuggest(req, res, url);
   if (url.pathname.startsWith('/api/')) { res.writeHead(404); return res.end('{"error":"not in preview"}'); }
   let p = path.normalize(path.join(ROOT, decodeURIComponent(url.pathname)));
   if (!p.startsWith(ROOT)) { res.writeHead(403); return res.end(); }

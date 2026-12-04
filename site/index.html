@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261204a">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261204d">
 </head>
 <body>
 <nav class="nav">
@@ -313,6 +313,35 @@
 </section>
 
 
+<section class="block" id="ideas">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>Pass it on</h2><p>What’s one thing that made you or your household safer? Leave it here for the next person. Thoughts on the site itself are welcome too.</p></div></div>
+    <div class="ideas">
+      <form class="idea-form" novalidate>
+        <label class="idea-l" for="ideaKind">This is about</label>
+        <select id="ideaKind" aria-label="What this is about">
+          <option value="risk">A way to lower a risk</option>
+          <option value="site">How this site works or looks</option>
+          <option value="other">Something else</option>
+        </select>
+        <div class="idea-area" data-area-box>
+          <label class="idea-l" for="ideaArea">It helped with</label>
+          <select id="ideaArea" aria-label="Area"><option value="">Choose an area</option></select>
+        </div>
+        <label class="idea-l" for="ideaText" data-text-label>What you did</label>
+        <textarea id="ideaText" rows="4" maxlength="280" placeholder="e.g., I moved my commute 30 minutes earlier and miss the worst hour."></textarea>
+        <div class="idea-row"><span class="idea-hint">Please leave out names, addresses and medical details. We read each one before it appears.</span><span class="idea-left num" data-left aria-hidden="true">280</span></div>
+        <label class="idea-back" data-back hidden><input type="checkbox" id="ideaBack"> <span data-back-words></span></label>
+        <div class="idea-row"><span class="idea-note" data-note role="status" aria-live="polite"></span><button type="submit" class="btn btn-navy">Leave it here</button></div>
+      </form>
+      <div class="idea-side">
+        <div class="idea-inbox" data-inbox hidden aria-label="Replies to what you left"></div>
+        <div class="idea-list" data-list aria-label="What others left"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="block" id="sources">
   <div class="wrap">
     <div class="sec-head"><div><h2>Where the numbers come from</h2><p>Every number starts from public statistics, not guesses. Here’s what powers the model today and what we’re still adding for U.S. users.</p></div></div>
@@ -421,7 +450,8 @@
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
 })();
 </script>
-<nav class="chap" aria-label="Sections"><a href="#today">Index</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#privacy">My data</a></nav>
-<script src="/assets/ror-core.js?v=20261204a" defer data-load="/assets/ror-onboard.js?v=20261204a|/assets/ror-files.js?v=20261204a|/assets/ror-places.js?v=20261204a|/assets/ror-account.js?v=20261204a|/assets/ror-risk.js?v=20261204a|/assets/ror-hero.js?v=20261204a"></script>
+<nav class="chap" aria-label="Sections"><a href="#today">Index</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#ideas">Ideas</a><a href="#privacy">My data</a></nav>
+<script src="/assets/ror-core.js?v=20261204d" defer data-load="/assets/ror-onboard.js?v=20261204d|/assets/ror-files.js?v=20261204d|/assets/ror-places.js?v=20261204d|/assets/ror-account.js?v=20261204d|/assets/ror-risk.js?v=20261204d|/assets/ror-hero.js?v=20261204d"></script>
+<script src="/assets/ror-suggest.js?v=20261204d" defer></script>
 </body>
 </html>

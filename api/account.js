@@ -43,7 +43,7 @@ function init(dataDir, mail) {
     if (!validRec(b.rec)) return { error: 'rec' };
     if (!validToken(b.token)) return { error: 'token' };
     const k = h(normId(id)); if (store[k]) return { error: 'taken' };
-    store[k] = { id_enc: seal(id), rec: copyRec(b.rec), token_hash: h(b.token), at: Date.now() };
+    store[k] = { id_enc: seal(id), rec: copyRec(b.rec), token_hash: h(b.token), at: Date.now(), uid: crypto.randomBytes(16).toString('hex') };
     persist(); return { ok: true };
   }
   function auth(id, token) { const r = store[h(normId(id))]; return r && validToken(token) && r.token_hash === h(token) ? r : null; }
@@ -78,7 +78,16 @@ function init(dataDir, mail) {
     pass = null;
     return { ok: true, sent: res.sent, configured: res.configured };
   }
+  /* for other parts of the server: the lookup key of an account once its token checks out, and the ID behind a key */
+  /* the key belongs to this registration, not to the ID's spelling: a later account with the same ID gets a different one */
+  function linkOf(k, r) { return h('link:' + k + ':' + (r.uid || r.at || '')); }
+  function keyFor(id, token) { const r = auth(id, token); return r ? linkOf(h(normId(id)), r) : null; }
+  function idOf(key) {
+    const k = Object.keys(store).find(x => linkOf(x, store[x]) === key);
+    if (!k) return null;
+    try { return unseal(store[k].id_enc); } catch (e) { return null; }
+  }
   function stats() { return { accounts: Object.keys(store).length, mail: mail.configured }; }
-  return { check, register, update, remove, recoverPass, stats };
+  return { check, register, update, remove, recoverPass, stats, keyFor, idOf };
 }
 module.exports = { init, ID_RE, EMAIL_RE };

@@ -40,6 +40,18 @@ const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
 const building = require('./building.js').init(process.env.JUSO_KEY || '', process.env.DATA_GO_KR_KEY || '');
 const mail = MAIL.init();
 const account = ACCOUNT.init(DATA_DIR, mail);
+/* "Pass it on": tips visitors leave, shown only after the operator approves them (suggest.js) */
+const suggest = require('./suggest.js').init(DATA_DIR);
+/* who is writing, when a signed-in browser names its account: the account's lookup key if its token checks out */
+function senderOf(b) {
+  const a = b && b.account;
+  if (!a || typeof a !== 'object') return { named: false, key: null };
+  return { named: true, key: typeof a.id === 'string' && typeof a.token === 'string' ? account.keyFor(a.id, a.token) : null };
+}
+/* where an alert can reach this browser, when it sends its push address along */
+function pushIdOf(b) { return b && typeof b.endpoint === 'string' && b.endpoint.length < 1024 ? push.idOf(b.endpoint) : undefined; }
+/* a stop request: write waiting tips to disk first, then leave after a moment so other saves can finish */
+process.once('SIGTERM', () => { try { suggest.flush(); } catch (e) { console.log('suggest: could not save on stop (' + e.message + ')'); } setTimeout(() => process.exit(0), 1000); });
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
 let store = {};
 try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { store = {}; }
@@ -140,11 +152,48 @@ const server = http.createServer(async (req, res) => {
       const key = cohortKey({ country: url.searchParams.get('country') || '', age_band: url.searchParams.get('age_band') || '', region: url.searchParams.get('region') || '', occ: url.searchParams.get('occ') || '' });
       return json(res, 200, cohortStats(key));
     }
+    /* ---- "Pass it on": anyone on the site may leave a tip; the operator key approves, rejects or removes ---- */
+    if (req.method === 'GET' && url.pathname === '/api/suggest') return json(res, 200, suggest.list());
+    if (req.method === 'POST' && url.pathname === '/api/suggest') {
+      if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
+      const b = await readBody(req);
+      const from = senderOf(b);
+      if (from.named && !from.key) return json(res, 403, { error: 'account' });
+      const r = suggest.submit(b, ip, from.key ? { who: from.key, push: pushIdOf(b) } : undefined);
+      return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
+    }
+    /* a signed-in sender who asked for replies: their threads and their answers */
+    if (req.method === 'POST' && ['/api/suggest/inbox', '/api/suggest/answer'].includes(url.pathname)) {
+      if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
+      const b = await readBody(req);
+      const from = senderOf(b);
+      if (!from.key) return json(res, 403, { error: 'account' });
+      const r = url.pathname === '/api/suggest/inbox' ? suggest.inbox(from.key, pushIdOf(b)) : suggest.answer(from.key, b, ip);
+      return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
+    }
+    if (['/api/suggest/admin', '/api/suggest/decide', '/api/suggest/message'].includes(url.pathname)) {
+      if (suggest.keyBlocked(ip)) return json(res, 429, { error: 'rate' });
+      if (!isAdmin(req)) { suggest.keyFail(ip); return json(res, 403, { error: 'forbidden' }); }
+      if (req.method === 'GET' && url.pathname === '/api/suggest/admin') {
+        /* the operator sees the sender's ID, not the stored key */
+        const a = suggest.admin(), named = i => ({ id: i.id, kind: i.kind, area: i.area, text: i.text, day: i.day, canReply: i.canReply, from: i.who ? account.idOf(i.who) : null, msgs: i.msgs });
+        return json(res, 200, { pending: a.pending.map(named), approved: a.approved.map(named) });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/suggest/message') {
+        const r = suggest.message(await readBody(req));
+        if (r.error) return json(res, r.code, { error: r.error });
+        /* tell the sender's browser, if they have alerts on; the message waits on the site either way */
+        let alert = 'none';
+        if (r.push) { try { alert = await push.deliver(r.push, { t: 'ROR Labs', b: 'There’s a reply to what you left in Pass it on.', u: '/#ideas', tag: 'idea' }, 86400); } catch (e) { console.log('suggest: alert not sent (' + e.message + ')'); alert = 'failed'; } }
+        return json(res, 200, { ok: true, alert });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/suggest/decide') { const r = suggest.decide(await readBody(req)); return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r); }
+    }
     /* ---- accounts: ID for the feed + recovery. ID encrypted at rest, no e-mail stored; passphrase only inside the answer-sealed blob ---- */
     if (req.method === 'POST' && url.pathname === '/api/account/check') { const b = await readBody(req); return json(res, 200, account.check(b && b.id)); }
     if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); const r = account.register(b); return json(res, r.error ? (r.error === 'taken' ? 409 : 400) : 200, r); }
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const r = account.remove(b); return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) suggest.forget(key); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
     /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */
     if (req.method === 'POST' && url.pathname === '/api/places/pair') { const b = await readBody(req); return json(res, 200, places.pair(b || {})); }
@@ -158,7 +207,7 @@ const server = http.createServer(async (req, res) => {
     /* ---- web push: the only channel that reaches a user who is not on the site ---- */
     if (req.method === 'GET' && url.pathname === '/api/push/key') return json(res, 200, { key: push.publicKey });
     if (req.method === 'POST' && url.pathname === '/api/push/subscribe') { const b = await readBody(req); const r = push.subscribe(b || {}); return json(res, r.error ? 400 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' }); return json(res, 200, push.unsubscribe(b.endpoint)); }
+    if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' }); suggest.dropPush(push.idOf(b.endpoint)); return json(res, 200, push.unsubscribe(b.endpoint)); }
     if (req.method === 'POST' && url.pathname === '/api/push/test') {
       const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' });
       const r = await push.deliver(push.idOf(b.endpoint), { t: 'ROR Labs', b: b.lang === 'en' ? 'Alerts are on. This is a test.' : '알림이 켜졌어요. 테스트 알림입니다.', u: '/', tag: 'test' }, 600);

@@ -160,3 +160,14 @@
 - 올리기 전: 서버 파일 14개가 저장소 마지막 커밋(엔진 3.0.0, 버전 20261203e)과 같음을 해시로 확인(두 파일은 줄바꿈 문자만 다름). 컨테이너 시험(node:20-alpine, 네트워크 없음): `/api/model?set=us` 200(4,990바이트, 한글·주소 없음), `/api/model` 200, health 200, 엔진 3.1.0.
 - 올린 뒤: 해시 8개 일치, 컨테이너 로그 `engine 3.1.0`. 실제 사이트: 1단계 8문항 → 2단계 안내(링크 5개) → 12개 항목 입력 → 결과와 변화 목록 10줄 표시, filled 12/12, 콘솔 오류 없음. 시험 자료는 브라우저에서 지움.
 - 확인하지 못한 것: 영어 자료함(vault) 화면(가입·잠금 필요). 이 변경은 아직 커밋되지 않음(브랜치 `feat/risk-index-income-rank` 위 작업 사본).
+
+### 제안마당 "Pass it on" 배포 (2026-12-04) — 버전 20261204d
+- 내용: 방문자가 한 가지를 남기고(구분: 위험 줄이기 / 사이트 / 기타), 운영자가 승인한 것만 첫 화면 `#ideas`에 보임. 이름·좋아요·순위 없음. 가입한 사람이 "write back to me"를 켜면 계정이 글에 연결되어 운영자가 관리 화면에서 메시지를 보낼 수 있고(알림을 켠 사람에게는 브라우저 알림), 제안자는 사이트에서 읽고 답함.
+- 관리 화면: `https://staywith.tech/ideas-admin.html` (검색 제외). 키는 서버의 `PUSH_ADMIN_KEY`를 직접 입력. 틀린 키는 한 주소에서 시간당 10번까지.
+- 올린 파일 9개: 새 파일 `api/suggest.js`, `site_en/ideas-admin.html`, `site_en/assets/ror-suggest.js` / 고친 파일 `api/server.js`(연결 줄과 `/api/suggest*` 주소, 멈출 때 저장, 계정 삭제·알림 끄기 때 연결 정리), `api/account.js`(`keyFor`, `idOf`, 가입 기록에 `uid`), `site_en/index.html`, `site_en/privacy.html`, `site_en/terms.html`(시행일 12월 4일), `site_en/assets/ror-site.css`. `docker restart ror_api_en`.
+- 저장 위치: `/root/ror_sites/data_en/suggest.json` (첫 글이 들어올 때 생김).
+- 백업: `/root/backup/staywith-pre-ideas-20261204.tgz` (600, 고친 파일 6개). 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-ideas-20261204.tgz && rm api/suggest.js site_en/ideas-admin.html site_en/assets/ror-suggest.js && docker restart ror_api_en`.
+- 올리기 전: 서버의 고칠 파일 6개가 저장소 마지막 커밋과 같음을 확인. 컨테이너 시험(네트워크 없음, 임시 키): 남기기 200 → 공개 0건 → 키 없는 관리 403 → 승인 → 공개 1건, 잘못된 계정 403, 기존 `/api/model`·health 200.
+- 올린 뒤: 해시 9개 일치, 엔진 3.1.0. 실제 사이트: 구역·콤보박스 3종·메뉴 "Ideas" 표시, `/api/suggest` 200, 키 없는 관리 요청 403, 관리 화면 200, 방침 문구 반영, 콘솔 오류 없음.
+- 확인하지 못한 것: 실제 사이트에서 글 남기기·승인·메시지·브라우저 알림(관리자 키와 실제 계정이 필요해 운영자가 직접 시험).
+- 알려진 것: 개인정보처리방침의 서버 위치가 아직 "Malaysia"(보스턴으로 고쳐야 함). `tools/legal/` 원문은 게시본과 어긋나 있음.
