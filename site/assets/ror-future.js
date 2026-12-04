@@ -1,6 +1,7 @@
 /* ROR Labs — "미래의 나" (Future me): where the index is headed in 5, 10, 15 and 20 years.
    Two things are mixed, area by area:
-     · statistics: the same answers, N years older, run through the engine on this device;
+     · statistics: the same answers, N years older, run through the engine on this device. The engine's age tables
+       are steps, so each age is read as the average of the eleven ages around it: a step becomes a slope;
      · other people: the middle figure of each ten-year age group, sent by the server only for groups of 50 or more.
    The request for those figures names the country and nothing else. Nothing about this visitor leaves the device. */
 (function (root) {
@@ -17,6 +18,9 @@
   var MOVER_MIN = 0.02, MOVER_COUNT = 2;
   /* the server gives no group under 50; a smaller one that arrives anyway is not used */
   var MIN_GROUP = 50;
+  /* the engine's tables change at age-group edges. Read through a window as wide as one age group, an edge is
+     spread over the ten years around it and the projection no longer jumps on one birthday. */
+  var SMOOTH_HALF_YEARS = 5;
   var BANDS = [['10-19', 15], ['20-29', 25], ['30-39', 35], ['40-49', 45], ['50-59', 55], ['60-69', 65], ['70+', 75]];
 
   function positive(v) { return typeof v === 'number' && isFinite(v) && v > 0; }
@@ -43,7 +47,21 @@
     return { n: Math.min(a.n, b.n), mi: mi };
   }
 
-  /* now: today's result. then0 / thenN: the engine's result for the same answers at today's age and N years older.
+  /* the engine's areas at an age, averaged over the ages five years either side. runAt(age) gives the engine's
+     result or null; ages it cannot do are left out. Null when it can do none of them. */
+  function smoothed(runAt, age) {
+    var sum = {}, count = {}, mi = {}, any = false, a, r;
+    for (a = age - SMOOTH_HALF_YEARS; a <= age + SMOOTH_HALF_YEARS; a++) {
+      try { r = runAt(a); } catch (e) { r = null; }
+      if (!r || !r.mi) continue;
+      AREAS.forEach(function (k) { if (positive(r.mi[k])) { sum[k] = (sum[k] || 0) + r.mi[k]; count[k] = (count[k] || 0) + 1; any = true; } });
+    }
+    if (!any) return null;
+    AREAS.forEach(function (k) { if (count[k]) mi[k] = sum[k] / count[k]; });
+    return { mi: mi };
+  }
+
+  /* now: today's result. then0 / thenN: the engine's areas for the same answers at today's age and N years older (see smoothed).
      peers: { from, to } from peerAt for those two ages, or null. */
   function project(now, then0, thenN, peers, years) {
     var nowMi = now.mi || {}, a = (then0 && then0.mi) || {}, b = (thenN && thenN.mi) || {};
@@ -127,7 +145,7 @@
   function agesPath(country) { return typeof country === 'string' && /^[A-Z]{2}$/.test(country) ? '/cohort/ages?country=' + country : null; }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { project: project, withLever: withLever, movers: movers, peerAt: peerAt, weight: weight, MIN_GROUP: MIN_GROUP, wordsFor: wordsFor, money: money, agesPath: agesPath };
+    module.exports = { project: project, smoothed: smoothed, withLever: withLever, movers: movers, peerAt: peerAt, weight: weight, MIN_GROUP: MIN_GROUP, wordsFor: wordsFor, money: money, agesPath: agesPath };
     return;
   }
 
@@ -148,7 +166,7 @@
   }
   /* the engine's result for the same answers at another age; kept until the answers change */
   function run(who, age) {
-    if (runs[age]) return runs[age];
+    if (age in runs) return runs[age];
     var older = {}, k;
     for (k in who.s1) if (Object.prototype.hasOwnProperty.call(who.s1, k)) older[k] = who.s1[k];
     older.age = age;
@@ -156,7 +174,8 @@
     return runs[age];
   }
   function ahead(who, years) {
-    var now = I.cur(), age = +who.s1.age || DEFAULT_AGE, then0 = run(who, age), thenN = run(who, age + years);
+    var now = I.cur(), age = +who.s1.age || DEFAULT_AGE, runAt = function (a) { return a > 0 ? run(who, a) : null; };
+    var then0 = smoothed(runAt, age), thenN = smoothed(runAt, age + years);
     if (!now || !then0 || !thenN) return null;
     var from = peerAt(bands, age), to = peerAt(bands, age + years);
     return project(now, then0, thenN, from && to ? { from: from, to: to } : null, years);

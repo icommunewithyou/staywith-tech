@@ -156,3 +156,42 @@ test('absurd figures from other people cannot push the result out of bounds', ()
   AREAS.forEach(k => { assert.ok(isFinite(p.mi[k])); assert.ok(p.mi[k] <= NOW.mi[k] * Math.SQRT2 + 1e-9 && p.mi[k] >= NOW.mi[k] * Math.SQRT1_2 - 1e-9, k); });
   assert.ok(isFinite(p.idx) && isFinite(p.lo) && isFinite(p.hi) && isFinite(p.el));
 });
+
+/* ---- the engine's age tables are steps; the projection reads them through a ten-year window */
+function steps(edge, low, high) { return (age) => ({ mi: mi([age < edge ? low : high, 10, 12, 20, 6, 5, 4, 8, 5]) }); }
+
+test('a step in the age tables becomes a slope: no single year carries the whole jump', () => {
+  const at = steps(45, 10, 20);
+  near(F.smoothed(at, 34).mi.M1, 10);
+  near(F.smoothed(at, 40).mi.M1, (10 * 10 + 20) / 11);
+  near(F.smoothed(at, 45).mi.M1, (5 * 10 + 6 * 20) / 11);
+  near(F.smoothed(at, 50).mi.M1, 20);
+  let before = F.smoothed(at, 30).mi.M1;
+  for (let age = 31; age <= 60; age++) {
+    const v = F.smoothed(at, age).mi.M1;
+    assert.ok(v >= before && v - before <= 10 / 11 + 1e-9, 'age ' + age);
+    before = v;
+  }
+});
+
+test('where the tables do not move with age, the window changes nothing', () => {
+  const s = F.smoothed(steps(45, 10, 10), 44);
+  AREAS.forEach((k, i) => near(s.mi[k], [10, 10, 12, 20, 6, 5, 4, 8, 5][i]));
+});
+
+test('the window looks five years either side and no further, and skips ages the engine cannot do', () => {
+  const asked = [];
+  const s = F.smoothed((age) => { asked.push(age); return age < 18 ? null : { mi: mi([age, 1, 1, 1, 1, 1, 1, 1, 1]) }; }, 20);
+  assert.deepStrictEqual(asked, [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
+  near(s.mi.M1, (18 + 19 + 20 + 21 + 22 + 23 + 24 + 25) / 8);
+  assert.strictEqual(F.smoothed(() => null, 40), null);
+  assert.strictEqual(F.smoothed(() => { throw new Error('x'); }, 40), null);
+});
+
+test('with the window, ten years on moves by the slope, not by which side of an edge the age falls', () => {
+  const at = steps(45, 10, 20);
+  const from44 = F.project(NOW, F.smoothed(at, 44), F.smoothed(at, 45), null, 1).mi.M1 / NOW.mi.M1;
+  assert.ok(from44 < 1.1, 'one year across the edge is a small move, was a doubling: ' + from44);
+  const from40 = F.project(NOW, F.smoothed(at, 40), F.smoothed(at, 50), null, 10).mi.M1 / NOW.mi.M1;
+  near(from40, 20 / ((10 * 10 + 20) / 11));
+});
