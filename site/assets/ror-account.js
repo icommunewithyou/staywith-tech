@@ -1,5 +1,5 @@
 /* ROR Labs — account: ID + passphrase + recovery.
-   ID (2–20 chars) is the name shown in the feed; it is registered on the server encrypted. No e-mail is stored anywhere:
+   ID (2–20 chars) names the account; it is registered on the server encrypted. No e-mail is stored anywhere:
    for e-mail recovery the user types the address at that moment and the server uses it once. The passphrase (6–20 chars) locks the vault on this device and never reaches the server in normal use.
    Recovery seal: the passphrase encrypted five times, once per security answer (key = PBKDF2-SHA256 250k over the
    normalised answer + question index). Any ONE correct answer opens its seal. The seal is kept on the device (first
@@ -34,7 +34,7 @@
     rqTitle:'비밀구절 찾기 설정', rqLead:'비밀구절을 잊어도 다시 들어올 수 있게 질문 5개에 답해 주세요. 계속하려면 꼭 필요해요.', rqSave:'저장', rqDone:'찾기 설정을 저장했어요', rqForgot:'비밀구절이 기억나지 않으면 내 자료에서 “전부 삭제”를 하고 새로 시작해 주세요.',
     cardPw:'비밀구절', cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 필요 없어요.', cardGo:'가입', cardIn:'가입한 아이디', cardMk:'기업의 마케팅 알림 받기', mkOn:'기업 알림을 켰어요', mkOff:'기업 알림을 껐어요', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.'
   }:{
-    title:'Sign up and lock my data', lead:'Your ID is the name shown in the feed. The passphrase locks your data on this device. Your ID is stored encrypted on the server. Your passphrase and email never are.',
+    title:'Sign up and lock my data', lead:'Your ID names your account. The passphrase locks your data on this device. Your ID is stored encrypted on the server. Your passphrase and email never are.',
     id:'ID', email:'Email to send it to', idHint:'ID: 2–20 characters (letters, numbers, _). We don’t collect your email.',
     idBad:'ID must be 2–20 letters, numbers, or _', emailBad:'Check the email address', idTaken:'That ID is taken',
     passHint:'Passphrase: 6–20 characters. Letters, numbers, and symbols all work. Tap the eye to show the second box.',
@@ -48,7 +48,7 @@
     cpTitle:'Change passphrase', cpLead:'Enter the new passphrase and answer the five questions again to rebuild the recovery seal.', cpDone:'Passphrase changed',
     eaTitle:'Create an ID', eaLead:'Pick an ID for the feed and answer five questions for passphrase recovery.', later:'Later', make:'Create',
     idLbl:'ID',
-    suTitle:'Sign up', suLead:'Just an ID and a passphrase. No email, no phone number. Your ID is the name shown in the feed, and the passphrase locks your data on this device.',
+    suTitle:'Sign up', suLead:'Just an ID and a passphrase. No email, no phone number. Your ID names your account, and the passphrase locks your data on this device.',
     tos:'I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. (Required)',
     mk:'Send me marketing alerts in this browser from businesses that work with ROR Labs. They may include ways to lower my risks. Those businesses don’t get my ID or my data. (Optional. I can turn it off at any time.)',
     tosPop:'You need to agree to the Terms of Use and the Privacy Policy to use ROR Labs. Without that, we can’t sign you up.', ok:'OK', suGo:'Sign up',
@@ -118,7 +118,7 @@
           .catch(function(e){if(e==='taken'){/* undo only what this try made; anything that was on the device before stays */if(made){made=false;state.key=null;state.vault=null;state.locked=false;ls('ror-vault',null);ls('ror-account',null);ls('ror-recover',null);}return fail(err,go,T.idTaken);}fail(err,go,T0.vNoCrypto);});}
       go.onclick=submit;p2.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
       /* saving without an account stays only for the old-data migration prompt; starting the questions needs an account */
-      if(migrating===true){var sk=el('button','ob-b gh sm',T0.vSkip);sk.type='button';sk.onclick=function(){state.skipVault=true;ls('ror-s1',state.s1);ls('ror-s2',state.s2);state.plain=true;state.needsMigration=false;close();cb&&cb();};ft.appendChild(sk);}else ft.style.justifyContent='flex-end';
+      if(migrating===true){var sk=el('button','ob-b gh sm',T0.vSkip);sk.type='button';sk.onclick=function(){state.skipVault=true;ls('ror-s1',state.s1);ls('ror-s2',I.keptS2());state.plain=true;state.needsMigration=false;close();cb&&cb();};ft.appendChild(sk);}else ft.style.justifyContent='flex-end';
       ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
     });
   }

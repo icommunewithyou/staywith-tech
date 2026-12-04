@@ -51,7 +51,7 @@
     hereNote:'Your location is read on your device. Only the coordinates go to a map service (OpenStreetMap) to look up the district name. Nothing goes to our server.',
     srcNote:function(y){return 'Korean district statistics · MOIS Regional Safety Index '+y.grades+', traffic accidents '+y.traffic+', fires '+y.fire+' (KOSIS)';}, srcType:'This district isn’t in the statistics table, so only the area type is compared.',
     noS1:'No stage-1 answers yet, so this uses a reference person (age 40). Answer the 8 questions to personalize it.',
-    alTitle:'Alerts', alLead:'Turn this on to get alerts without opening the app. The server stores only your push address and your area: district names, or the U.S. county found from your ZIP code. No name, ZIP code, coordinates, or answers.',
+    alTitle:'Alerts', alLead:'Turn this on to get alerts without opening the app. The server stores your push address, your area (district names, or the U.S. county found from your ZIP code), your anonymous ID, the alerts you chose and their language. No name, ZIP code, coordinates, or answers.',
     alOn:'Turn on risk alerts', alOff:'Turn off alerts', alOnNow:'Alerts are on', alOffNow:'Alerts are off', alTest:'Send a test alert', alTestSent:'Sent. It should arrive shortly.',
     alRisk:'Air-quality alerts for my places (up to 2 a day)', alNews:'Also send news on ways to participate and offers (optional)', alNA:'This browser doesn’t support notifications.', alIOS:'On iPhone, add to Home Screen first (Share → Add to Home Screen), then turn alerts on from the app.',
     alDenied:'Notifications are blocked. Allow them in your browser settings.', alErr:'Couldn’t reach the server. Try again later.',

@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261204m">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261205a">
 </head>
 <body>
 <nav class="nav">
@@ -73,7 +73,7 @@
   </div>
 </header>
 <div class="hero-band"><div class="wrap"><div class="proof">
-        <span><b>6</b> things reach our servers: an anonymous ID, your index and its range, the index for each of the nine areas, your top three risk areas in broad ranges, a group label (country, age band, kind of work), and the model version. None of your answers as you typed them.</span>
+        <span>Only if you agree, <b>6</b> things reach our servers: an anonymous ID, your index and its range, the index for each of the nine areas, your top three risk areas in broad ranges, a group label (country, age band, kind of work), and the model version. None of your answers as you typed them.</span>
       </div><a class="band-link" href="#share" data-share>See a share card <i class="ph ph-arrow-right" aria-hidden="true"></i></a></div></div>
 
 
@@ -144,7 +144,7 @@
 <section class="block" id="feed">
   <div class="wrap">
     <div class="sec-head">
-      <div><h2>A feed of what people like you changed</h2><p>Posts come from groups of 50 or more people of similar age, area and job, plus the research behind each one. You see how far the index moved, never who moved it.</p></div>
+      <div><h2>A feed of what people like you changed</h2><p>This feed is a sample for now. When it is live, posts will come from groups of 50 or more people of similar age, area and job, plus the research behind each one. You will see how far the index moved, never who moved it.</p></div>
     </div>
     <div class="feedwrap">
       <div style="display:grid;gap:18px">
@@ -167,7 +167,7 @@
             <button type="button" style="--w:31%"><i></i><span>Pay off the 4% loan<em>31%</em></span></button>
             <button type="button" style="--w:15%"><i></i><span>Raise my insurance deductible<em>15%</em></span></button>
           </div>
-          <div class="react"><span id="pollMsg">Tap to vote. We count votes, not who cast them.</span></div>
+          <div class="react"><span id="pollMsg">A sample poll. Your tap is not sent or saved.</span></div>
         </article>
       </div>
       <div style="display:grid;gap:18px">
@@ -219,7 +219,7 @@
           <button type="button" class="paper" data-skin="paper" aria-label="Paper skin"></button>
         </div>
         <label class="switch"><input type="checkbox" id="amtToggle"> Show the yearly cost on the card</label>
-        <div class="rules">On the card: index, grade, area names, this month’s change, model version. Not on the card: what each area costs you, your risk factors, your group code, or anything you typed. The switch above is the only exception, and it’s off unless you turn it on.</div>
+        <div class="rules">On the card: index, grade, area names, this month’s change. Not on the card: what each area costs you, your risk factors, your group code, or anything you typed. The switch above is the only exception, and it’s off unless you turn it on.</div>
         <div><a class="btn btn-navy" href="#">Save card as image</a></div>
       </div>
     </div>
@@ -257,7 +257,7 @@
       <ul>
         <li>Lock and unlock your data with an ID and a passphrase</li>
         <li>Dark mode by default on your phone, light on the web</li>
-        <li>We only notify you when your index goes up</li>
+        <li>An air-quality alert for your county, if you turn alerts on</li>
         <li>Ask answers a fixed set of questions from your own index numbers. Neither question nor answer leaves your device</li>
       </ul>
     </div>
@@ -299,7 +299,7 @@
           <div class="mini"><div class="t">Left your device</div><div class="row"><b>Your anonymous ID</b><span class="num">1</span></div><div class="row"><b>Index + range</b><span class="num">12 mo</span></div><div class="row"><b>Top risk areas, in broad ranges</b><span class="num">3</span></div><div class="row"><b>Group label · age band, kind of work</b><span class="num">1</span></div><div class="row"><b>Income · health · address</b><span style="color:var(--good);font-weight:700">never</span></div></div>
           <div class="mini"><div class="row"><b>Download my data</b><span>›</span></div><div class="row"><b>Withdraw consent</b><span>›</span></div><div class="row"><b style="color:var(--bad)">Delete everything</b><span>›</span></div></div>
         </div>
-        <div class="sfoot"><i></i>We can link this ID back to you, but only through a logged, audited request</div>
+        <div class="sfoot"><i></i>A random ID, not your name. It is tied to your account only if you turn on alerts and business offers</div>
         <div class="tabs"><div><i></i>Today</div><div><i></i>Feed</div><div><i></i>Ask</div><div><i></i>Actions</div><div class="on"><i></i>Me</div></div>
       </div></div>
     </div>
@@ -381,7 +381,7 @@
         <ul>
           <li><b>Your income, assets and health answers are never stored on our servers.</b></li>
           <li><b>The server holds your index, your top risk areas, a group label (country, age band, kind of work) and an anonymous ID. Not your name. If you create an account, it also holds your ID, encrypted.</b></li>
-          <li><b>Feed posts are totals from groups of at least 50 people.</b></li>
+          <li><b>Group figures are shown only for groups of at least 50 people.</b></li>
           <li><b>The share card is built on your device, from the index alone.</b></li>
           <li><b>Your index is calculated on your device, on the web and in the app. We only fetch the reference values the calculation uses, and nothing about you is sent to get them.</b></li>
           <li><b>These figures are statistical estimates, and we’re still validating them: stage 1 of 4.</b></li>
@@ -428,7 +428,7 @@
   var poll=document.getElementById('poll');
   poll.addEventListener('click',function(e){
     if(poll.classList.contains('voted'))return;
-    if(e.target.closest('button')){poll.classList.add('voted');document.getElementById('pollMsg').textContent='Thanks for voting. Results only ever show as percentages.';}
+    if(e.target.closest('button')){poll.classList.add('voted');document.getElementById('pollMsg').textContent='This is a sample poll. Nothing was sent or saved.';}
   });
   // vote
   var vb=document.getElementById('voteBtn'),vc=document.getElementById('voteCnt'),voted=false;
@@ -441,7 +441,7 @@
 })();
 </script>
 <nav class="chap" aria-label="Sections"><a href="#today">Index</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#ideas">Ideas</a><a href="#privacy">My data</a></nav>
-<script src="/assets/ror-core.js?v=20261204m" defer data-load="/assets/ror-onboard.js?v=20261204m|/assets/ror-future.js?v=20261204m|/assets/ror-ask.js?v=20261204m|/assets/ror-files.js?v=20261204m|/assets/ror-places.js?v=20261204m|/assets/ror-account.js?v=20261204m|/assets/ror-offers.js?v=20261204m|/assets/ror-risk.js?v=20261204m|/assets/ror-hero.js?v=20261204m"></script>
-<script src="/assets/ror-suggest.js?v=20261204m" defer></script>
+<script src="/assets/ror-core.js?v=20261205a" defer data-load="/assets/ror-onboard.js?v=20261205a|/assets/ror-future.js?v=20261205a|/assets/ror-ask.js?v=20261205a|/assets/ror-files.js?v=20261205a|/assets/ror-places.js?v=20261205a|/assets/ror-account.js?v=20261205a|/assets/ror-offers.js?v=20261205a|/assets/ror-risk.js?v=20261205a|/assets/ror-hero.js?v=20261205a"></script>
+<script src="/assets/ror-suggest.js?v=20261205a" defer></script>
 </body>
 </html>

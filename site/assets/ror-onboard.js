@@ -55,9 +55,9 @@
       {k:'mobility',t:'운전·차량',f:[['drivingScore','운전점수 (티맵 등, 0~100)','num','예: 82'],['accidents','최근 3년 사고 건수','num','예: 0']]},
       {k:'life',t:'건강·생활 기록',f:[['steps','하루 평균 걸음 수','num','예: 6500'],['screenHours','하루 스마트폰 사용 시간','num','예: 4.5'],['propertyOwned','거주 주택 소유(등기)','sel',['아니오','예']]]}
     ],
-    s2Keep:'이 기기에 저장해서 다음에도 쓰기', s2Compute:'찐위험 계산', s2Computing:'계산 중…',
+    s2Keep:'이 기기에 저장해서 다음에도 쓰기', s2NoConsent:'서버로 보내지 않았어요 · 지수를 서버에 보관하는 칸을 켜지 않았어요', s2NotKept:'입력한 값은 저장하지 않았어요. 이 페이지를 닫으면 사라져요.', s2Compute:'찐위험 계산', s2Computing:'계산 중…',
     s2ResTitle:'2단계 · 찐위험 점수', s2Vs:'1단계보다', s2Where:{secure:'계산: 저장하지 않는 서버에서 처리 후 즉시 삭제',local:'계산: 내 기기에서 (서버 연결 안 됨)'},
-    s2Synced:'서버에 반영됨 · 점수와 오차 범위, 위험 구간만', s2NotSynced:'서버 반영 대기 · 연결되면 자동으로 보내요', s2Stored:'입력값은 이 기기에만 저장됐어요',
+    s2Synced:'서버에 반영됨 · 지수, 오차 범위, 9개 영역 지수, 위험 구간, 그룹 표시. 입력한 값은 보내지 않아요', s2NotSynced:'서버 반영 대기 · 연결되면 자동으로 보내요', s2Stored:'입력값은 이 기기에만 저장됐어요',
     s2Edit:'값 수정', backup:'백업 파일 내려받기', restore:'백업 파일 불러오기', restored:'백업을 불러왔어요',
     chTitle:'내 위험 지수', chLead:'두 가지 방식으로 볼 수 있어요.', ch1:'1단계 · 내가 입력한 정보로', ch2:'2단계 · 나의 모든 정보로 찐위험', chNone:'아직 없음', chGo1:'질문 8개 시작', chGo2:'정보 연결·입력', chView:'자세히', chBand:'오차',
     shareTitle:'공유 카드', shareHint:'점수와 오차 범위, 영역 이름만 들어갑니다. 입력값은 카드에 들어갈 수 없어요.',
@@ -93,10 +93,10 @@
     rcTitle:'내 데이터 영수증', rcLeft:'서버로 간 것', rcStay:'이 기기에만 있는 것', rcNone:'아직 없음',
     rcLeftRows:function(s){return s.synced?[['가명 토큰','····'+s.token.slice(-4)],['점수·오차 범위 ('+(s.stage2?'1·2단계':'1단계')+')','있음'],['위험 구간 (금액 아님)','상위 3개'],['소득·건강·주소·입력값','없음'],['2단계 입력값','계산 후 즉시 삭제']]:[];},
     rcStayRows:function(s){return [['1단계 답변',s.s1?'있음':'없음'],['2단계 연결·입력값',s.s2?'있음':'없음'],['계산된 점수',s.res?'있음':'없음'],['내 할 일',s.list+'개'],['저장한 글',s.saved+'개'],['공감·댓글',s.reacts+'개']];},
-    rcNote:'토큰과 계정의 연결고리는 운영자가 감사 기록 하에만 열 수 있어요. 소득·건강·주소는 어떤 경우에도 서버에 남지 않아요.',
+    rcNote:'소득·건강·주소는 어떤 경우에도 서버에 남지 않아요. 토큰은 알림과 제휴 안내를 모두 켰을 때만 서버에서 계정과 이어져요.',
     hcLabel:'건강 영역 지수를 포함한 내 지수를 ROR Labs 서버에 보관해서 비슷한 사람들과 비교할 수 있게 할게요. 선택 사항이에요. 체크하지 않아도 결과는 볼 수 있어요.', hcLink:'소비자 건강정보 처리방침', hcRow:'서버에 내 지수 보관(건강 포함)', hcOn:'동의함', hcOff:'동의 안 함', hcGrant:'서버에 지수 보관하기', hcWithdraw:'동의 철회하고 서버에서 지우기', hcGranted:'이제 서버에 지수를 보관해요.', hcWithdrawn:'동의를 철회했어요. 서버의 지수 기록을 지웠어요.', hcFail:'서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.',
     delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보와 파일, 지수 결과, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지워요. 서버에 있는 내 지수 기록, 계정(복구 봉인 포함), 알림 등록, 장소 목록도 함께 지워요. 이 컴퓨터에서 직접 고른 폴더(ROR-vault)의 파일은 남으니 직접 지워 주세요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.', delFail:'서버에 연결하지 못해 아무것도 지우지 않았어요. 다시 시도해 주세요.', delLocked:'데이터가 잠겨 있어요. 기기 간에 장소를 연결했다면, 잠금을 먼저 풀어야 서버의 장소 목록도 지울 수 있어요.',
-    vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버에 없고 우리도 모르기 때문에, 잊으면 복구할 수 없어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
+    vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버로 보내지 않아요. 잊으면 보안 질문 다섯 개의 답으로 이 기기에서, 또는 이메일로 되찾을 수 있어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
     vPass:'비밀구절 (6자 이상)', vPass2:'한 번 더', vCreate:'잠그고 저장', vShort:'6자 이상 20자 이내로 만들어 주세요', vMismatch:'두 비밀구절이 달라요', vSkip:'암호화 없이 저장 (권장하지 않음)', vHint:'한글, 영문, 숫자, 기호 다 돼요. 띄어쓰기도 괜찮아요. 확인 칸은 눈 모양을 눌러 보이게 할 수 있어요.', vShow:'비밀구절 보기', vHide:'비밀구절 숨기기',
     vUnlockTitle:'내 정보 열기', vUnlockLead:'이 기기에 암호화되어 있는 내 정보를 열려면 비밀구절을 입력하세요.', vUnlock:'열기', vWrong:'비밀구절이 맞지 않아요', vForgot:'잊었어요 · 전부 지우고 새로 시작', vForgotConfirm:'비밀구절 없이는 복구할 수 없어요. 이 기기의 정보를 모두 지우고 새로 시작할까요?',
     vLockNow:'지금 잠그기', vLocked:'잠갔어요. 다음엔 비밀구절로 여세요.', vUnlocked:'열었어요', vChange:'비밀구절 변경', vChanged:'비밀구절을 바꿨어요', vNavLock:'내 정보 열기', vNavUnlock:'잠그기 · 나가기',
@@ -119,7 +119,7 @@
     resTitle:'Stage 1 · based on your answers', resBand:'Range', resEl:'Expected loss per year', resTop:'Your top 3 risks', resAct:'Your most effective next step',
     resIdx:'Risk index', incLine:function(p){return p+'% of yearly income at risk';}, rankLine:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';},
     resIdxNote:'Divide the index by 12 and you get the share of your yearly income you could lose in a year. An index of 100 is 8.3%. Lower is better. The safety rank compares you with 10,000 simulated U.S. adults built from public statistics. It’s a reference, not a ranking of real users.',
-    resNote:'Calculated in this browser. Your answers are not sent to us; only an anonymous index record is. Eight answers give a wide range; in Stage 2 your own records replace our estimates.',
+    resNote:'Calculated in this browser. Your answers are not sent to us. An anonymous index record is sent only if you ticked the box to keep it on our server. Eight answers give a wide range; in Stage 2 your own records replace our estimates.',
     apply:'Show it on this page', share:'Make a share card', retry:'Start over', goStage2:'Stage 2 · your full picture',
     s2Title:'Stage 2 · your full risk picture, from all your data', s2Lead:'Your credit, work, banking, health and driving records replace our estimates with facts about you, each compared with published U.S. statistics. Upload files you’ve downloaded from each provider, or type in the numbers you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you add is stored only on this device. Files and numbers never leave it, and your score is calculated here too.', s2FormLead:'Enter the numbers you see in each provider’s app. They’re stored only on this device.',
     s2Sources:[['credit','Credit score','credit bureaus · your bank or card app','https://www.annualcreditreport.com/'],['tax','Income & work','tax records · pay stubs','https://www.irs.gov/payments/online-account-for-individuals'],['bank','Accounts & investments','banks · brokerages'],['health','Chronic conditions & health coverage','your insurer’s portal · HealthCare.gov · Medicare.gov',['https://www.healthcare.gov/','https://www.medicare.gov/']],['mobility','Driving record & auto insurance','state DMV · your insurer','https://www.usa.gov/motor-vehicle-services'],['ui','Unemployment insurance','state unemployment office · pay stubs','https://www.dol.gov/general/topic/unemployment-insurance']],
@@ -146,9 +146,9 @@
       {k:'mobility',t:'Driving',f:[['carCover','Auto insurance','sel',['Yes','No','I don’t drive'],'carIns'],['accidents','Crashes in the past 3 years','num','e.g., 0','priorCrash']]},
       {k:'ui',t:'Unemployment insurance',f:[['uiCovered','Covered by unemployment insurance','sel',['No','Yes'],'ui']]}
     ],
-    s2Keep:'Save on this device for next time', s2Compute:'Get my sharper number', s2Computing:'Calculating…',
+    s2Keep:'Save on this device for next time', s2NoConsent:'Not sent to the server · you did not tick the box to keep your index there', s2NotKept:'Your entries were not saved. They are gone when you close this page.', s2Compute:'Get my sharper number', s2Computing:'Calculating…',
     s2ResTitle:'Stage 2 · your sharper number', s2Vs:'vs. Stage 1', s2Where:{secure:'Calculated on a server that stores nothing, then deleted',local:'Calculated on your device (server unreachable)'},
-    s2Synced:'Sent to server · index, range and risk bands only', s2NotSynced:'Waiting to sync · sends automatically when you’re online', s2Stored:'Your entries are saved only on this device',
+    s2Synced:'Sent to server · index, range, nine area indexes, risk bands and group label. Not your entries', s2NotSynced:'Waiting to sync · sends automatically when you’re online', s2Stored:'Your entries are saved only on this device',
     s2Edit:'Edit numbers', backup:'Download backup file', restore:'Restore from backup', restored:'Backup restored',
     chTitle:'Your Risk Index', chLead:'Two ways to see it.', ch1:'Stage 1 · based on your answers', ch2:'Stage 2 · full picture from all your data', chNone:'Not yet', chGo1:'Start the 8 questions', chGo2:'Connect or enter data', chView:'Details', chBand:'range',
     shareTitle:'Share card', shareHint:'Index, grade and area names only. Your entries can never appear on a card.',
@@ -185,10 +185,10 @@
     rcTitle:'Your data receipt', rcLeft:'Sent to the server', rcStay:'Only on this device', rcNone:'Nothing yet',
     rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Index & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area indices','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, age band, job group)','yes'],['Income, health, address, your entries','never'],['Stage 2 entries','never']]:[];},
     rcStayRows:function(s){return [['Stage 1 answers',s.s1?'yes':'none'],['Stage 2 data',s.s2?'yes':'none'],['Calculated results',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts]];},
-    rcNote:'Only audited staff can link a token to an account. Your income, health and address never reach the server.',
+    rcNote:'Your income, health and address never reach the server. The token is tied to your account there only if you turn on both alerts and business offers.',
     hcLabel:'Keep my index on ROR Labs’ server, including my health area index, so I can compare with people like me. This is optional. You’ll see your result either way.', hcLink:'Consumer Health Data Privacy Policy', hcRow:'Index kept on our server (incl. health)', hcOn:'Yes, you agreed', hcOff:'No', hcGrant:'Keep my index on the server', hcWithdraw:'Withdraw consent and delete it', hcGranted:'Your index will be kept on the server.', hcWithdrawn:'Consent withdrawn. Your index was deleted from our server.', hcFail:'Couldn’t reach the server. Please try again.',
     delTitle:'Delete everything?', delBody:'This removes your answers, connected data and files, index results, list, saved posts and reactions from this browser, and deletes your index, your account and your alert subscription from the server. Files in a folder you chose on this computer stay there; delete that folder yourself.', delYes:'Yes, delete everything', delNo:'Cancel', delDone:'Deleted.', delFail:'Couldn’t reach the server, so nothing was deleted. Please try again.', delLocked:'Your data is locked. If you linked your places between devices, unlock first so that list can be deleted from the server too.',
-    vTitle:'Lock my data', vLead:'Your Stage 1 answers and Stage 2 data are encrypted on this device. Your passphrase never reaches the server, and we can’t recover it.', vMigrate:'Data you saved earlier isn’t encrypted yet. Create a passphrase to lock it now.',
+    vTitle:'Lock my data', vLead:'Your Stage 1 answers and Stage 2 data are encrypted on this device. Your passphrase is not sent to the server. If you forget it, your five security answers bring it back, on this device or by email.', vMigrate:'Data you saved earlier isn’t encrypted yet. Create a passphrase to lock it now.',
     vPass:'Passphrase (6+ characters)', vPass2:'Re-enter passphrase', vCreate:'Lock and save', vShort:'Use 6 to 20 characters', vMismatch:'The passphrases don’t match', vSkip:'Save without encryption (not recommended)', vHint:'Any characters work: letters, numbers, symbols, even spaces. Tap the eye icon to show the second box.', vShow:'Show passphrase', vHide:'Hide passphrase',
     vUnlockTitle:'Unlock my data', vUnlockLead:'Enter your passphrase to open the data encrypted on this device.', vUnlock:'Unlock', vWrong:'Incorrect passphrase', vForgot:'Forgot it? Erase and start over', vForgotConfirm:'Without the passphrase, nothing can be recovered. Erase this device’s data and start over?',
     vLockNow:'Lock now', vLocked:'Locked. Use your passphrase next time.', vUnlocked:'Unlocked', vChange:'Change passphrase', vChanged:'Passphrase changed', vNavLock:'Unlock my data', vNavUnlock:'Lock · sign out',
@@ -213,16 +213,17 @@
   function b64(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s);}
   function unb64(str){var b=atob(str),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
   function deriveKey(pass,salt){return crypto.subtle.importKey('raw',enc.encode(pass.normalize?pass.normalize('NFC'):pass),'PBKDF2',false,['deriveKey']).then(function(km){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);});}
+  function keptS2(){return state.s2Temp?null:state.s2;} /* entries the visitor chose not to save stay in memory only */
   function vaultWrite(){ /* encrypt {s1,s2} with the in-memory key */
     if(!state.key)return Promise.reject(new Error('locked'));
-    var iv=crypto.getRandomValues(new Uint8Array(12));var data=enc.encode(JSON.stringify({s1:state.s1,s2:state.s2,pl:state.places||null,t:Date.now()}));
+    var iv=crypto.getRandomValues(new Uint8Array(12));var data=enc.encode(JSON.stringify({s1:state.s1,s2:keptS2(),pl:state.places||null,t:Date.now()}));
     return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},state.key,data).then(function(ct){state.vault={v:1,kdf:'PBKDF2-SHA256-250k',salt:state.vault.salt,iv:b64(iv),ct:b64(new Uint8Array(ct))};ls('ror-vault',state.vault);ls('ror-s1',null);ls('ror-s2',null);state.plain=false;state.needsMigration=false;});
   }
   function vaultCreate(pass){var salt=crypto.getRandomValues(new Uint8Array(16));return deriveKey(pass,salt).then(function(k){state.key=k;state.vault={salt:b64(salt)};state.locked=false;return vaultWrite();});}
-  function vaultOpen(pass){var v=state.vault;return deriveKey(pass,unb64(v.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.ct)).then(function(pt){var o=JSON.parse(dec.decode(pt));state.key=k;state.s1=o.s1||null;state.s2=o.s2||null;state.places=o.pl||null;state.locked=false;hydrate();if(healthStale())askHealthSoon(1200);});});}
-  function vaultLock(){state.key=null;state.s1=null;state.s2=null;state.places=null;state.locked=!!state.vault;hydrate();applied=null;updateLockBadge();}
+  function vaultOpen(pass){var v=state.vault;return deriveKey(pass,unb64(v.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.ct)).then(function(pt){var o=JSON.parse(dec.decode(pt));state.key=k;state.s1=o.s1||null;state.s2=o.s2||null;state.s2Temp=false;state.places=o.pl||null;state.locked=false;hydrate();if(healthStale())askHealthSoon(1200);});});}
+  function vaultLock(){state.key=null;state.s1=null;state.s2=null;state.s2Temp=false;state.places=null;state.locked=!!state.vault;hydrate();applied=null;updateLockBadge();}
   function persistSensitive(cb){ /* save s1/s2 on device; sets up the vault on first use */
-    if(!CRYPTO||state.plain&&!state.vault&&state.skipVault){ls('ror-s1',state.s1);ls('ror-s2',state.s2);state.plain=true;cb&&cb();return;}
+    if(!CRYPTO||state.plain&&!state.vault&&state.skipVault){ls('ror-s1',state.s1);ls('ror-s2',keptS2());state.plain=true;cb&&cb();return;}
     if(state.key){vaultWrite().then(function(){updateLockBadge();cb&&cb();});return;}
     /* locked data on this device: ask for its passphrase, never start a new sign-up over it. What was just answered is kept. */
     if(state.vault&&state.locked){var s1=state.s1,s2=state.s2;openUnlock(function(){if(s1)state.s1=s1;if(s2)state.s2=s2;persistSensitive(cb);});return;}
@@ -359,7 +360,7 @@
         var salt=crypto.getRandomValues(new Uint8Array(16));
         deriveKey(a,salt).then(function(k){state.key=k;state.vault={salt:b64(salt)};state.locked=false;return vaultWrite();}).then(function(){updateLockBadge();toast(T.vSaved);close();cb&&cb();}).catch(function(){go.disabled=false;err.textContent=T.vNoCrypto;err.hidden=false;});}
       go.onclick=submit;p2.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
-      var sk=el('button','ob-b gh sm',T.vSkip);sk.type='button';sk.onclick=function(){state.skipVault=true;ls('ror-s1',state.s1);ls('ror-s2',state.s2);state.plain=true;state.needsMigration=false;close();cb&&cb();};
+      var sk=el('button','ob-b gh sm',T.vSkip);sk.type='button';sk.onclick=function(){state.skipVault=true;ls('ror-s1',state.s1);ls('ror-s2',keptS2());state.plain=true;state.needsMigration=false;close();cb&&cb();};
       ft.appendChild(sk);ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
     });
   }
@@ -618,7 +619,7 @@
     var keep=el('label','ob-sw');var kc=document.createElement('input');kc.type='checkbox';kc.checked=true;keep.appendChild(kc);keep.appendChild(document.createTextNode(' '+T.s2Keep));body.appendChild(keep);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=function(){renderConnect(m);};m._onBack=function(){renderConnect(m);return true;};
-    var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){var s2={};for(var k in s2draft)if(s2draft[k]!==''&&s2draft[k]!=null)s2[k]=s2draft[k];if(KO){s2.healthIns=s2.healthIns===1||s2.healthIns===true;s2.carIns=s2.carIns===1||s2.carIns===true;}state.s2=s2;if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
+    var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){var s2={};for(var k in s2draft)if(s2draft[k]!==''&&s2draft[k]!=null)s2[k]=s2draft[k];if(KO){s2.healthIns=s2.healthIns===1||s2.healthIns===true;s2.carIns=s2.carIns===1||s2.carIns===true;}state.s2=s2;state.s2Temp=!kc.checked;if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
     ft.appendChild(bk);ft.appendChild(go);body.appendChild(ft);
   }
   function computeStage2(m,btn){
@@ -660,8 +661,8 @@
     body.appendChild(kvBlock(r));
     var chg=s2Changes(r);if(chg)body.appendChild(chg);
     body.appendChild(el('div','ob-note',state.where==='device'?T.s2Device:T.s2Where[state.where||'local']));
-    body.appendChild(el('div','ob-note '+(r.synced?'ok':'warn'),r.synced?T.s2Synced:T.s2NotSynced));
-    body.appendChild(el('div','ob-note',T.s2Stored));
+    body.appendChild(el('div','ob-note '+(r.synced?'ok':'warn'),r.synced?T.s2Synced:hcOK()?T.s2NotSynced:T.s2NoConsent));
+    body.appendChild(el('div','ob-note',state.s2Temp?T.s2NotKept:T.s2Stored));
     var ft=el('div','ob-ft');
     var ap=el('button','ob-b pri',T.apply);ap.type='button';ap.onclick=function(){applyToPage(r);close();var t=document.getElementById('today');if(t)t.scrollIntoView({behavior:'smooth'});};
     var sh=el('button','ob-b gh',T.share);sh.type='button';sh.onclick=function(){applyToPage(r);openShare();};
@@ -683,23 +684,25 @@
   }
 
   /* ------------------------------------------------------------------ backup / restore */
-  function downloadBackup(){var data={v:2,t:Date.now(),token:state.token,list:state.list,vault:state.vault||null};if(!state.vault){data.s1=state.s1;data.s2=state.s2;}var a=document.createElement('a');a.download='ror-backup-'+new Date().toISOString().slice(0,10)+'.json';a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(data));document.body.appendChild(a);a.click();a.remove();toast(KO?'백업 파일을 내려받았어요':'Backup downloaded');}
-  function restoreBackup(){var inp=document.createElement('input');inp.type='file';inp.accept='application/json';inp.onchange=function(){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var d=JSON.parse(rd.result);if(d.vault&&d.vault.ct){state.vault=d.vault;ls('ror-vault',d.vault);ls('ror-s1',null);ls('ror-s2',null);state.key=null;state.locked=true;state.s1=null;state.s2=null;hydrate();if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;ls('ror-list',d.list);updateListBadge();}updateLockBadge();toast(T.restored);openUnlock();return;}if(d.s1){state.s1=d.s1;ls('ror-s1',d.s1);draft=JSON.parse(JSON.stringify(d.s1));state.r1=E.stage1(d.s1);}if(d.s2){state.s2=d.s2;ls('ror-s2',d.s2);s2draft=JSON.parse(JSON.stringify(d.s2));if(state.s1)state.r2=E.stage2(state.s1,d.s2);}if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;ls('ror-list',d.list);updateListBadge();}applyToPage(cur());toast(T.restored);close();if(d.s1||d.s2)persistSensitive();if(healthStale())askHealthSoon(1200);}catch(e){toast('!');}};rd.readAsText(f);};inp.click();}
+  function downloadBackup(){var data={v:2,t:Date.now(),token:state.token,list:state.list,vault:state.vault||null};if(!state.vault){data.s1=state.s1;data.s2=keptS2();}var a=document.createElement('a');a.download='ror-backup-'+new Date().toISOString().slice(0,10)+'.json';a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(data));document.body.appendChild(a);a.click();a.remove();toast(KO?'백업 파일을 내려받았어요':'Backup downloaded');}
+  function restoreBackup(){var inp=document.createElement('input');inp.type='file';inp.accept='application/json';inp.onchange=function(){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var d=JSON.parse(rd.result);state.s2Temp=false;if(d.vault&&d.vault.ct){state.vault=d.vault;ls('ror-vault',d.vault);ls('ror-s1',null);ls('ror-s2',null);state.key=null;state.locked=true;state.s1=null;state.s2=null;hydrate();if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;ls('ror-list',d.list);updateListBadge();}updateLockBadge();toast(T.restored);openUnlock();return;}if(d.s1){state.s1=d.s1;ls('ror-s1',d.s1);draft=JSON.parse(JSON.stringify(d.s1));state.r1=E.stage1(d.s1);}if(d.s2){state.s2=d.s2;ls('ror-s2',d.s2);s2draft=JSON.parse(JSON.stringify(d.s2));if(state.s1)state.r2=E.stage2(state.s1,d.s2);}if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;ls('ror-list',d.list);updateListBadge();}applyToPage(cur());toast(T.restored);close();if(d.s1||d.s2)persistSensitive();if(healthStale())askHealthSoon(1200);}catch(e){toast('!');}};rd.readAsText(f);};inp.click();}
 
   /* ------------------------------------------------------------------ apply numbers to page */
   var applied=null;
-  function swapText(root,map){if(!root)return;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){var t=n.nodeValue,o=t;for(var k in map)t=t.split(k).join(map[k]);if(t!==o)n.nodeValue=t;}}
+  function swapText(root,map){if(!root)return;var keys=Object.keys(map).filter(function(k){return k&&map[k]!==k;}).sort(function(a,b){return b.length-a.length;});if(!keys.length)return;
+    var re=new RegExp(keys.map(function(k){var e=k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return /^\d+$/.test(k)?e+'(?![.,]?\\d)':e;}).join('|'),'g');
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){var o=n.nodeValue,t=o.replace(re,function(m,at){return /^\d+$/.test(m)&&at>0&&/[\d.,]/.test(o.charAt(at-1))?m:map[m];});if(t!==o)n.nodeValue=t;}}
   function applyToPage(r){
     if(!r||!r.stage)return;
     var from=applied||example();var map={};
     map[String(Math.round(from.idx))]=String(Math.round(r.idx));
-    map[String(Math.round(from.idxLo))+'~'+String(Math.round(from.idxHi))]=String(Math.round(r.idxLo))+'~'+String(Math.round(r.idxHi));
+    ['~','-'].forEach(function(sep){map[Math.round(from.idxLo)+sep+Math.round(from.idxHi)]=Math.round(r.idxLo)+sep+Math.round(r.idxHi);}); /* the Korean page writes 77~123, the English one 77-123 */
     map[T.curr(from.el)]=T.curr(r.el);
     map[incPct(from)+'%']=incPct(r)+'%';
     function rk(x){var n=rankOf(x.idx);return KO?n.toLocaleString('ko-KR')+'위':'rank '+n.toLocaleString('en-US');}
     map[rk(from)]=rk(r);
     map[T.grades[from.grade]]=T.grades[r.grade];
-    ['.hero .scoreline','.t-score .big','.t-score .band','#shareCard'].forEach(function(sel){swapText(document.querySelector(sel),map);});
+    ['.hero .scoreline','.t-score .big','.t-score .band','.t-score .foot','#shareCard'].forEach(function(sel){swapText(document.querySelector(sel),map);});
     /* the ring is a burden meter: a full circle is index 200 (16.7% of yearly income), half is index 100 */
     var fill=Math.max(0,Math.min(100,r.idx/2));
     var ring=document.querySelector('.hero .ringmini');if(ring)ring.style.background='conic-gradient(var(--navy) 0 '+fill+'%,var(--gauge-track) '+fill+'% 100%)';
@@ -891,5 +894,5 @@
   if(state.needsMigration){setTimeout(function(){openSetup(null,true);},800);}
   if(healthStale()){askHealthSoon(1500);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:openList,state:state,engine:E};
+  window.RORLabs={_:{keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:openList,state:state,engine:E};
 })();
