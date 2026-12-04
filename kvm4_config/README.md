@@ -1,12 +1,14 @@
 # KVM4 설정 사본 (staywith.tech 전용)
 
-2026-11-28 기준. rorlabs.ai(한국어)는 KVM2(187.52.118.77, Traefik)로 되돌렸고, KVM4(187.127.119.188)는 staywith.tech(영어)만 운영한다.
+2026-11-29 기준. rorlabs.ai(한국어)는 KVM2(187.52.118.77, Traefik)로 되돌렸고, KVM4는 staywith.tech(영어)만 운영한다.
+
+**서버 위치 이전 (2026-11-29)**: KVM4를 말레이시아(구 IP 187.127.119.188)에서 **미국 보스턴(Boston 2), 새 IP 2.25.243.236**으로 옮겼다. Hostinger는 위치를 제자리에서 바꾸지 못해 재설치로 진행했고, 백업을 복원한 뒤 staywith.tech DNS `@` A를 새 IP로 바꿨다. 미국 서부(피닉스)는 KVM에서 선택할 수 없다(OpenVZ). 위치 변경은 마지막 변경일로부터 30일 뒤(2026-12-29 이후)에 다시 가능하다. 이전 직전 전체 백업: KVM2 `/root/kvm4_backup_20261129/`.
 
 - 서버 경로: /root/ror_sites/ (docker-compose.yml, Caddyfile, nginx.conf, .env, site_en, api, data_en)
 - 이 폴더의 docker-compose.yml, Caddyfile은 서버 현재 설정과 같다.
 - Caddyfile.cutover는 11-27 이전 작업용 파일이라 더 이상 쓰지 않는다 (삭제해도 된다).
 - setup.py는 이전 이력용이다.
-- 자세한 내용은 저장소 `배포/kvm4/README.md` 참고 (PR #3 병합 후 최신).
+- 자세한 내용은 저장소 `배포/kvm4/README.md` 참고 (보스턴 이전 내용은 PR #4 병합 후 반영).
 - 서버 백업: /root/backup/ (KVM2 사이트 백업, 한국어 데이터 최종본, 배포 스크립트)
 
 ## 배포 기록 (2026-11-29, 스물두 번째) — 직업·나이·가구 조정 일부를 미국 통계로, 엔진 2.9.0
