@@ -12,7 +12,7 @@
   else root.ROREngine = factory(function (g) { return root[g] || null; });
 })(typeof self !== 'undefined' ? self : this, function (get) {
   'use strict';
-  var VERSION = '3.0.0';   /* 2.12.0 + the risk index (rorlabs-ai engine 3.0.0) */
+  var VERSION = '3.1.0';   /* 3.0.0 + U.S. Stage 2 from published statistics */
   /* calibration (tools/build-calibration.js): national loss per adult for each area → weights W and the average loss
      rate C. Without it the engine falls back to the old hand-set starting points. */
   var CAL = get('RORCalib', 'calib-data.js');
@@ -210,13 +210,16 @@
 
   /* ---- uncertainty: every step carries a relative error (data-driven steps less, hand-set tables more), every area
      carries the error of its national calibration; the band is 1.96 × the share-weighted combination. */
-  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3, usHazard: .35, usJobs: .4, usHealth: .4, usMind: .4, usAir: .3, usCrime: .35, usFraudAge: .35, usRoadAge: .3, usOccJobs: .3, usOccInj: .3, usMedAge: .25, usAlone: .4, usOccRoad: .35, usOccMind: .4, usHouseJobs: .35, usSelfHealth: .3, usAccAge: .3, usFraudSex: .4 };
+  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3, usHazard: .35, usJobs: .4, usHealth: .4, usMind: .4, usAir: .3, usCrime: .35, usFraudAge: .35, usRoadAge: .3, usOccJobs: .3, usOccInj: .3, usMedAge: .25, usAlone: .4, usOccRoad: .35, usOccMind: .4, usHouseJobs: .35, usSelfHealth: .3, usAccAge: .3, usFraudSex: .4,
+    usChronic: .35, usCoverage: .35, usWorkClass: .35, usUI: .35, usPriorCrash: .35, usCarIns: .45, usTenure: .45, usCredit: .45 };   /* the last line: U.S. Stage 2 steps, the approximate ones wider */
   function bandOf(tr, sh, tr2, K) {
     var se2 = 0, k;
     for (k in sh) {
-      var base = K.L ? pts(1 / (1 + K.L[k].rel)) : 15, v2 = base * base;
-      (tr[k] || []).forEach(function (s) { if (s.f === 'base') return; var e = (REL[s.f] || .5) * Math.abs(s.v); v2 += e * e; });
-      ((tr2 && tr2[k]) || []).forEach(function (s) { var e = .2 * Math.abs(s.v); v2 += e * e; });
+      var base = K.L ? pts(1 / (1 + K.L[k].rel)) : 15, v2 = base * base, two = (tr2 && tr2[k]) || [];
+      /* a Stage 2 step that takes the place of a Stage 1 step takes the place of its error too */
+      var swapped = k === 'M1' && two.some(function (s) { return s.f === 'usChronic'; });
+      (tr[k] || []).forEach(function (s) { if (s.f === 'base' || (swapped && (s.f === 'usSelfHealth' || s.f === 'health'))) return; var e = (REL[s.f] || .5) * Math.abs(s.v); v2 += e * e; });
+      two.forEach(function (s) { var e = (REL[s.f] || .2) * Math.abs(s.v); v2 += e * e; });
       se2 += sh[k] * sh[k] * v2;
     }
     return Math.max(10, Math.round(1.96 * Math.sqrt(se2)));
@@ -490,6 +493,74 @@
     return { min: 300, max: 850, ref: USC && USC.meta && USC.meta.creditRef >= 300 && USC.meta.creditRef <= 850 ? USC.meta.creditRef : 715, per: 2.75 };
   }
   function given(v) { return v != null && v !== ''; }
+  /* ---- U.S. Stage 2 steps — api/us/calib-data.js meta.stage2 (tools/us/us-calib.js stage2Tables). Each is the ratio of the
+     person's group to everyone, mixed in by the share s of the area it speaks for, like the Stage 1 steps:
+       usChronic     M1: out-of-pocket medical spending with 0–1 or 2+ treated chronic conditions ÷ the age group's (AHRQ MEPS);
+                     takes the place of the self-rated health step.
+       usCoverage    M1: out-of-pocket spending by insurance coverage ÷ the age group's (AHRQ MEPS).
+       usWorkClass   M4: unemployment rate of private, government or self-employed workers ÷ the U.S. rate (BLS).
+       usUI          M4: lost pay that unemployment insurance does not replace, covered or not ÷ everyone (U.S. DOL).
+       usTenure      M4: job loss in three years at the length of service ÷ all workers (Farber, Displaced Workers Survey).
+       usPriorCrash  M3: crashes in the next three years by crashes in the last three ÷ all drivers (California DMV).
+       usCarIns      M3: crash costs an insurer does not pay, insured or not ÷ everyone (NHTSA, IRC). Approximate.
+       usCredit      M4: card balances past due at the credit score ÷ all (Federal Reserve). Approximate; s is our assumption.
+     A table that is missing or malformed gives no step. Blank answers give no step. */
+  var US_S2_FIELDS = ['credit', 'annualIncome', 'workClass', 'tenure', 'deposits', 'invest', 'derivCoin', 'chronic2', 'coverage', 'carCover', 'accidents', 'uiCovered'];
+  var KR_S2_FIELDS = ['credit', 'annualIncome', 'jobType', 'tenure', 'deposits', 'invest', 'derivCoin', 'loanBalance', 'monthlyRepay', 'visits', 'chronic', 'healthIns', 'carIns', 'pensionMonthly', 'employmentInsured', 'drivingScore', 'accidents', 'steps', 'screenHours', 'propertyOwned'];
+  var COVERAGE = ['private', 'public', 'none', 'medicare', 'medicarePrivate', 'medicarePublic'], WORK_CLASS = ['private', 'government', 'self'];
+  function usStage2() { var S = USC && USC.meta && USC.meta.stage2; return S && typeof S === 'object' && !Array.isArray(S) ? S : null; }
+  function s2table(name) { var S = usStage2(), T = S && S[name]; return T && typeof T === 'object' && !Array.isArray(T) ? T : null; }
+  function s2num(v) { if (!given(v) || typeof v === 'boolean') return null; var n = +v; return isFinite(n) ? n : null; }
+  function s2pick(v, n) { var x = s2num(v); return x != null && x >= 0 && x < n && Math.floor(x) === x ? x : null; }   /* one of n choices */
+  function s2frac(v) { return typeof v === 'number' && v > 0 && v < 1; }
+  function s2step(rr, s, x, year) { if (usRatio(rr) == null || !(rr > 0) || !(s > 0 && s <= 1)) return null; x.v = r1(capped(pts(1 - s + s * rr))); x.rr = Math.round(rr * 10000) / 10000; x.s = s; x.year = year; return x; }
+  function s2band(bands, at, closed) {                             /* the row whose range holds the value */
+    if (!Array.isArray(bands)) return null;
+    for (var i = 0; i < bands.length; i++) { var b = bands[i]; if (Array.isArray(b) && at >= b[0] && (closed ? at <= b[1] : at < b[1])) return b; }
+    return null;
+  }
+  /* the names of the Stage 2 tables that are there: the site asks only for what can be scored */
+  function s2Tables() { var S = usStage2(), out = [], k; if (S) for (k in S) if (k !== 'sources' && s2table(k)) out.push(k); return out; }
+  function usChronicEffect(age, c) {
+    var T = s2table('chronic'), b = T && c != null ? s2band(T.bands, +age || 40, true) : null;
+    return b ? s2step(b[2 + c], 1, { c: c }, T.year) : null;
+  }
+  function usCoverageEffect(age, code) {
+    var T = s2table('coverage'); if (!T || code == null) return null;
+    var old = (+age || 40) >= 65; if (code !== 2 && (code >= 3) !== old) return null;      /* Medicare answers are for 65 and over */
+    var G = old ? T.over65 : T.under65, kind = COVERAGE[code];
+    return G && typeof G === 'object' ? s2step(G[kind], 1, { kind: kind }, T.year) : null;
+  }
+  function usWorkClassEffect(wc) {
+    var T = s2table('workClass'); if (!T || !T.rr || typeof T.rr !== 'object' || wc == null || wc > 2) return null;
+    return s2step(T.rr[WORK_CLASS[wc]], USP.jobs.s, { wc: wc }, T.year);
+  }
+  function usUIEffect(covered) {
+    var T = s2table('ui'); if (!T || covered == null) return null;
+    var r = T.recipiency, p = T.replacement, c = T.covered; if (!s2frac(r) || !s2frac(p) || !(c > 0 && c <= 1) || r > c) return null;
+    var everyone = 1 - p * r;                                      /* recipients are all covered workers */
+    return s2step(covered ? (1 - p * r / c) / everyone : 1 / everyone, USP.jobs.s, { covered: !!covered }, T.year);
+  }
+  function usTenureEffect(years) {
+    var T = s2table('tenure'); if (!T || years == null || years < 0) return null;
+    var b = s2band(T.bands, years, false);
+    return b ? s2step(b[2], USP.jobs.s, { years: years, approx: true }, T.year) : null;
+  }
+  function usPriorCrashEffect(n) {
+    var T = s2table('priorCrash'); if (!T || !Array.isArray(T.rr) || n == null || n < 0) return null;
+    var i = Math.min(3, Math.floor(n));
+    return s2step(T.rr[i], 1, { n: i }, T.year);
+  }
+  function usCarInsEffect(code) {
+    var T = s2table('carIns'); if (!T || code == null || code > 1) return null;
+    var i = T.insurerShare, q = T.insuredRate; if (!s2frac(i) || !(q > i && q <= 1)) return null;
+    return s2step(code === 0 ? (1 - i / q) / (1 - i) : 1 / (1 - i), 1, { insured: code === 0, approx: true }, T.year);
+  }
+  function usCreditEffect(score) {
+    var T = s2table('credit'); if (!T || score == null) return null;
+    var cs = creditScale(false), at = Math.max(cs.min, Math.min(cs.max, score)), b = s2band(T.bands, at, true);
+    return b ? s2step(b[2], T.s, { score: at, approx: true, assumed: true }, T.year) : null;
+  }
   function stage2(s1, s2) {
     var r1s = stage1(s1); var m = {}, k, tr2 = {}; for (k in r1s.m) m[k] = r1s.m[k];
     function add(mod, v, f, x) { if (!v) return; m[mod] += v; (tr2[mod] = tr2[mod] || []).push({ f: f, v: r1(v), x: x }); }
@@ -504,6 +575,7 @@
       var iv2 = investEffect(a2, fx, A, m.M4 - (r1s.investV || 0), s1.country);
       add('M4', (iv2 ? iv2.v : 0) - (r1s.investV || 0), 'invest2', iv2 || { loss: 0 });
     }
+    if (KR) {
     var cs = creditScale(KR), cr = given(s2.credit) && isFinite(+s2.credit) ? Math.max(cs.min, Math.min(cs.max, +s2.credit)) : null;
     if (cr != null) add('M4', Math.max(-40, Math.min(25, (cr - cs.ref) / cs.per)), 'credit', { score: cr });
     var dsr = monthly > 0 ? (+s2.monthlyRepay || 0) / monthly : 0;
@@ -522,7 +594,29 @@
     if (+s2.steps > 0) add('M1', Math.max(-10, Math.min(15, ((+s2.steps) - 6000) / 400)), 'steps', { n: +s2.steps });
     if (+s2.screenHours > 0) add('M8', -Math.max(0, Math.min(20, ((+s2.screenHours) - 4) * 4)), 'screen', { h: +s2.screenHours });
     if (s2.propertyOwned) add('M5', 6, 'owned', true);
-    var r = finish(m, A, { stage: 2, dsr: Math.round(dsr * 100) }, r1s.trace, tr2, s1.country);
+    } else {
+      /* U.S.: only steps with a published figure. The older hand-set fields (and their saved answers) are not read. */
+      var age = +s1.age || 40, occ1 = +s1.occ || 0, wc = s2pick(s2.workClass, 4), cc = s2pick(s2.carCover, 3);
+      var works = wc != null ? wc !== 3 : !(occ1 >= 11 && occ1 <= 14);   /* student · homemaker · job hunting · retired */
+      var e2 = usCreditEffect(s2num(s2.credit)); if (e2) add('M4', e2.v, 'usCredit', e2);
+      if (works) {
+        e2 = occ1 === 8 || occ1 === 9 ? null : usWorkClassEffect(wc); if (e2) add('M4', e2.v, 'usWorkClass', e2);   /* self-employed and public work are already in the Stage 1 step */
+        e2 = usTenureEffect(s2num(s2.tenure)); if (e2) add('M4', e2.v, 'usTenure', e2);
+        e2 = usUIEffect(s2pick(s2.uiCovered, 2)); if (e2) add('M4', e2.v, 'usUI', e2);
+      }
+      e2 = usChronicEffect(age, s2pick(s2.chronic2, 2));
+      if (e2) { var hWas = typeof r1s.healthM1 === 'number' ? r1s.healthM1 : HEALTH[s1.health] || 0; e2.replaced = hWas; add('M1', e2.v - hWas, 'usChronic', e2); }
+      e2 = usCoverageEffect(age, s2pick(s2.coverage, 6)); if (e2) add('M1', e2.v, 'usCoverage', e2);
+      if (cc !== 2) {                                              /* 2: does not drive */
+        e2 = usCarInsEffect(cc); if (e2) add('M3', e2.v, 'usCarIns', e2);
+        e2 = usPriorCrashEffect(s2num(s2.accidents)); if (e2) add('M3', e2.v, 'usPriorCrash', e2);
+      }
+      dsr = 0;
+    }
+    /* how much of the Stage 2 form was filled in: a yes/no box counts only when ticked (a "no" is stored like a blank) */
+    var FIELDS = KR ? KR_S2_FIELDS : US_S2_FIELDS, filled = 0;
+    for (var fi = 0; fi < FIELDS.length; fi++) { var fv = s2[FIELDS[fi]]; if (given(fv) && fv !== false) filled++; }
+    var r = finish(m, A, { stage: 2, dsr: Math.round(dsr * 100), filled: filled, fields: FIELDS.length }, r1s.trace, tr2, s1.country);
     r.stage1Idx = r1s.idx; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;   /* stage-1 steps, stage-2 changes, and the stage-1 module scores */
     return r;
   }
@@ -536,9 +630,9 @@
     var mods = {}; for (var k in r.mi) mods[k] = r.mi[k];
     return { token: token, stage: r.stage, index_total: r.idx, index_modules: mods, index_band_95: [r.idxLo, r.idxHi], factors: factors,
       cohort_key: { country: s1.country || 'KR', age_band: ageBand(s1.age), region: s1.sido || s1.regionName || '', occ: OCC_GROUP[s1.occ] || 'office' },
-      data_completeness: r.stage === 2 ? 0.85 : 0.45, source_mode: r.stage === 2 ? 'secure' : 'local', versions: { engine: VERSION } };
+      data_completeness: r.stage === 2 && r.fields > 0 && r.filled >= 0 ? Math.round((0.45 + 0.40 * Math.min(1, r.filled / r.fields)) * 100) / 100 : 0.45, source_mode: r.stage === 2 ? 'secure' : 'local', versions: { engine: VERSION } };
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, shares: shares, weights: weights, baseline: baseline, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, usEffects: usEffects, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, shares: shares, weights: weights, baseline: baseline, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, usEffects: usEffects, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, REL: REL, US_S2_FIELDS: US_S2_FIELDS, s2Tables: s2Tables, ageBand: ageBand, bucket: bucket };
 });

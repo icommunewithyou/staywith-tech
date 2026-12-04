@@ -89,15 +89,14 @@ test('the neutral income for a U.S. user is the U.S. mean wage', () => {
   assert.ok(at(2500).v < 0);
 });
 
-test('a U.S. credit score is read on the 300–850 scale, centred on the national average', () => {
+test('a U.S. credit score is read from the published score bands, a Korean one on its own scale', () => {
   const credit = (score, country) => { const s1 = country === 'KR' ? { ...base, country: 'KR', fx: 10000, income: 363 } : { ...base, regionCat: 2 };
-    const step = (E.stage2(s1, { credit: score }).trace2.M4 || []).find(s => s.f === 'credit'); return step ? step.v : 0; };
-  assert.equal(credit(USC.meta.creditRef), 0);            /* the average: no adjustment */
-  assert.equal(credit(770), 20);                          /* (770 − 715) ÷ 2.75 */
-  assert.equal(credit(660), -20);
-  assert.equal(credit(850), 25);                          /* capped */
-  assert.equal(credit(300), -40);
+    const step = (E.stage2(s1, { credit: score }).trace2.M4 || []).find(s => s.f === (country === 'KR' ? 'credit' : 'usCredit')); return step ? step.v : 0; };
+  const C = USC.meta.stage2.credit, band = (score) => r1(-100 * Math.log2(1 - C.s + C.s * C.bands.find(b => score >= b[0] && score <= b[1])[2]));
+  assert.equal(credit(770), band(770));
+  assert.ok(credit(770) > 0 && credit(660) < 0 && credit(500) < credit(660));   /* past-due balances fall as the score rises */
   assert.equal(credit(2000), credit(850));                /* out of range: clamped, not trusted */
+  assert.equal(credit(-5), credit(300));
   assert.equal(credit('abc'), 0);
   assert.equal(credit(800, 'KR'), 20);                    /* Korean scale unchanged: (800 − 700) ÷ 5 */
   assert.equal(credit(500, 'KR'), -40);
@@ -265,11 +264,12 @@ test('Korean scores get none of the U.S. personal steps', () => {
   for (const [mod, f] of [['M4', 'usOccJobs'], ['M2', 'usOccInj'], ['M1', 'usMedAge'], ['M8', 'usAlone'], ['M3', 'usOccRoad'], ['M8', 'usOccMind'], ['M4', 'usHouseJobs'], ['M1', 'usSelfHealth'], ['M2', 'usAccAge'], ['M6', 'usFraudSex']]) assert.equal(step(kr, mod, f), undefined, f);
 });
 
-test('stage 2: the job type from connected data replaces exactly what stage 1 applied for the kind of work', () => {
+test('stage 2: the Korean job type replaces exactly what stage 1 applied for the kind of work; the U.S. score does not read it', () => {
   for (const occ of [1, 7, 13]) {
-    const s1 = { ...base, occ }, a = E.stage1(s1), b = E.stage2(s1, { jobType: 0 });
-    const applied = (step(a, 'M4', 'usOccJobs') || step(a, 'M4', 'occ') || { v: 0 }).v, job = b.trace2.M4.find(s => s.f === 'jobType');
-    assert.equal(job.v, r1(10 - applied), 'occ ' + occ);
+    const kr = { age: 40, sex: 'm', occ, house: 1, income: 350, health: 1, housing: 0 }, a = E.stage1(kr), b = E.stage2(kr, { jobType: 0 });
+    const applied = (a.trace.M4.find(s => s.f === 'occ') || { v: 0 }).v;
+    assert.equal(b.trace2.M4.find(s => s.f === 'jobType').v, r1(10 - applied), 'occ ' + occ);
+    assert.deepEqual(E.stage2({ ...base, occ }, { jobType: 0 }).trace2, {}, 'occ ' + occ);
   }
 });
 
@@ -362,8 +362,8 @@ test('out-of-pocket spending by self-rated health replaces the hand-set Health v
 
 test('stage 2: a chronic-condition record replaces exactly what stage 1 applied for self-rated health', () => {
   for (const health of [0, 3]) {
-    const s1 = { ...base, health }, a = E.stage1(s1), b = E.stage2(s1, { chronic: 1 });
-    assert.equal(b.trace2.M1.find(s => s.f === 'chronic').v, r1(-20 - step(a, 'M1', 'usSelfHealth').v));
+    const s1 = { ...base, health }, a = E.stage1(s1), b = E.stage2(s1, { chronic2: 1 }), rr = USC.meta.stage2.chronic.bands[0][3];
+    assert.equal(b.trace2.M1.find(s => s.f === 'usChronic').v, r1(r1(-100 * Math.log2(rr)) - step(a, 'M1', 'usSelfHealth').v));
   }
   const kr = { age: 30, sex: 'm', occ: 0, house: 1, income: 350, health: 3, housing: 0 };
   assert.equal(E.stage2(kr, { chronic: 1 }).trace2.M1.find(s => s.f === 'chronic').v, -20 - E.TABLES.HEALTH[3]);

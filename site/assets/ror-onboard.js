@@ -126,21 +126,32 @@
     resTitle:'Stage 1 · based on your answers', resBand:'Range', resEl:'Expected loss per year', resTop:'Your top 3 risks', resAct:'Your most effective next step',
     resIdx:'Risk index', incLine:function(p){return p+'% of yearly income at risk';}, rankLine:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';},
     resIdxNote:'Divide the index by 12 and you get the share of your yearly income you could lose in a year. An index of 100 is 8.3%. Lower is better. The safety rank compares you with 10,000 simulated U.S. adults built from public statistics. It’s a reference, not a ranking of real users.',
-    resNote:'Calculated in this browser. Your answers are not sent to us; only an anonymous index record is. Eight answers give a wide range; Stage 2 narrows it with your connected data.',
+    resNote:'Calculated in this browser. Your answers are not sent to us; only an anonymous index record is. Eight answers give a wide range; in Stage 2 your own records replace our estimates.',
     apply:'Show it on this page', share:'Make a share card', retry:'Start over', goStage2:'Stage 2 · your full picture',
-    s2Title:'Stage 2 · your full risk picture, from all your data', s2Lead:'Adding credit, tax, banking and health records narrows the range, so your number gets more precise. Upload files you’ve downloaded from each provider, or type in the numbers you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you add is stored only on this device. Files and numbers never leave it, and your score is calculated here too.', s2FormLead:'Enter the numbers you see in each provider’s app. They’re stored only on this device.',
-    s2Sources:[['credit','Credit, loans & co-signed debt','credit bureaus'],['tax','Income & employer','tax records'],['bank','Accounts, loans, investments & cards','banks · brokerages · card issuers'],['nhis','Doctor visits, checkups & prescriptions','health insurance'],['ins','Insurance & retirement','insurance & retirement accounts'],['mobility','Driving, vehicle & accidents','navigation apps · vehicle history'],['life','Lifestyle data','steps · screen time · phone carrier']],
+    s2Title:'Stage 2 · your full risk picture, from all your data', s2Lead:'Your credit, work, banking, health and driving records replace our estimates with facts about you, each compared with published U.S. statistics. Upload files you’ve downloaded from each provider, or type in the numbers you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you add is stored only on this device. Files and numbers never leave it, and your score is calculated here too.', s2FormLead:'Enter the numbers you see in each provider’s app. They’re stored only on this device.',
+    s2Sources:[['credit','Credit score','credit bureaus · your bank or card app','https://www.annualcreditreport.com/'],['tax','Income & work','tax records · pay stubs','https://www.irs.gov/payments/online-account-for-individuals'],['bank','Accounts & investments','banks · brokerages'],['health','Chronic conditions & health coverage','your insurer’s portal · HealthCare.gov · Medicare.gov',['https://www.healthcare.gov/','https://www.medicare.gov/']],['mobility','Driving record & auto insurance','state DMV · your insurer','https://www.usa.gov/motor-vehicle-services'],['ui','Unemployment insurance','state unemployment office · pay stubs','https://www.dol.gov/general/topic/unemployment-insurance']],
+    s2Find:'Where to find it', s2Changed:'What changed your number', s2SrcWord:'Source', s2Approx:'approximate', s2Assumed:'weight set by us', s2Loss:'loss', s2Same:'· about the same',
+    s2NoWork:'Not working: no work adjustments.', s2NoDrive:'You don’t drive: no driving adjustments.', s2NoTenure:'Years at your job: only 10 years or more has a published figure, so no adjustment.', s2NoClass:'Type of employer: already counted in your Stage 1 answer about your work.',
+    s2Cov:{young:[[0,'Private insurance'],[1,'Medicaid or other public only'],[2,'None']],old:[[3,'Medicare only'],[4,'Medicare + private'],[5,'Medicare + Medicaid or other public']]},
+    s2Lbl:{usChronic:function(x){return 'Chronic conditions · '+(x.c?'two or more':'none or one');},
+      usCoverage:function(x){return 'Health coverage · '+({'private':'private insurance','public':'public only',none:'none',medicare:'Medicare only',medicarePrivate:'Medicare + private',medicarePublic:'Medicare + other public'}[x.kind]||'');},
+      usWorkClass:function(x){return 'Employer · '+(['private company','government','self-employed'][x.wc]||'');},
+      usUI:function(x){return 'Unemployment insurance · '+(x.covered?'covered':'not covered');},
+      usTenure:function(x){return x.years+' years at current job';},
+      usPriorCrash:function(x){return (x.n>=3?'3 or more crashes':x.n===1?'1 crash':x.n+' crashes')+' in the last 3 years';},
+      usCarIns:function(x){return 'Auto insurance · '+(x.insured?'insured':'none');},
+      usCredit:function(x){return 'Credit score '+x.score;},
+      assets2:function(x){return 'Your balances · '+x.months+' months of expenses';},invest2:function(){return 'Your investments · expected yearly loss';}},
+    s2SrcOf:{usChronic:'Agency for Healthcare Research and Quality',usCoverage:'Agency for Healthcare Research and Quality',usWorkClass:'U.S. Bureau of Labor Statistics',usUI:'U.S. Department of Labor',usTenure:'National Bureau of Economic Research',usPriorCrash:'California Department of Motor Vehicles',usCarIns:'National Highway Traffic Safety Administration · Insurance Research Council',usCredit:'Federal Reserve Board'},
     s2Files:'Import with my login · my file vault', s2Device:'Calculated on your device (files and numbers never leave it)',
     s2Manual:'Enter it manually instead', s2Saved:'Use the numbers saved on this device', s2Need1:'Answer the 8 Stage 1 questions first. Stage 2 builds on them.', s2Start1:'Start Stage 1',
     s2Groups:[
-      {k:'credit',t:'Credit',f:[['credit','Credit score (300–850)','num','e.g., 720']]},
-      {k:'tax',t:'Income & employer',f:[['annualIncome','Annual income ($)','num','e.g., 62000'],['jobType','Employment type','sel',['Full-time','Contract','Self-employed','Freelance','Not working']],['tenure','Years at current job','num','e.g., 6']]},
-      {k:'bank',t:'Banking & investments',f:[['deposits','Checking & savings ($)','num','e.g., 30000'],['invest','Investments · stocks, funds, bonds ($)','num','e.g., 15000'],['derivCoin','Options, futures & crypto ($)','num','e.g., 2000'],['loanBalance','Loan balance ($)','num','e.g., 120000'],['monthlyRepay','Monthly loan payments ($)','num','e.g., 850']]},
-      {k:'nhis',t:'Health insurance',f:[['visits','Doctor visits in the past year','num','e.g., 4'],['chronic','Chronic conditions','sel',['None','One','Two or more']]]},
-      {k:'ins',t:'Insurance',f:[['healthIns','Health insurance','sel',['No','Yes']],['carIns','Auto insurance','sel',['No','Yes']]]},
-      {k:'pension',t:'Retirement & unemployment',f:[['pensionMonthly','Expected monthly retirement benefit ($)','num','e.g., 950'],['employmentInsured','Covered by unemployment insurance','sel',['No','Yes']]]},
-      {k:'mobility',t:'Driving',f:[['drivingScore','Driving score (0–100)','num','e.g., 82'],['accidents','Accidents in the past 3 years','num','e.g., 0']]},
-      {k:'life',t:'Health & lifestyle',f:[['steps','Average daily steps','num','e.g., 6500'],['screenHours','Daily screen time (hours)','num','e.g., 4.5'],['propertyOwned','Own the home you live in','sel',['No','Yes']]]}
+      {k:'credit',t:'Credit',f:[['credit','Credit score (300–850)','num','e.g., 720','credit']]},
+      {k:'tax',t:'Income & work',f:[['annualIncome','Annual income ($)','num','e.g., 62000'],['workClass','Type of employer','sel',['Private company','Government','Self-employed','Not working'],'workClass'],['tenure','Years at current job','num','e.g., 6','tenure']]},
+      {k:'bank',t:'Banking & investments',f:[['deposits','Checking & savings ($)','num','e.g., 30000'],['invest','Investments · stocks, funds, bonds ($)','num','e.g., 15000'],['derivCoin','Options, futures & crypto ($)','num','e.g., 2000']]},
+      {k:'health',t:'Health',f:[['chronic2','Chronic conditions being treated','sel',['None or one','Two or more'],'chronic'],['coverage','Health coverage','cov',null,'coverage']]},
+      {k:'mobility',t:'Driving',f:[['carCover','Auto insurance','sel',['Yes','No','I don’t drive'],'carIns'],['accidents','Crashes in the past 3 years','num','e.g., 0','priorCrash']]},
+      {k:'ui',t:'Unemployment insurance',f:[['uiCovered','Covered by unemployment insurance','sel',['No','Yes'],'ui']]}
     ],
     s2Keep:'Save on this device for next time', s2Compute:'Get my sharper number', s2Computing:'Calculating…',
     s2ResTitle:'Stage 2 · your sharper number', s2Vs:'vs. Stage 1', s2Where:{secure:'Calculated on a server that stores nothing, then deleted',local:'Calculated on your device (server unreachable)'},
@@ -259,7 +270,7 @@
   '.ob-b{border-radius:999px;padding:12px 20px;font:inherit;font-weight:700;font-size:15px;border:2px solid transparent;cursor:pointer;white-space:nowrap}'+
   '.ob-b.pri{background:var(--accent,#DAE0FE);color:var(--accent-ink,#1A1466)}.ob-b.pri:disabled{opacity:.45;cursor:not-allowed}.ob-b.gh{background:transparent;border-color:var(--line,#E4E4EA);color:var(--ink,#141414)}.ob-b.nv{background:var(--navy,#3F39FC);color:#fff}.ob-b.bad{background:var(--bad,#C63B3B);color:#fff}.ob-b.sm{padding:8px 14px;font-size:13px}'+
   '.ob-res{text-align:center}.ob-big{font-size:clamp(34px,7.4vw,58px);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums}'+
-  '.ob-sub{font-size:15px;font-weight:600;color:var(--muted);margin-top:8px}.ob-delta{font-size:15px;font-weight:700;margin-top:4px}.ob-delta.up{color:var(--good,#1C8E5A)}.ob-delta.dn{color:var(--bad,#C63B3B)}'+
+  '.ob-sub{font-size:15px;font-weight:600;color:var(--muted);margin-top:8px}.ob-delta{font-size:15px;font-weight:700;margin-top:4px}.ob-delta.up{color:var(--good,#1C8E5A)}.ob-delta.dn{color:var(--bad,#C63B3B)}.ob-src a.fi{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;color:var(--navy,#3F39FC);text-decoration:underline}.ob-chg{margin-top:14px;border-top:1px solid var(--line,#E4E4EA);padding-top:12px;text-align:left}.ob-chg .k{font-size:12px;font-weight:700;color:var(--muted,#5C5C66);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}.ob-chg .r{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line,#E4E4EA)}.ob-chg .r b{font-size:14px}.ob-chg .r .v{font-size:13px;font-weight:700;white-space:nowrap}.ob-chg .r .v.up{color:var(--good,#1C8E5A)}.ob-chg .r .v.dn{color:var(--bad,#C63B3B)}.ob-chg .r small{grid-column:1/-1;color:var(--muted,#5C5C66);font-size:12px}.ob-chg p{margin:8px 0 0;font-size:13px;color:var(--muted,#5C5C66)}'+
   '.ob-kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 14px;text-align:left}.ob-kv>div{background:var(--surface-2,#F6F6F6);border-radius:14px;padding:12px 14px}.ob-kv .k{font-size:12px;color:var(--muted,#5C5C66)}.ob-kv .v{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}.ob-kv .full{grid-column:span 2}'+
   '.ob-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ob-chip{background:var(--navy-soft,#DAE0FE);color:var(--navy,#3F39FC);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;border:0;font-family:inherit;cursor:pointer}'+
   '.ob-act{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}.ob-act b{font-size:15px}.ob-act .eff{color:var(--good,#1C8E5A);font-weight:800;white-space:nowrap}'+
@@ -583,7 +594,7 @@
     m._onBack=null;var body=m.querySelector('.ob-body')||el('div','ob-body');body.innerHTML='';body.className='ob-body';
     body.appendChild(el('div','ob-eb',T.s2Title));body.appendChild(el('p','ob-h',T.s2Lead));
     var src=el('div','ob-src');
-    T.s2Sources.forEach(function(s,i){var has=s2has(s[0]);src.appendChild(el('div','','<i>'+(i+1)+'</i><div><b>'+s[1]+'</b><small>'+s[2]+'</small></div><span class="st'+(has?' on':'')+'">'+(has?(KO?'입력됨':'entered'):(KO?'입력 전':'not yet'))+'</span>'));});
+    T.s2Sources.forEach(function(s,i){var has=s2has(s[0]);var url=s[3];if(Array.isArray(url))url=url[((state.s1&&+state.s1.age)||40)>=65?1:0];src.appendChild(el('div','','<i>'+(i+1)+'</i><div><b>'+s[1]+'</b><small>'+s[2]+'</small>'+(url?'<br><a class="fi" href="'+url+'" target="_blank" rel="noopener noreferrer">'+T.s2Find+'</a>':'')+'</div><span class="st'+(has?' on':'')+'">'+(has?(KO?'입력됨':'entered'):(KO?'입력 전':'not yet'))+'</span>'));});
     body.appendChild(src);
     var note=el('div','ob-note ok',T.s2DeviceNote);note.style.marginTop='12px';body.appendChild(note);
     var ft=el('div','ob-ft');
@@ -600,16 +611,17 @@
     T.s2Groups.forEach(function(g){
       var grp=el('div','ob-grp');grp.appendChild(el('div','gt','<i></i>'+g.t));
       var row=el('div','ob-row');
-      g.f.forEach(function(f){var fd=el('div','ob-field');fd.appendChild(el('div','ob-lbl',f[1]));
+      g.f.forEach(function(f){if(f[4]&&E.s2Tables&&E.s2Tables.indexOf(f[4])<0)return;   /* no published figure for it: not asked */
+        var fd=el('div','ob-field');fd.appendChild(el('div','ob-lbl',f[1]));
         if(f[2]==='num'){var n=mkNum(f[3],s2draft[f[0]],function(v){var x=num(v);s2draft[f[0]]=x!=null?x:'';});n.min='0';n.setAttribute('aria-label',f[1]);fd.appendChild(n);}
-        else{var opts=f[3].map(function(o,j){return [j,o];});var cur_=s2draft[f[0]];if(cur_===true)cur_=1;if(cur_===false)cur_=0;var s=mkSel(opts,cur_,function(v){s2draft[f[0]]=v===''?'':+v;},KO?'선택':'Select');fd.appendChild(s);}
+        else{var list=f[2]==='cov'?T.s2Cov[((state.s1&&+state.s1.age)||40)>=65?'old':'young']:f[3];var opts=list.map(function(o,j){return Array.isArray(o)?o:[j,o];});var cur_=s2draft[f[0]];if(cur_===true)cur_=1;if(cur_===false)cur_=0;var s=mkSel(opts,cur_,function(v){s2draft[f[0]]=v===''?'':+v;},KO?'선택':'Select');fd.appendChild(s);}
         row.appendChild(fd);});
-      grp.appendChild(row);body.appendChild(grp);
+      if(!row.firstChild)return;grp.appendChild(row);body.appendChild(grp);
     });
     var keep=el('label','ob-sw');var kc=document.createElement('input');kc.type='checkbox';kc.checked=true;keep.appendChild(kc);keep.appendChild(document.createTextNode(' '+T.s2Keep));body.appendChild(keep);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=function(){renderConnect(m);};m._onBack=function(){renderConnect(m);return true;};
-    var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){var s2={};for(var k in s2draft)if(s2draft[k]!==''&&s2draft[k]!=null)s2[k]=s2draft[k];s2.healthIns=s2.healthIns===1||s2.healthIns===true;s2.carIns=s2.carIns===1||s2.carIns===true;state.s2=s2;if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
+    var go=el('button','ob-b pri',T.s2Compute);go.type='button';go.onclick=function(){var s2={};for(var k in s2draft)if(s2draft[k]!==''&&s2draft[k]!=null)s2[k]=s2draft[k];if(KO){s2.healthIns=s2.healthIns===1||s2.healthIns===true;s2.carIns=s2.carIns===1||s2.carIns===true;}state.s2=s2;if(kc.checked){persistSensitive(function(){computeStage2(m,go);});}else{if(state.key)vaultWrite();else{ls('ror-s2',null);}computeStage2(m,go);}};
     ft.appendChild(bk);ft.appendChild(go);body.appendChild(ft);
   }
   function computeStage2(m,btn){
@@ -621,6 +633,25 @@
       return sync(state.r2).then(function(ok){state.r2.synced=ok;if(m&&m.isConnected)renderRes2(m);else reopenWith(renderRes2);});
     });
   }
+  /* what each Stage 2 answer did, with where its figure comes from (English site) */
+  function s2Changes(r){
+    if(!T.s2Lbl||!r||!r.trace2)return null;
+    var box=el('div','ob-chg'),rows=0;box.appendChild(el('div','k',T.s2Changed));
+    ['M1','M2','M3','M4','M5','M6','M7','M8','M9'].forEach(function(k){(r.trace2[k]||[]).forEach(function(s){
+      var fn=T.s2Lbl[s.f];if(!fn)return;var x=s.x||{},p=Math.round((Math.pow(2,-s.v/100)-1)*100);
+      var row=document.createElement('div');row.className='r';
+      var b=document.createElement('b');b.textContent=fn(x);row.appendChild(b);
+      var v=document.createElement('span');v.className='v '+(p>0?'dn':'up');v.textContent=T.mods[k]+' '+(p===0?T.s2Same:T.s2Loss+' '+(p>0?'+':'−')+Math.abs(p)+'%');if(p===0)v.className='v';row.appendChild(v);
+      var src=T.s2SrcOf[s.f];
+      if(src){var sm=document.createElement('small');sm.textContent=T.s2SrcWord+': '+src+(x.year?', '+x.year:'')+(x.approx?' · '+T.s2Approx:'')+(x.assumed?' · '+T.s2Assumed:'');row.appendChild(sm);}
+      box.appendChild(row);rows++;});});
+    var s2=state.s2||{},notes=[];if(+s2.workClass===3&&s2.workClass!=='')notes.push(T.s2NoWork);if(+s2.carCover===2&&s2.carCover!=='')notes.push(T.s2NoDrive);
+    var has=function(f){return (r.trace2.M4||[]).some(function(s){return s.f===f;});},working=+s2.workClass!==3||s2.workClass===''||s2.workClass==null,occ1=state.s1?+state.s1.occ:0;
+    if(working&&s2.tenure!=null&&s2.tenure!==''&&!has('usTenure')&&!(s2.workClass==null&&occ1>=11&&occ1<=14))notes.push(T.s2NoTenure);
+    if(s2.workClass!=null&&s2.workClass!==''&&+s2.workClass<3&&(occ1===8||occ1===9))notes.push(T.s2NoClass);
+    notes.forEach(function(t){var pp=document.createElement('p');pp.textContent=t;box.appendChild(pp);});
+    return rows||notes.length?box:null;
+  }
   function renderRes2(m){
     var r=state.r2,body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body ob-res';
     body.appendChild(el('div','ob-eb',T.s2ResTitle));
@@ -630,6 +661,7 @@
     /* the index falls when things are better, so a negative change is the good one */
     body.appendChild(el('div','ob-delta '+(d<=0?'up':'dn'),T.s2Vs+' '+T.resIdx+' '+(d>0?'+':'')+d));
     body.appendChild(kvBlock(r));
+    var chg=s2Changes(r);if(chg)body.appendChild(chg);
     body.appendChild(el('div','ob-note',state.where==='device'?T.s2Device:T.s2Where[state.where||'local']));
     body.appendChild(el('div','ob-note '+(r.synced?'ok':'warn'),r.synced?T.s2Synced:T.s2NotSynced));
     body.appendChild(el('div','ob-note',T.s2Stored));

@@ -46,8 +46,9 @@
     usHazard:['name','st','level'],usJobs:['name','st','level','u'],usHealth:['name','st','level'],usMind:['name','st','level'],usAir:['name','st','level','am','ab'],usCrime:['name','st','level'],
     income:['income','p','st'],assets:['months','risky'],tenure:['i','p'],invest:['loss','us'],
     assets2:['months'],invest2:['loss','us'],credit:['score'],dsr:['dsr'],debt:['ratio'],jobType:['jt'],jobYears:['years'],visits:['n'],chronic:['c'],
-    pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h']};
-  var KEEP=['cal','stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr'];
+    pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h'],
+    usChronic:['c','year'],usCoverage:['kind','year'],usWorkClass:['wc','year'],usUI:['covered','year'],usTenure:['years','year','approx'],usPriorCrash:['n','year'],usCarIns:['insured','year','approx'],usCredit:['score','year','approx','assumed']};
+  var KEEP=['cal','stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','filled','fields'];
   function step(s){
     var a=SHOW[s.f],x=s.x,o;
     if(a===1)o=x;
@@ -94,7 +95,13 @@
       if((t1||[]).some(function(s){return s.f==='usOccMind'&&s.x&&s.x.occ<8;})||(t1||[]).some(function(s){return s.f==='usOccMind'&&s.x&&s.x.occ===10;}))push('National Institute for Occupational Safety and Health');
       if((t1||[]).some(function(s){return s.f==='usOccMind'&&s.x&&(s.x.occ===8||s.x.occ>=11);}))push('Centers for Disease Control and Prevention');
       if(used('usFraudSex'))push('Bureau of Justice Statistics');
-      if(used('usSelfHealth'))push('Agency for Healthcare Research and Quality');
+      if(used('usSelfHealth')||used2('usChronic')||used2('usCoverage'))push('Agency for Healthcare Research and Quality');
+      if(used2('usWorkClass'))push('U.S. Bureau of Labor Statistics');
+      if(used2('usUI'))push('U.S. Department of Labor');
+      if(used2('usTenure'))push('National Bureau of Economic Research');
+      if(used2('usPriorCrash'))push('California Department of Motor Vehicles');
+      if(used2('usCarIns')){push('National Highway Traffic Safety Administration');push('Insurance Research Council');}
+      if(used2('usCredit'))push('Board of Governors of the Federal Reserve System');
       if((t1||[]).concat(t2||[]).some(function(s){return s&&s.f==='income'&&s.x&&s.x.p;}))push('U.S. Bureau of Economic Analysis');
       return out;
     }
@@ -114,6 +121,7 @@
       districtLevel:function(sido,sgg){var d=F.districtEffect(sido,sgg);return d?d.level:'type';},
       worksAt:function(occ){var w=F.workEffect(occ);return !!(w&&w.work);},
       regionYears:function(){var R=get('RORRegion');return R&&R.meta?R.meta.years:null;},
+      s2Tables:F.s2Tables(),
       sources:sources,facts:facts
     });
   }
