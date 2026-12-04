@@ -185,21 +185,6 @@ http://rorlabs.ai, http://www.rorlabs.ai {
 	}
 }
 ''')
-wr(R + '/Caddyfile.cutover', '# rorlabs.ai DNS를 KVM4로 돌린 뒤 이 파일을 Caddyfile 로 교체\n' + common + '''
-www.rorlabs.ai {
-	redir https://rorlabs.ai{uri} permanent
-}
-
-rorlabs.ai {
-	encode zstd gzip
-	handle /api/* {
-		reverse_proxy api_ko:3000
-	}
-	handle {
-		reverse_proxy web_ko:80
-	}
-}
-''')
 wr(R + '/nginx.conf', '''server {
     listen 80;
     server_name _;
