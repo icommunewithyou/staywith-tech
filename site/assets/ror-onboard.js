@@ -250,11 +250,13 @@
   /* the sample shown before anyone answers: a real engine run on an average-wage 40-year-old, so it can never
      drift away from what the engine actually produces. */
   var EXAMPLE=null;
+  function exampleAnswers(){
+    return KO?{sido:'서울특별시',sgg:'서초구',age:40,sex:'m',occ:0,hours:2,house:1,income:363,health:1,housing:1,deposit:0,country:'KR',assets:{dep:1000,stock:500,deriv:0,coin:0}}
+            :{age:40,sex:'m',occ:0,house:1,income:4500,health:1,housing:0,country:'US',fx:1,regionCat:1,assets:{dep:12000,stock:6000,deriv:0,coin:0}};
+  }
   function example(){
     if(EXAMPLE)return EXAMPLE;
-    var s=KO?{sido:'서울특별시',sgg:'서초구',age:40,sex:'m',occ:0,hours:2,house:1,income:363,health:1,housing:1,deposit:0,country:'KR',assets:{dep:1000,stock:500,deriv:0,coin:0}}
-            :{age:40,sex:'m',occ:0,house:1,income:4500,health:1,housing:0,country:'US',fx:1,regionCat:1,assets:{dep:12000,stock:6000,deriv:0,coin:0}};
-    try{EXAMPLE=E.stage1(s);EXAMPLE.stage=0;}catch(e){EXAMPLE={m:{},mi:{},idx:0,idxLo:0,idxHi:0,grade:'ok',el:0,elMonths:0,top:[],best:'M7',shares:{},stage:0};}
+    try{EXAMPLE=E.stage1(exampleAnswers());EXAMPLE.stage=0;}catch(e){EXAMPLE={m:{},mi:{},idx:0,idxLo:0,idxHi:0,grade:'ok',el:0,elMonths:0,top:[],best:'M7',shares:{},stage:0};}
     return EXAMPLE;
   }
   function cur(){return state.r2||state.r1||example();}
@@ -912,5 +914,5 @@
   if(state.needsMigration){setTimeout(function(){openSetup(null,true);},800);}
   if(healthStale()){askHealthSoon(1500);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,rankOf:rankOf,incPct:incPct,passField:passField,api:api},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:openList,state:state,engine:E};
+  window.RORLabs={_:{usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:openList,state:state,engine:E};
 })();

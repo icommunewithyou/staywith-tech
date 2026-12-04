@@ -70,6 +70,8 @@ function saveAll() { for (const [name, part] of [['scores', scores], ['accounts'
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { saveAll(); setTimeout(() => process.exit(0), 200); });
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
 const scores = mapStore(FILE, 'scores'), store = scores.data;
+/* age-group figures for the future projection: groups of 50 or more only, one answer per country per hour */
+const cohortAges = require('./cohort-ages.js').cachedAges(() => Object.values(store));
 const persist = scores.save;
 
 const ALLOWED = ['token', 'stage', 'index_total', 'index_modules', 'index_band_95', 'factors', 'cohort_key', 'data_completeness', 'source_mode', 'versions'];
@@ -170,7 +172,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     const del = req.method === 'DELETE' && url.pathname.match(/^\/api\/scores\/([0-9a-f-]{36})$/i);
-    if (del) { const had = !!store[del[1]]; delete store[del[1]]; persist(); return json(res, 200, { ok: true, deleted: had }); }
+    if (del) { const had = !!store[del[1]]; delete store[del[1]]; persist(); if (had) cohortAges.forget(); return json(res, 200, { ok: true, deleted: had }); }
 
     if (req.method === 'GET' && url.pathname === '/api/cohort') {
       const key = cohortKey({ country: url.searchParams.get('country') || '', age_band: url.searchParams.get('age_band') || '', region: url.searchParams.get('region') || '', occ: url.searchParams.get('occ') || '' });
@@ -178,6 +180,7 @@ const server = http.createServer(async (req, res) => {
     }
     /* ---- offers from businesses. The list is the same for everyone and asks for no account, so fetching it says nothing
        about who is asking; the browser of someone who agreed applies each filter itself and shows what fits. ---- */
+    if (req.method === 'GET' && url.pathname === '/api/cohort/ages') return json(res, 200, cohortAges(url.searchParams.get('country') || ''));
     if (req.method === 'GET' && url.pathname === '/api/offers') return json(res, 200, offers.list());
     /* shown / opened: a bare count, nothing about who */
     if (req.method === 'POST' && url.pathname === '/api/offers/hit') {

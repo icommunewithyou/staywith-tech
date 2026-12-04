@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261204h">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261204i">
 </head>
 <body>
 <nav class="nav">
@@ -131,8 +131,8 @@
         <div class="foot"><a href="#share">Open the studio</a></div>
       </div>
       <div class="tile t-future">
-        <span class="tag phase">Future me · in the works</span>
-        <h3>Keep going as you are and 2036 looks like index 95 to 145.</h3>
+        <span class="tag">Future me</span>
+        <h3 id="futTile">Keep going as you are: where is the index headed in 10 years?</h3>
         <p>Slide out 5, 10 or 20 years and the range widens. Change one habit and watch the number move.</p>
         <div class="foot"><a href="#future">Try the slider</a></div>
       </div>
@@ -231,7 +231,7 @@
   <div class="wrap">
     <div class="future">
       <div>
-        <span class="tag phase">Coming later</span>
+        <span class="tag phase" id="fSample" hidden>Sample</span>
         <h2>Your risk 20 years from now</h2>
         <p>Slide to see where the index is headed if nothing changes. The range widens the further out you look, and changing one habit moves the number right away.</p>
         <input type="range" id="yrs" min="0" max="20" step="5" value="10" aria-label="Years ahead">
@@ -239,11 +239,11 @@
         <label class="switch" style="margin-top:16px"><input type="checkbox" id="leverToggle"> Try this: drive 20% less</label>
       </div>
       <div class="fut-out">
-        <div><div class="k">Year</div><div class="v num" id="fYear">2036</div></div>
-        <div><div class="k">Index then</div><div class="v num" id="fScore">118</div></div>
-        <div><div class="k">Range</div><div class="v num" id="fBand">95-145</div></div>
-        <div><div class="k">Cost per year</div><div class="v num" id="fLoss">$5,290</div></div>
-        <div class="full"><div class="k">Why it moves</div><div class="v" id="fWhy">Getting older pushes health and accident risk up a little each year. Housing and disaster stay flat. Driving tracks how much you drive.</div></div>
+        <div><div class="k">Year</div><div class="v num" id="fYear"></div></div>
+        <div><div class="k">Index then</div><div class="v num" id="fScore"></div></div>
+        <div><div class="k">Range</div><div class="v num" id="fBand"></div></div>
+        <div><div class="k">Cost per year</div><div class="v num" id="fLoss"></div></div>
+        <div class="full"><div class="k">Why it moves</div><div class="v" id="fWhy"></div></div>
       </div>
     </div>
   </div>
@@ -437,24 +437,11 @@
   var card=document.getElementById('shareCard');
   document.querySelectorAll('.skins button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.skins button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');card.setAttribute('data-skin',b.getAttribute('data-skin'));});});
   document.getElementById('amtToggle').addEventListener('change',function(){document.getElementById('shareAmt').hidden=!this.checked;});
-  // future me
-  var yrs=document.getElementById('yrs'),lever=document.getElementById('leverToggle');
-  var base={0:[97,77,123,4358],5:[118,95,145,5288],10:[118,95,145,5288],15:[119,97,147,5371],20:[119,97,147,5371]};
-  function fmt(n){return '$'+(Math.round(n/10)*10).toLocaleString('en-US');}
-  function upd(){
-    var y=+yrs.value,d=base[y].slice(),lift=lever.checked?[-4,-3,-5,-170]:[0,0,0,0];
-    document.getElementById('fYear').textContent=2026+y;
-    document.getElementById('fScore').textContent=d[0]+lift[0];
-    document.getElementById('fBand').textContent=(d[1]+lift[1])+'-'+(d[2]+lift[2]);
-    document.getElementById('fLoss').textContent=fmt(d[3]+lift[3]);
-    document.getElementById('fWhy').textContent=(y===0?'That’s today’s index. ':'Getting older pushes health and accident risk up a little each year. Housing and disaster stay flat. ')+(lever.checked?'Drive 20% less and driving costs you less.':'Driving tracks how much you drive.');
-  }
-  yrs.addEventListener('input',upd);lever.addEventListener('change',upd);upd();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}
 })();
 </script>
 <nav class="chap" aria-label="Sections"><a href="#today">Index</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#ideas">Ideas</a><a href="#privacy">My data</a></nav>
-<script src="/assets/ror-core.js?v=20261204h" defer data-load="/assets/ror-onboard.js?v=20261204h|/assets/ror-files.js?v=20261204h|/assets/ror-places.js?v=20261204h|/assets/ror-account.js?v=20261204h|/assets/ror-offers.js?v=20261204h|/assets/ror-risk.js?v=20261204h|/assets/ror-hero.js?v=20261204h"></script>
-<script src="/assets/ror-suggest.js?v=20261204h" defer></script>
+<script src="/assets/ror-core.js?v=20261204i" defer data-load="/assets/ror-onboard.js?v=20261204i|/assets/ror-future.js?v=20261204i|/assets/ror-files.js?v=20261204i|/assets/ror-places.js?v=20261204i|/assets/ror-account.js?v=20261204i|/assets/ror-offers.js?v=20261204i|/assets/ror-risk.js?v=20261204i|/assets/ror-hero.js?v=20261204i"></script>
+<script src="/assets/ror-suggest.js?v=20261204i" defer></script>
 </body>
 </html>
