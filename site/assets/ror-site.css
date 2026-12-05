@@ -185,6 +185,43 @@ section.block{padding:64px 0}
 .vote{display:flex;gap:10px;align-items:center}
 .vote button{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-pill);padding:8px 14px;font-weight:700;cursor:pointer;color:var(--ink)}
 .vote button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* live feed (ror-feed.js) */
+#feedApp{display:grid;gap:14px;min-width:0}
+#feedApp [hidden]{display:none!important}
+#feedList{display:grid;gap:14px}
+.feed-writer,.feed-consent{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);padding:16px 18px}
+.feed-new,.feed-join,.feed-consent{display:grid;gap:12px}
+.feed-join .btn{justify-self:start}
+.feed-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.feed-row .btn{margin-left:auto}
+.feed-field{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted);flex:1;min-width:150px}
+.feed-new select,.feed-filters select,.feed-text,.freply-text{font:inherit;font-size:16px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+.feed-filters select{width:auto;flex:1;min-width:130px;background:var(--surface)}
+.feed-text{resize:vertical;min-height:88px}
+.feed-hint,.feed-as,.feed-left,.feed-health,.feed-empty,.feed-join p{font-size:13px;color:var(--muted)}
+.feed-as{overflow-wrap:anywhere}
+.feed-health{background:var(--surface-2);border-radius:12px;padding:10px 12px}
+.feed-note{min-height:1.4em;font-size:14px;font-weight:700;color:var(--ink)}
+.feed-note.ok{color:var(--good)}
+.feed-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.feed-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.feed-tab{font:inherit;font-size:13px;font-weight:700;border-radius:var(--radius-pill);padding:8px 14px;min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.feed-tab.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.feed-bar{display:flex;gap:10px;flex-wrap:wrap}
+.feed-consent p{font-size:14px}
+.fpost .body,.fpost .who b{overflow-wrap:anywhere}
+.fbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.fbar button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:8px 10px;min-height:44px;border-radius:12px}
+.fbar button:hover:not(:disabled){background:var(--surface-2);color:var(--ink)}
+.fbar button.on{color:var(--navy);font-weight:800}
+.fbar button:disabled{opacity:.55;cursor:default}
+.freplies{display:grid;gap:10px;padding-left:12px;border-left:2px solid var(--line)}
+.freply p{font-size:14px;overflow-wrap:anywhere}
+.freply .fbar{border-top:0;padding-top:0}
+.freply-new{display:flex;gap:8px;flex-wrap:wrap}
+.freply-new .freply-text{flex:1;min-width:160px;width:auto}
+.feed-more{justify-self:center}
+.feed-tab:focus-visible,.fbar button:focus-visible,#feedApp select:focus-visible,.feed-text:focus-visible,.freply-text:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .vote .cnt{font-family:Sora,var(--kr);color:var(--muted);font-size:13px}
 .cats{display:flex;flex-wrap:wrap;gap:6px}
 .cats span{font-size:12px;padding:4px 10px;border-radius:var(--radius-pill);border:1px solid var(--line);color:var(--muted)}
@@ -483,9 +520,9 @@ html:not(.nav-solid) .chap{opacity:0;pointer-events:none;transform:translate(-50
 /* review fixes: white text needs a deep blue fill in both themes (dark --blue is a light tint for text) */
 .t-score{background:#3F39FC}
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]) .btn-navy,:root:not([data-theme="light"]) .vote button.on,:root:not([data-theme="light"]) .chat .u,:root:not([data-theme="light"]) .ob-b.nv,:root:not([data-theme="light"]) .ob-u,:root:not([data-theme="light"]) .rk-chips button.on,:root:not([data-theme="light"]) .post .who .av.me{color:#141414}
+  :root:not([data-theme="light"]) .btn-navy,:root:not([data-theme="light"]) .feed-tab.on,:root:not([data-theme="light"]) .vote button.on,:root:not([data-theme="light"]) .chat .u,:root:not([data-theme="light"]) .ob-b.nv,:root:not([data-theme="light"]) .ob-u,:root:not([data-theme="light"]) .rk-chips button.on,:root:not([data-theme="light"]) .post .who .av.me{color:#141414}
 }
-:root[data-theme="dark"] .btn-navy,:root[data-theme="dark"] .vote button.on,:root[data-theme="dark"] .chat .u,:root[data-theme="dark"] .ob-b.nv,:root[data-theme="dark"] .ob-u,:root[data-theme="dark"] .rk-chips button.on,:root[data-theme="dark"] .post .who .av.me{color:#141414}
+:root[data-theme="dark"] .btn-navy,:root[data-theme="dark"] .feed-tab.on,:root[data-theme="dark"] .vote button.on,:root[data-theme="dark"] .chat .u,:root[data-theme="dark"] .ob-b.nv,:root[data-theme="dark"] .ob-u,:root[data-theme="dark"] .rk-chips button.on,:root[data-theme="dark"] .post .who .av.me{color:#141414}
 /* short screens (a phone held sideways): no 640px floor, tighter stack so the start button stays on the first screen */
 @media (max-height:500px){
   .hero{height:calc(100dvh - 24px);min-height:300px}

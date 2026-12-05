@@ -21,6 +21,10 @@ const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 const normAns = s => String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, '');
 const normId = s => String(s || '').normalize('NFC').trim().toLowerCase();
 const normEmail = s => String(s || '').trim();
+/* IDs are shown to other people in the feed, so none may pass for the operator */
+const RESERVED_IDS = ['admin', 'administrator', 'staff', 'moderator', 'operator', 'support', 'official', '운영자', '관리자', '운영진'];
+const RESERVED_PARTS = ['rorlabs', 'ror_labs', 'staywith', '운영자', '관리자'];
+function reserved(id) { const n = normId(id); return RESERVED_IDS.includes(n) || RESERVED_PARTS.some(part => n.includes(part)); }
 
 function init(dataDir, mail) {
   const KFILE = path.join(dataDir, 'server-key.json'), AFILE = path.join(dataDir, 'accounts.json');
@@ -36,7 +40,7 @@ function init(dataDir, mail) {
   function copyRec(r) { return { salt: r.salt, seals: r.seals.map(x => ({ iv: x.iv, ct: x.ct })) }; }
   function validToken(t) { return typeof t === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(t); }
 
-  function check(id) { id = String(id || ''); if (!ID_RE.test(id)) return { ok: false, reason: 'format' }; return { ok: true, available: !store[h(normId(id))] }; }
+  function check(id) { id = String(id || ''); if (!ID_RE.test(id)) return { ok: false, reason: 'format' }; return { ok: true, available: !store[h(normId(id))] && !reserved(id) }; }
   function register(b) {
     b = b || {}; const id = String(b.id || '');
     if (!ID_RE.test(id)) return { error: 'id' };
@@ -52,6 +56,7 @@ function init(dataDir, mail) {
       if (typeof b.marketing === 'boolean' && b.marketing !== !!(store[k].mk && store[k].mk.on)) { store[k].mk = { on: b.marketing, at: Date.now(), push: b.marketing ? pushOf(b) : null }; persist(); }
       return { ok: true };
     }
+    if (reserved(id)) return { error: 'reserved' };
     const now = Date.now();
     store[k] = { id_enc: seal(id), rec: b.rec ? copyRec(b.rec) : null, token_hash: h(b.token), at: now, uid: crypto.randomBytes(16).toString('hex') };
     store[k].tos = now;
@@ -117,7 +122,13 @@ function init(dataDir, mail) {
     if (!k) return null;
     try { return unseal(store[k].id_enc); } catch (e) { return null; }
   }
+  /* for the feed: the account behind an ID and token, with the ID as it was registered and when */
+  function member(id, token) {
+    const r = auth(id, token);
+    if (!r) return null;
+    try { return { key: linkOf(h(normId(id)), r), name: unseal(r.id_enc), since: r.at || 0 }; } catch (e) { return null; }
+  }
   function stats() { return { accounts: Object.keys(store).length, marketing: Object.values(store).filter(r => r.mk && r.mk.on).length, mail: mail.configured }; }
-  return { check, register, update, marketing, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf, flush: file.flush };
+  return { check, register, update, marketing, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf, member, flush: file.flush };
 }
 module.exports = { init, ID_RE, EMAIL_RE };

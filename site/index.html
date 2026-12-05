@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261205a">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261205b">
 </head>
 <body>
 <nav class="nav">
@@ -144,44 +144,19 @@
 <section class="block" id="feed">
   <div class="wrap">
     <div class="sec-head">
-      <div><h2>A feed of what people like you changed</h2><p>This feed is a sample for now. When it is live, posts will come from groups of 50 or more people of similar age, area and job, plus the research behind each one. You will see how far the index moved, never who moved it.</p></div>
+      <div><h2>A feed where people share what worked</h2><p>People who signed up post short tips and talk under their ID, by state and by risk area. Anyone can read. You choose what to post: your answers and your index are never posted for you.</p></div>
     </div>
     <div class="feedwrap">
-      <div style="display:grid;gap:18px">
-        <article class="post">
-          <div class="who"><div class="av">G</div><div><b>Sample group · 50s · office workers</b>2,140 people · sample data</div><span style="margin-left:auto" class="tag">sample</span></div>
-          <div class="body">The most common change this month was <strong>driving less</strong>. Nothing else cut what driving costs as much.</div>
-          <div class="stat"><div><div class="k">Did it</div><div class="v num">61%</div></div><div><div class="k">Index change</div><div class="v num" style="color:var(--good)">−4</div></div><div><div class="k">If you did it</div><div class="v num">−3 to −5</div></div></div>
-          <div class="react"><button type="button">↑ 318</button><button type="button"><i class="ph ph-chat-circle" aria-hidden="true"></i> 42</button><button type="button">Add to my list</button></div>
-        </article>
-        <article class="post">
-          <div class="who"><div class="av me">Me</div><div><b>You · private</b>Stays on your device</div></div>
-          <div class="body">Scheduled my annual physical. My health index should drop <strong>by about 1</strong> when it recalculates next month.</div>
-          <div class="react"><span>Three months in a row with at least one thing done</span></div>
-        </article>
-        <article class="post">
-          <div class="who"><div class="av">P</div><div><b>Sample poll · Money group</b>1,204 votes</div></div>
-          <div class="body">Which one would you do first?</div>
-          <div class="poll" id="poll">
-            <button type="button" style="--w:54%"><i></i><span>Build a 3-month emergency fund<em>54%</em></span></button>
-            <button type="button" style="--w:31%"><i></i><span>Pay off the 4% loan<em>31%</em></span></button>
-            <button type="button" style="--w:15%"><i></i><span>Raise my insurance deductible<em>15%</em></span></button>
-          </div>
-          <div class="react"><span id="pollMsg">A sample poll. Your tap is not sent or saved.</span></div>
-        </article>
+      <div id="feedApp">
+        <div id="feedList"><p class="feed-empty">Loading the feed…</p></div>
+        <noscript><p class="feed-empty">The feed needs JavaScript to load.</p></noscript>
       </div>
       <div style="display:grid;gap:18px">
         <article class="post">
-          <div class="who"><div class="av ev">E</div><div><b>Read · rorlabs.io</b>Money · 3 min</div></div>
+          <div class="who"><div class="av ev">E</div><div><b>Read · rorlabs.io</b>Money · 3 min</div><span style="margin-left:auto" class="tag">sample</span></div>
           <div class="body">Why three months of savings does more for you than paying off a 4% loan. The math and the sources are all there.</div>
           <div class="cats"><span>Health</span><span>Accidents</span><span>Driving</span><span>Money</span><span>Home</span><span>Crime</span><span>Disaster</span><span>Mind</span><span>Legal</span></div>
           <div class="react"><button type="button">↑ 92</button><button type="button">Save</button><button type="button">Share</button></div>
-        </article>
-        <article class="post">
-          <div class="who"><div class="av" style="background:var(--warn)">V</div><div><b>Up next</b>Tell us what we should price</div></div>
-          <div class="body">A sample group of delivery drivers in their 20s suggested "extreme heat on outdoor jobs." At 1,000 votes it goes to review.</div>
-          <div class="vote"><button type="button" id="voteBtn">Vote</button><span class="cnt" id="voteCnt">998 / 1,000</span></div>
-          <div class="react"><span>We build what people ask for most first.</span></div>
         </article>
         <article class="post">
           <div class="who"><div class="av" style="background:#201E1E">R</div><div><b>Your data receipt</b>As of Sep 1</div></div>
@@ -281,14 +256,14 @@
       </div></div>
       <div class="phone"><div class="screen">
         <div class="sbar"><span>9:41</span><span>●●●</span></div>
-        <div class="shead"><b>Feed</b><span class="tag live">50+ people</span></div>
+        <div class="shead"><b>Feed</b><span class="tag live">By state</span></div>
         <div class="sbody">
-          <div class="mini"><div class="feedmini"><div class="av">G</div><div class="tx"><b>Sample group · 50s · office</b>61% cut their driving and their index fell 4.<div class="re"><span>↑ 318</span><span><i class="ph ph-chat-circle" aria-hidden="true"></i> 42</span><span>Add</span></div></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--warn);color:#fff">V</div><div class="tx"><b>Up next</b>"Extreme heat on outdoor jobs" · 998 / 1,000<div class="re"><span>Vote</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av">A</div><div class="tx"><b>Example · CA · Driving · Tip</b>I moved my commute 30 minutes earlier and miss the worst hour.<div class="re"><span>Helpful · 12</span><span>Reply · 3</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--warn);color:#fff">B</div><div class="tx"><b>Example · NY · Money · Tip</b>One automatic transfer the day after payday.<div class="re"><span>Helpful · 8</span><span>Reply · 1</span></div></div></div></div>
+          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--blue);color:#fff">C</div><div class="tx"><b>Example · TX · Talk</b>Does anyone else find summer driving harder here?<div class="re"><span>Reply · 5</span></div></div></div></div>
           <div class="mini"><div class="feedmini"><div class="av" style="background:#201E1E;color:#fff">E</div><div class="tx"><b>Read · Social</b>Can loneliness be priced? How we turn isolation into a number.<div class="re"><span>4 min</span><span>Save</span></div></div></div></div>
-          <div class="mini"><div class="feedmini"><div class="av" style="background:var(--blue);color:#fff">Me</div><div class="tx"><b>You · private</b>Physical scheduled. About −1 next month.<div class="re"><span>Streak 3 mo</span></div></div></div></div>
         </div>
-        <div class="sfoot"><i></i>Groups post here, not people</div>
+        <div class="sfoot"><i></i>You choose what to post</div>
         <div class="tabs"><div><i></i>Today</div><div class="on"><i></i>Feed</div><div><i></i>Ask</div><div><i></i>Actions</div><div><i></i>Me</div></div>
       </div></div>
       <div class="phone"><div class="screen">
@@ -405,7 +380,7 @@
 
 <footer>
   <div class="wrap">
-    <div>© 2026 ROR Labs · The numbers, groups and polls on this page are samples, not real users.</div>
+    <div>© 2026 ROR Labs · The numbers and groups on this page are samples. Posts in the feed are written by people who signed up.</div>
     <div><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Use</a> · <a href="/health-data.html">Consumer Health Data Privacy Policy</a> · <a href="/business.html">For businesses</a></div>
   </div>
   <div class="wordmark" aria-hidden="true">ROR LABS</div>
@@ -424,15 +399,6 @@
     root.setAttribute('data-theme',next);
     try{localStorage.setItem('ror-theme',next);}catch(e){}
   });
-  // poll
-  var poll=document.getElementById('poll');
-  poll.addEventListener('click',function(e){
-    if(poll.classList.contains('voted'))return;
-    if(e.target.closest('button')){poll.classList.add('voted');document.getElementById('pollMsg').textContent='This is a sample poll. Nothing was sent or saved.';}
-  });
-  // vote
-  var vb=document.getElementById('voteBtn'),vc=document.getElementById('voteCnt'),voted=false;
-  vb.addEventListener('click',function(){voted=!voted;vb.classList.toggle('on',voted);vb.textContent=voted?'Voted':'Vote';vc.textContent=voted?'999 / 1,000':'998 / 1,000';});
   // share studio
   var card=document.getElementById('shareCard');
   document.querySelectorAll('.skins button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.skins button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');card.setAttribute('data-skin',b.getAttribute('data-skin'));});});
@@ -441,7 +407,8 @@
 })();
 </script>
 <nav class="chap" aria-label="Sections"><a href="#today">Index</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#ideas">Ideas</a><a href="#privacy">My data</a></nav>
-<script src="/assets/ror-core.js?v=20261205a" defer data-load="/assets/ror-onboard.js?v=20261205a|/assets/ror-future.js?v=20261205a|/assets/ror-ask.js?v=20261205a|/assets/ror-files.js?v=20261205a|/assets/ror-places.js?v=20261205a|/assets/ror-account.js?v=20261205a|/assets/ror-offers.js?v=20261205a|/assets/ror-risk.js?v=20261205a|/assets/ror-hero.js?v=20261205a"></script>
-<script src="/assets/ror-suggest.js?v=20261205a" defer></script>
+<script src="/assets/ror-core.js?v=20261205b" defer data-load="/assets/ror-onboard.js?v=20261205b|/assets/ror-future.js?v=20261205b|/assets/ror-ask.js?v=20261205b|/assets/ror-files.js?v=20261205b|/assets/ror-places.js?v=20261205b|/assets/ror-account.js?v=20261205b|/assets/ror-offers.js?v=20261205b|/assets/ror-risk.js?v=20261205b|/assets/ror-hero.js?v=20261205b"></script>
+<script src="/assets/ror-suggest.js?v=20261205b" defer></script>
+<script src="/assets/ror-feed.js?v=20261205b" defer></script>
 </body>
 </html>

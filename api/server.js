@@ -53,6 +53,34 @@ const mail = MAIL.init();
 const account = ACCOUNT.init(DATA_DIR, mail);
 /* "Pass it on": tips visitors leave, shown only after the operator approves them (suggest.js) */
 const suggest = require('./suggest.js').init(DATA_DIR);
+/* where a feed post can be from: the fifty states and the District */
+const FEED_REGIONS = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+/* the community feed (feed.js). An account is "fresh" for its first day: smaller allowance, and its reports do not count toward hiding */
+const FEED_FRESH_DEFAULT_MS = 24 * 3600000;
+/* a setting that is not a number of milliseconds is ignored, or every account would count as established */
+const FEED_FRESH_SET = Number(process.env.FEED_FRESH_MS);
+const FEED_FRESH_MS = process.env.FEED_FRESH_MS !== undefined && process.env.FEED_FRESH_MS !== '' && Number.isFinite(FEED_FRESH_SET) && FEED_FRESH_SET >= 0 ? FEED_FRESH_SET : FEED_FRESH_DEFAULT_MS;
+const feed = require('./feed.js').init(DATA_DIR, { regions: FEED_REGIONS });
+const FEED_STATUS = { rate: 429, full: 429, account: 403, consent: 403, blocked: 403, forbidden: 403, own: 403, none: 404 };
+const SIGNUPS_PER_DAY = 5;
+const signups = require('./suggest.js').counter(24 * 3600000, Date.now);
+/* the operator hears when reports hide something, at most once an hour; the note carries no text and no ID */
+const OPERATOR_EMAIL = process.env.OPERATOR_EMAIL || '';
+const ALERT_GAP_MS = 3600000;
+let lastFeedAlert = 0;
+function feedAlert() {
+  if (!OPERATOR_EMAIL || !mail.configured || Date.now() - lastFeedAlert < ALERT_GAP_MS) return;
+  lastFeedAlert = Date.now();
+  mail.send(OPERATOR_EMAIL, 'Feed: something was hidden by reports', 'Reports have hidden a post or a reply in the feed. Open the feed operator page to look at it.')
+    .then(r => { if (!r.sent) console.log('feed: operator note not sent'); }, e => console.log('feed: operator note not sent (' + e.message + ')'));
+}
+/* who is writing in the feed: the account once its token checks out, with the ID as registered */
+function feedMember(b) {
+  const a = b && b.account;
+  const m = a && typeof a === 'object' && typeof a.id === 'string' && typeof a.token === 'string' ? account.member(a.id, a.token) : null;
+  return m ? { key: m.key, name: m.name, fresh: Date.now() - m.since < FEED_FRESH_MS } : null;
+}
+function feedAnswer(res, r) { return json(res, r.error ? (FEED_STATUS[r.error] || 400) : 200, r); }
 /* offers from businesses for people who agreed to marketing (offers.js), and enquiries from businesses (inquiry.js) */
 const OFFERS_MIN_COUNT = require('./offers.js').MIN_COUNT;
 const offers = require('./offers.js').init(DATA_DIR);
@@ -66,7 +94,7 @@ function senderOf(b) {
 /* where an alert can reach this browser, when it sends its push address along */
 function pushIdOf(b) { return b && typeof b.endpoint === 'string' && b.endpoint.length < 1024 ? push.idOf(b.endpoint) : undefined; }
 /* a stop request: write everything that is still waiting to disk, then leave */
-function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['offers', offers], ['inquiry', inquiry]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
+function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['feed', feed], ['offers', offers], ['inquiry', inquiry]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { saveAll(); setTimeout(() => process.exit(0), 200); });
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
 const scores = mapStore(FILE, 'scores'), store = scores.data;
@@ -256,13 +284,44 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'POST' && url.pathname === '/api/suggest/decide') { const r = suggest.decide(await readBody(req)); return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r); }
     }
+    /* ---- the community feed: anyone reads; a signed-up account posts, replies, marks and reports; the operator key moderates ---- */
+    if (req.method === 'GET' && url.pathname === '/api/feed') {
+      const q = url.searchParams;
+      return json(res, 200, feed.list({ region: q.get('region'), area: q.get('area'), kind: q.get('kind'), sort: q.get('sort'), after: q.get('after') }));
+    }
+    if (req.method === 'POST' && ['/api/feed', '/api/feed/reply', '/api/feed/helpful', '/api/feed/report', '/api/feed/delete'].includes(url.pathname)) {
+      if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
+      const b = await readBody(req);
+      const who = feedMember(b);
+      if (!who) return json(res, 403, { error: 'account' });
+      const m = { key: who.key, name: who.name, fresh: who.fresh, ip, agree: b.agree === true, postId: b.postId, replyId: b.replyId, text: b.text };
+      if (url.pathname === '/api/feed') return feedAnswer(res, feed.post(Object.assign(m, { kind: b.kind, area: b.area, region: b.region })));
+      if (url.pathname === '/api/feed/reply') return feedAnswer(res, feed.reply(m));
+      if (url.pathname === '/api/feed/helpful') return feedAnswer(res, feed.helpful(m));
+      if (url.pathname === '/api/feed/delete') return feedAnswer(res, feed.remove(m));
+      const r = feed.report(m);
+      if (r.hidden) feedAlert();
+      /* the reporter is not told whether theirs was the report that hid it */
+      return feedAnswer(res, r.error ? r : { ok: true });
+    }
+    if (url.pathname === '/api/feed/admin' || url.pathname === '/api/feed/decide') {
+      if (!operator(req, res, ip)) return;
+      if (req.method === 'GET' && url.pathname === '/api/feed/admin') return json(res, 200, Object.assign(feed.admin(), { stats: feed.stats() }));
+      if (req.method === 'POST' && url.pathname === '/api/feed/decide') return feedAnswer(res, feed.decide(await readBody(req)));
+    }
     /* ---- accounts: ID for the feed + recovery. ID encrypted at rest, no e-mail stored; passphrase only inside the answer-sealed blob ---- */
     if (req.method === 'POST' && url.pathname === '/api/account/check') { const b = await readBody(req); return json(res, 200, account.check(b && b.id)); }
-    if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); const r = account.register(Object.assign({}, b, { pushId: pushIdOf(b) })); return json(res, r.error ? (r.error === 'taken' ? 409 : 400) : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); /* a new ID (not the same browser asking again) counts toward the day's sign-ups from this address */
+      const isNew = !!b && account.check(b.id).available === true;
+      if (isNew && signups.count(ip) >= SIGNUPS_PER_DAY) return json(res, 429, { error: 'rate' });
+      const r = account.register(Object.assign({}, b, { pushId: pushIdOf(b) }));
+      if (isNew && !r.error) signups.add(ip);
+      return json(res, r.error ? (r.error === 'taken' ? 409 : 400) : 200, r);
+    }
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
     if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const r = account.marketing(Object.assign({}, b, { pushId: pushIdOf(b) })); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/status') { const b = await readBody(req); const r = account.status(b); return json(res, r.error ? 403 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) suggest.forget(key); return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); } return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang, ip); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
     /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */
     if (req.method === 'POST' && url.pathname === '/api/places/pair') { const b = await readBody(req); return json(res, 200, places.pair(b || {})); }

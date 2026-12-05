@@ -12,9 +12,9 @@
   var KO=/^ko/i.test(document.documentElement.lang||'')||/[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
   var enc=new TextEncoder(), dec=new TextDecoder();
   var T=KO?{
-    title:'가입하고 내 정보 잠그기', lead:'아이디는 피드에서 보이는 이름이에요. 비밀구절은 이 기기의 내 정보를 잠급니다. 아이디는 서버에 암호화해 두고, 비밀구절과 이메일은 서버에 없어요.',
+    title:'가입하고 내 정보 잠그기', lead:'아이디는 피드에서 다른 사람에게 보이는 이름이에요. 비밀구절은 이 기기의 내 정보를 잠급니다. 아이디는 서버에 암호화해 두고, 비밀구절과 이메일은 서버에 없어요.',
     id:'아이디', email:'받을 이메일', idHint:'아이디 2~20자(한글·영문·숫자·_). 이메일은 받지 않아요.',
-    idBad:'아이디는 2~20자, 한글·영문·숫자·_만 돼요', emailBad:'이메일 주소를 확인해 주세요', idTaken:'이미 쓰는 아이디예요',
+    idBad:'아이디는 2~20자, 한글·영문·숫자·_만 돼요', emailBad:'이메일 주소를 확인해 주세요', idTaken:'이미 쓰고 있거나 쓸 수 없는 아이디예요',
     passHint:'비밀구절은 6자 이상 20자 이내. 한글, 영문, 숫자, 기호 다 돼요. 확인 칸은 눈 모양으로 보이게 할 수 있어요.',
     qTitle:'비밀구절을 잊었을 때를 위한 질문 5개', qHint:'하나만 맞아도 찾을 수 있어요. 답은 기기와 서버에 잠겨 있고 서버는 잠긴 답을 읽을 수 없어요. 이메일로 찾기를 요청하면 확인을 위해 답이 한 번 전송되고 저장되지 않아요. 띄어쓰기와 대소문자는 구분하지 않아요. 아이디는 꼭 기억해 두세요.',
     questions:['태어난 곳(도시)은?','가장 좋아하는 태양계 행성은?','첫 반려동물 이름이나 어릴 적 별명은?','가장 좋아하는 음식은?','처음 다닌 학교 이름은?'],
@@ -34,9 +34,9 @@
     rqTitle:'비밀구절 찾기 설정', rqLead:'비밀구절을 잊어도 다시 들어올 수 있게 질문 5개에 답해 주세요. 계속하려면 꼭 필요해요.', rqSave:'저장', rqDone:'찾기 설정을 저장했어요', rqForgot:'비밀구절이 기억나지 않으면 내 자료에서 “전부 삭제”를 하고 새로 시작해 주세요.',
     cardPw:'비밀구절', cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 필요 없어요.', cardGo:'가입', cardIn:'가입한 아이디', cardMk:'기업의 마케팅 알림 받기', mkOn:'기업 알림을 켰어요', mkOff:'기업 알림을 껐어요', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.'
   }:{
-    title:'Sign up and lock my data', lead:'Your ID names your account. The passphrase locks your data on this device. Your ID is stored encrypted on the server. Your passphrase and email never are.',
+    title:'Sign up and lock my data', lead:'Your ID is the name other people see when you post in the feed. The passphrase locks your data on this device. Your ID is stored encrypted on the server. Your passphrase and email never are.',
     id:'ID', email:'Email to send it to', idHint:'ID: 2–20 characters (letters, numbers, _). We don’t collect your email.',
-    idBad:'ID must be 2–20 letters, numbers, or _', emailBad:'Check the email address', idTaken:'That ID is taken',
+    idBad:'ID must be 2–20 letters, numbers, or _', emailBad:'Check the email address', idTaken:'That ID is taken or can’t be used',
     passHint:'Passphrase: 6–20 characters. Letters, numbers, and symbols all work. Tap the eye to show the second box.',
     qTitle:'Five questions in case you forget your passphrase', qHint:'One correct answer is enough. Answers are sealed on your device and the server, and the server can’t read the sealed copy. If you ask for a recovery email, your answers are sent once to check them and are not kept. Spacing and capitalization don’t matter. Be sure to remember your ID.',
     questions:['What city were you born in?','What’s your favorite planet in the solar system?','What was your first pet’s name or childhood nickname?','What’s your favorite food?','What was the first school you attended?'],
@@ -48,7 +48,7 @@
     cpTitle:'Change passphrase', cpLead:'Enter the new passphrase and answer the five questions again to rebuild the recovery seal.', cpDone:'Passphrase changed',
     eaTitle:'Create an ID', eaLead:'Pick an ID for the feed and answer five questions for passphrase recovery.', later:'Later', make:'Create',
     idLbl:'ID',
-    suTitle:'Sign up', suLead:'Just an ID and a passphrase. No email, no phone number. Your ID names your account, and the passphrase locks your data on this device.',
+    suTitle:'Sign up', suLead:'Just an ID and a passphrase. No email, no phone number. Your ID is the name other people see in the feed, and the passphrase locks your data on this device.',
     tos:'I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. (Required)',
     mk:'Send me marketing alerts in this browser from businesses that work with ROR Labs. They may include ways to lower my risks. Those businesses don’t get my ID or my data. (Optional. I can turn it off at any time.)',
     tosPop:'You need to agree to the Terms of Use and the Privacy Policy to use ROR Labs. Without that, we can’t sign you up.', ok:'OK', suGo:'Sign up',

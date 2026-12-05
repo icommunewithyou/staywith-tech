@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Feed · review</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261205b">
+<style>
+  body{padding:32px 0 80px}
+  .adm{max-width:760px;margin:0 auto;padding:0 20px;display:grid;gap:18px}
+  .adm-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .adm h1{font-size:26px;font-weight:800}
+  .adm h2{font-size:18px;font-weight:800;margin-top:14px}
+  .adm-lang{display:flex;gap:6px}
+  .adm-lang button{font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:6px 14px;min-height:44px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+  .adm-lang button[aria-pressed="true"]{border-color:var(--navy);color:var(--navy)}
+  .adm-key{display:flex;gap:10px;flex-wrap:wrap}
+  .adm-key input{flex:1;min-width:220px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .adm-msg{color:var(--muted);min-height:1.4em}
+  .adm-list{display:grid;gap:12px}
+  .adm-row{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;gap:10px}
+  .adm-row.sub{margin-left:18px;background:var(--surface-2)}
+  .adm-k{font-size:12px;font-weight:700;color:var(--muted)}
+  .adm-t{overflow-wrap:anywhere}
+  .adm-b{display:flex;gap:8px;flex-wrap:wrap}
+  .adm-b button{font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;min-height:44px;border:2px solid var(--navy);background:transparent;color:var(--navy);cursor:pointer}
+  .adm-b button.go{background:var(--navy);color:#fff}
+  .adm-lang button:focus-visible,.adm-b button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .adm-b button.go{color:#141414}}
+  :root[data-theme="dark"] .adm-b button.go{color:#141414}
+</style>
+</head>
+<body>
+<main class="adm">
+  <div class="adm-top">
+    <h1 id="title"></h1>
+    <div class="adm-lang" role="group" aria-label="Language / 언어">
+      <button type="button" data-lang="ko" lang="ko">한국어</button>
+      <button type="button" data-lang="en" lang="en">English</button>
+    </div>
+  </div>
+  <p class="adm-msg" id="lead"></p>
+  <form class="adm-key" id="keyForm">
+    <input type="password" id="key" autocomplete="off">
+    <button class="btn btn-navy" type="submit" id="openBtn"></button>
+  </form>
+  <p class="adm-msg" id="msg" role="status" aria-live="polite"></p>
+  <h2 id="hiddenH" hidden></h2>
+  <div id="hidden" class="adm-list"></div>
+  <h2 id="recentH" hidden></h2>
+  <div id="recent" class="adm-list"></div>
+  <h2 id="blockedH" hidden></h2>
+  <div id="blocked" class="adm-list"></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var TEXT = {
+    en: {
+      title: 'Feed · review', lead: 'Type the operator key to see the feed. The key is kept only while this page is open.', keyLabel: 'Operator key', open: 'Open', needKey: 'Type the key first.',
+      hidden: 'Hidden by reports', recent: 'Newest posts', blocked: 'Blocked accounts',
+      noHidden: 'Nothing is hidden.', noRecent: 'No posts yet.', noBlocked: 'Nobody is blocked.',
+      remove: 'Remove', restore: 'Put back', block: 'Block this account', unblock: 'Unblock', purge: 'Remove everything by this account',
+      askRemove: 'Remove this for good?', askPurge: 'Remove every post and reply by this account and block it? This cannot be undone.', askBlock: 'Stop this account from posting and replying?',
+      reports: 'reports', helpful: 'helpful', reply: 'Reply', by: 'by', cleared: 'put back earlier', isHidden: 'hidden', unnamed: '(no name kept)',
+      summary: function (s) { return s.posts + ' posts · ' + s.hidden + ' hidden · ' + s.blocked + ' blocked'; },
+      why: { 400: 'That request was not understood.', 403: 'That key was not accepted.', 404: 'That one is already gone.', 429: 'Too many tries. Wait an hour and try again.' }, other: 'The server answered ',
+      areas: { M1: 'Health', M2: 'Accidents', M3: 'Driving', M4: 'Money', M5: 'Home', M6: 'Crime', M7: 'Disaster', M8: 'Mind', M9: 'Legal' }, kinds: { tip: 'Tip', talk: 'Talk' }
+    },
+    ko: {
+      title: '피드 · 검토', lead: '운영자 키를 입력하면 피드를 볼 수 있어요. 키는 이 페이지가 열려 있는 동안만 보관돼요.', keyLabel: '운영자 키', open: '열기', needKey: '키를 먼저 입력해 주세요.',
+      hidden: '신고로 가려진 글', recent: '최근 글', blocked: '차단한 계정',
+      noHidden: '가려진 글이 없어요.', noRecent: '아직 글이 없어요.', noBlocked: '차단한 계정이 없어요.',
+      remove: '삭제', restore: '다시 보이기', block: '이 계정 차단', unblock: '차단 풀기', purge: '이 계정의 글 모두 삭제',
+      askRemove: '완전히 삭제할까요?', askPurge: '이 계정의 글과 답글을 모두 삭제하고 차단할까요? 되돌릴 수 없어요.', askBlock: '이 계정이 글과 답글을 쓰지 못하게 할까요?',
+      reports: '신고', helpful: '도움돼요', reply: '답글', by: '작성', cleared: '전에 다시 보이게 함', isHidden: '가려짐', unnamed: '(이름 없음)',
+      summary: function (s) { return '글 ' + s.posts + '개 · 가려짐 ' + s.hidden + '개 · 차단 ' + s.blocked + '명'; },
+      why: { 400: '요청을 이해하지 못했어요.', 403: '키가 맞지 않아요.', 404: '이미 없는 글이에요.', 429: '너무 많이 시도했어요. 한 시간 뒤에 다시 해 주세요.' }, other: '서버 응답: ',
+      areas: { M1: '건강', M2: '사고', M3: '교통', M4: '돈', M5: '집', M6: '범죄·보안', M7: '재해·환경', M8: '마음·관계', M9: '법·제도' }, kinds: { tip: '팁', talk: '이야기' }
+    }
+  };
+  var lang = /^ko/i.test(navigator.language || '') ? 'ko' : 'en', T = TEXT[lang];
+  var key = '', last = null;
+  var msg = document.getElementById('msg');
+  function el(tag, cls, words) { var e = document.createElement(tag); if (cls) e.className = cls; if (words != null) e.textContent = words; return e; }
+  function api(method, path, body) {
+    return fetch(path, { method: method, cache: 'no-store', headers: body ? { 'X-Admin-Key': key, 'Content-Type': 'application/json' } : { 'X-Admin-Key': key }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { if (!r.ok) throw new Error(T.why[r.status] || T.other + r.status); return r.json(); });
+  }
+  function act(words, cls, body, ask) {
+    var b = el('button', cls, words);
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      if (ask && !window.confirm(ask)) return;
+      api('POST', '/api/feed/decide', body).then(load).catch(function (e) { msg.textContent = e.message; load().catch(function () {}); });
+    });
+    return b;
+  }
+  function row(it, sub) {
+    var box = el('div', 'adm-row' + (sub ? ' sub' : ''));
+    var about = [it.name || T.unnamed, it.replyId ? T.reply : [it.region, T.areas[it.area] || '', T.kinds[it.kind] || ''].filter(Boolean).join(' · '), it.day, T.reports + ' ' + it.reports];
+    if (!it.replyId) about.push(T.helpful + ' ' + (it.helpful || 0));
+    if (it.hidden) about.push(T.isHidden);
+    if (it.cleared) about.push(T.cleared);
+    box.appendChild(el('div', 'adm-k', about.filter(Boolean).join(' · ')));
+    box.appendChild(el('p', 'adm-t', it.text));
+    var target = it.replyId ? { postId: it.postId, replyId: it.replyId } : { postId: it.postId };
+    var bar = el('div', 'adm-b');
+    if (it.hidden) bar.appendChild(act(T.restore, 'go', Object.assign({ action: 'restore' }, target)));
+    bar.appendChild(act(T.remove, '', Object.assign({ action: 'remove' }, target), T.askRemove));
+    bar.appendChild(act(T.block, '', { action: 'block', key: it.key }, T.askBlock));
+    bar.appendChild(act(T.purge, '', { action: 'purge', key: it.key }, T.askPurge));
+    box.appendChild(bar);
+    return box;
+  }
+  function fill(id, words, empty, items, each) {
+    var box = document.getElementById(id), head = document.getElementById(id + 'H');
+    box.textContent = ''; head.textContent = words; head.hidden = false;
+    if (!items.length) { box.appendChild(el('p', 'adm-msg', empty)); return; }
+    items.forEach(function (it) { each(box, it); });
+  }
+  function show(d) {
+    last = d;
+    msg.textContent = T.summary(d.stats || { posts: d.recent.length, hidden: d.hidden.length, blocked: d.blocked.length });
+    fill('hidden', T.hidden, T.noHidden, d.hidden, function (box, it) { box.appendChild(row(it, false)); });
+    fill('recent', T.recent, T.noRecent, d.recent, function (box, it) { box.appendChild(row(it, false)); (it.replies || []).forEach(function (r) { box.appendChild(row(r, true)); }); });
+    fill('blocked', T.blocked, T.noBlocked, d.blocked, function (box, it) {
+      var line = el('div', 'adm-row');
+      line.appendChild(el('p', 'adm-t', it.name || T.unnamed));
+      var bar = el('div', 'adm-b');
+      bar.appendChild(act(T.unblock, '', { action: 'unblock', key: it.key }));
+      line.appendChild(bar);
+      box.appendChild(line);
+    });
+  }
+  function load() { return api('GET', '/api/feed/admin').then(show); }
+  function words() {
+    T = TEXT[lang];
+    document.documentElement.lang = lang;
+    document.title = T.title;
+    document.getElementById('title').textContent = T.title;
+    document.getElementById('lead').textContent = T.lead;
+    document.getElementById('openBtn').textContent = T.open;
+    var input = document.getElementById('key');
+    input.placeholder = T.keyLabel; input.setAttribute('aria-label', T.keyLabel);
+    Array.prototype.forEach.call(document.querySelectorAll('.adm-lang button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === lang ? 'true' : 'false'); });
+    if (last) show(last);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.adm-lang button'), function (b) { b.addEventListener('click', function () { lang = b.getAttribute('data-lang') === 'ko' ? 'ko' : 'en'; words(); }); });
+  document.getElementById('keyForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    key = document.getElementById('key').value;
+    if (!key) { msg.textContent = T.needKey; return; }
+    load().catch(function (err) { msg.textContent = err.message; });
+  });
+  words();
+})();
+</script>
+</body>
+</html>

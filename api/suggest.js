@@ -232,4 +232,4 @@ function init(dataDir, opts) {
   };
 }
 
-module.exports = { init, counter, sender };
+module.exports = { init, counter, sender, hasContact, clean };

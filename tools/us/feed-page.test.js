@@ -1,0 +1,410 @@
+'use strict';
+/* ror-feed.js against a small stand-in for the page, plus the markup of the page and the operator page. */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const SITE = path.join(__dirname, '../../site');
+const read = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
+const SOURCE = read('assets/ror-feed.js'), page = read('index.html'), adminPage = read('feed-admin.html'), sw = read('sw.js');
+const feedSection = page.slice(page.indexOf('<section class="block" id="feed">'), page.indexOf('<section class="block" id="share">'));
+
+test('the script never writes HTML: every word goes on the page as text', () => {
+  assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|outerHTML/.test(SOURCE));
+  const adminScript = adminPage.slice(adminPage.indexOf('<script>'));
+  assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|outerHTML/.test(adminScript));
+});
+
+test('the page holds the live feed, loads its script with the page version, and has no sample poll or vote', () => {
+  assert.ok(feedSection.includes('id="feedApp"') && feedSection.includes('id="feedList"'));
+  assert.strictEqual((feedSection.match(/<h2>/g) || []).length, 1);
+  assert.ok(!/id="poll"|id="voteBtn"|id="voteCnt"|id="pollMsg"/.test(page));
+  assert.ok(!/getElementById\('poll'\)|getElementById\('voteBtn'\)/.test(page));
+  const version = /ror-core\.js\?v=(\w+)/.exec(page)[1];
+  assert.ok(page.includes('/assets/ror-feed.js?v=' + version));
+  assert.ok(!/Sample group|sample data|1,204 votes|2,140 people/.test(feedSection));
+  assert.ok(!/This feed is a sample for now|never who moved it/.test(feedSection));
+  assert.ok(!/Groups post here, not people|<b>Feed<\/b><span class="tag live">50\+ people/.test(page));
+});
+
+test('every script and style on the page carries one version, and the offline cache has a new name', () => {
+  const versions = new Set((page.match(/\?v=(\w+)/g) || []).map(v => v.slice(3)));
+  assert.strictEqual(versions.size, 1, Array.from(versions).join(','));
+  assert.ok(sw.includes("'staywith-v15'"));
+  for (const other of ['ideas-admin.html', 'biz-admin.html', 'business.html', 'feed-admin.html']) assert.ok(read(other).includes('?v=' + Array.from(versions)[0]), other);
+});
+
+/* ---- a stand-in page */
+function element(tag) {
+  const handlers = {}; let words = '';
+  return { tag, className: '', children: [], attrs: {}, value: '', type: '', placeholder: '', hidden: false, disabled: false, checked: false,
+    get textContent() { return words + this.children.map(c => c.textContent).join(' '); },
+    set textContent(v) { words = String(v); this.children = []; },
+    get own() { return words; },
+    appendChild(c) { this.children.push(c); return c; },
+    insertBefore(c, ref) { const i = this.children.indexOf(ref); if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); return c; },
+    get firstChild() { return this.children[0] || null; },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    addEventListener(n, fn) { handlers[n] = fn; },
+    fire(n, e) { return handlers[n](Object.assign({ preventDefault() {} }, e || {})); },
+    find(cls) { const out = []; (function walk(e) { if ((' ' + e.className + ' ').includes(' ' + cls + ' ')) out.push(e); e.children.forEach(walk); })(this); return out; },
+    all() { const out = []; (function walk(e) { out.push(e); e.children.forEach(walk); })(this); return out; } };
+}
+const POST = { id: 'aaaaaaaaaaaa', kind: 'tip', area: 'M3', region: 'CA', name: 'Ann_1', day: '2026-12-05', text: 'I moved my commute thirty minutes earlier.', helpful: 2, replies: [{ id: 'bbbbbbbbbbbb', name: 'Bo', day: '2026-12-05', text: 'Same here.' }] };
+/* answers: a function (url, body) -> { status, data }, called for each request the script makes */
+function setup(opts) {
+  const o = opts || {};
+  const app = element('div'), list = element('div');
+  app.appendChild(list);
+  const ids = { feedApp: app, feedList: list }, sent = [], store = Object.assign({}, o.store || {});
+  if (o.me) store['ror-account'] = JSON.stringify({ id: o.me, token: 'page-test-token-000000001', registered: true });
+  const answer = o.answer || ((url) => (url.startsWith('/api/feed?') || url === '/api/feed' ? { status: 200, data: { items: o.items || [POST], next: o.next || null } } : { status: 200, data: { ok: true } }));
+  const pending = [], docHandlers = {};
+  const win = {
+    confirm: () => o.confirm !== false,
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+    document: { documentElement: { lang: o.lang || 'en' }, getElementById: id => ids[id] || null, createElement: t => element(t), createTextNode: t => ({ tag: '#text', className: '', children: [], textContent: String(t) }), addEventListener(n, fn) { (docHandlers[n] = docHandlers[n] || []).push(fn); } },
+    fetch: (url, init) => {
+      const body = init && init.body ? JSON.parse(init.body) : null;
+      sent.push({ url, method: (init && init.method) || 'GET', body });
+      const a = answer(url, body, sent.length);
+      const p = Promise.resolve({ ok: a.status < 400, status: a.status, json: () => Promise.resolve(a.data) });
+      pending.push(p);
+      return p;
+    },
+  };
+  if (o.region) win.ROR_REGION = o.region;
+  if (o.account) win.RORAccount = o.account;
+  win.window = win;
+  vm.runInNewContext(SOURCE, win);
+  /* let every promise chain started so far run to its end */
+  const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+  return { app, list, sent, store, win, settle, onPage: (n) => (docHandlers[n] || []).forEach(fn => fn({})), posts: () => list.find('fpost'), byWords: (words) => app.all().filter(e => e.tag === 'button' && e.own === words) };
+}
+
+test('English and Korean wordings have the same entries, and the English one has no Korean in it', () => {
+  const { win } = setup();
+  const en = win.RORFeed.wordsFor('en'), ko = win.RORFeed.wordsFor('ko');
+  assert.deepStrictEqual(Object.keys(en).sort(), Object.keys(ko).sort());
+  assert.ok(!/[가-힣]/.test(JSON.stringify(en)));
+  assert.ok(/[가-힣]/.test(JSON.stringify(ko)));
+  assert.ok(!/[–—]/.test(JSON.stringify(ko)), 'no dashes in Korean wording');
+  assert.strictEqual(win.RORFeed.wordsFor('ko-KR'), ko);
+  assert.strictEqual(win.RORFeed.wordsFor('fr'), en);
+});
+
+test('regions: U.S. states on an English page, the seventeen Korean regions on a Korean page or the Korean site', () => {
+  assert.strictEqual(setup().win.RORFeed.regions().length, 51);
+  assert.ok(setup().win.RORFeed.regions().includes('DC'));
+  const kr = setup({ lang: 'ko' }).win.RORFeed.regions();
+  assert.strictEqual(kr.length, 17);
+  assert.ok(kr.includes('서울특별시') && kr.includes('제주특별자치도'));
+  assert.strictEqual(setup({ lang: 'en', region: 'KR' }).win.RORFeed.regions().length, 17);
+  assert.strictEqual(setup({ lang: 'ko', region: 'US' }).win.RORFeed.regions().length, 51);
+});
+
+test('posts are listed with name, place, area, kind and day; markup in a post stays text', async () => {
+  const evil = Object.assign({}, POST, { text: '<img src=x onerror=alert(1)>', name: '<b>x</b>' });
+  const p = setup({ items: [evil] });
+  await p.settle();
+  assert.strictEqual(p.sent[0].url, '/api/feed?sort=new');
+  const posts = p.posts();
+  assert.strictEqual(posts.length, 1);
+  const body = posts[0].find('body')[0];
+  assert.strictEqual(body.own, '<img src=x onerror=alert(1)>');
+  assert.strictEqual(body.children.length, 0);
+  assert.match(posts[0].find('who')[0].textContent, /<b>x<\/b>.*CA.*Driving.*Tip.*2026-12-05/);
+  assert.strictEqual(posts[0].find('freply').length, 1);
+});
+
+test('a visitor without an account is offered sign-up instead of a text box', async () => {
+  let opened = 0;
+  const p = setup({ account: { setup: () => { opened++; } } });
+  await p.settle();
+  assert.strictEqual(p.app.find('feed-new').length, 0);
+  const join = p.app.find('feed-join')[0];
+  assert.match(join.textContent, /Sign up to post/);
+  join.find('btn')[0].fire('click');
+  assert.strictEqual(opened, 1);
+});
+
+test('Delete shows only on my own post, whatever the capitals; Helpful and Report are off there', async () => {
+  const mine = setup({ me: 'ann_1' });
+  await mine.settle();
+  assert.strictEqual(mine.byWords('Delete').length, 1);
+  assert.strictEqual(mine.posts()[0].find('f-help')[0].disabled, true);
+  assert.strictEqual(mine.posts()[0].find('f-report').length, 1, 'only on the reply someone else wrote');
+  const other = setup({ me: 'Cy' });
+  await other.settle();
+  assert.strictEqual(other.byWords('Delete').length, 0);
+  assert.strictEqual(other.posts()[0].find('f-help')[0].disabled, false);
+  assert.strictEqual(other.posts()[0].find('f-report').length, 2, 'one for the post, one for the reply');
+});
+
+function compose(p, text) {
+  const form = p.app.find('feed-new')[0];
+  form.find('feed-text')[0].value = text;
+  return form;
+}
+
+test('posting sends the account, kind, area, region and text; the first time it asks for agreement and sends again with it', async () => {
+  let asked = 0;
+  const p = setup({ me: 'Cy', answer: (url, body) => {
+    if (url === '/api/feed' && body) { if (!body.agree) { asked++; return { status: 403, data: { error: 'consent' } }; } return { status: 200, data: { ok: true, post: Object.assign({}, POST, { id: 'cccccccccccc', name: 'Cy', text: body.text, replies: [] }) } }; }
+    return { status: 200, data: { items: [POST], next: null } };
+  } });
+  await p.settle();
+  const form = compose(p, 'I check the tires on the first of each month.');
+  form.find('feed-area')[0].value = 'M3';
+  form.find('feed-region')[0].value = 'TX';
+  form.fire('submit');
+  await p.settle();
+  assert.strictEqual(asked, 1);
+  const first = p.sent.find(s => s.method === 'POST');
+  assert.deepStrictEqual(first.body, { account: { id: 'Cy', token: 'page-test-token-000000001' }, kind: 'tip', area: 'M3', region: 'TX', text: 'I check the tires on the first of each month.' });
+  const box = p.app.find('feed-consent')[0];
+  assert.strictEqual(box.hidden, false);
+  assert.match(box.textContent, /anyone can see/i);
+  assert.match(box.textContent, /18/);
+  assert.strictEqual(p.posts().length, 1);
+  box.find('go')[0].fire('click');
+  await p.settle();
+  const again = p.sent.filter(s => s.method === 'POST')[1];
+  assert.strictEqual(again.body.agree, true);
+  assert.strictEqual(again.body.text, first.body.text);
+  assert.strictEqual(box.hidden, true);
+  assert.strictEqual(p.posts().length, 2);
+  assert.strictEqual(p.posts()[0].find('body')[0].own, 'I check the tires on the first of each month.');
+  assert.strictEqual(form.find('feed-text')[0].value, '');
+});
+
+test('a tip without an area, or too short, is stopped on the page with a sentence', async () => {
+  const p = setup({ me: 'Cy' });
+  await p.settle();
+  const form = compose(p, 'I check the tires on the first of each month.');
+  form.find('feed-region')[0].value = 'TX';
+  form.fire('submit');
+  await p.settle();
+  assert.strictEqual(p.sent.filter(s => s.method === 'POST').length, 0);
+  assert.match(p.app.find('feed-note')[0].textContent, /area/i);
+  form.find('feed-area')[0].value = 'M3';
+  form.find('feed-text')[0].value = 'short';
+  form.fire('submit');
+  assert.match(p.app.find('feed-note')[0].textContent, /10/);
+});
+
+test('each refusal from the server is shown as a sentence, never as a code', async () => {
+  const en = setup().win.RORFeed.wordsFor('en');
+  for (const code of ['account', 'blocked', 'kind', 'area', 'region', 'short', 'long', 'contact', 'unsafe', 'rate', 'full', 'none', 'own', 'forbidden', 'origin']) {
+    const p = setup({ me: 'Cy', answer: (url, body) => (body ? { status: 400, data: { error: code } } : { status: 200, data: { items: [POST], next: null } }) });
+    await p.settle();
+    const form = compose(p, 'I check the tires on the first of each month.');
+    form.find('feed-area')[0].value = 'M3'; form.find('feed-region')[0].value = 'TX';
+    form.fire('submit');
+    await p.settle();
+    const said = p.app.find('feed-note')[0].textContent;
+    assert.ok(said.length > 15 && said !== code, code + ': ' + said);
+    assert.strictEqual(said, en.err[code] || en.err.offline, code);
+  }
+  assert.match(en.err.blocked, /can.t post right now/i);
+});
+
+test('Helpful toggles and remembers; Reply opens the box and adds the reply; Report asks first', async () => {
+  const calls = [];
+  const p = setup({ me: 'Cy', answer: (url, body) => {
+    if (!body) return { status: 200, data: { items: [POST], next: null } };
+    calls.push(url);
+    if (url === '/api/feed/helpful') return { status: 200, data: { ok: true, on: true, count: 3 } };
+    if (url === '/api/feed/reply') return { status: 200, data: { ok: true, reply: { id: 'dddddddddddd', name: 'Cy', day: '2026-12-05', text: body.text } } };
+    return { status: 200, data: { ok: true } };
+  } });
+  await p.settle();
+  const post = p.posts()[0], help = post.find('f-help')[0];
+  help.fire('click');
+  await p.settle();
+  assert.match(help.textContent, /3/);
+  assert.match(help.className, /\bon\b/);
+  assert.match(p.store['ror-feed-mine'], /aaaaaaaaaaaa/);
+  const replies = post.find('freplies')[0];
+  assert.strictEqual(replies.hidden, true);
+  post.find('f-reply')[0].fire('click');
+  assert.strictEqual(replies.hidden, false);
+  const line = post.find('freply-new')[0];
+  line.find('freply-text')[0].value = 'Thanks, trying it.';
+  line.fire('submit');
+  await p.settle();
+  const now = p.posts()[0];
+  assert.strictEqual(now.find('freply').length, 2);
+  assert.strictEqual(now.find('freplies')[0].hidden, false);
+  assert.deepStrictEqual(p.sent[p.sent.length - 1].body, { account: { id: 'Cy', token: 'page-test-token-000000001' }, postId: 'aaaaaaaaaaaa', text: 'Thanks, trying it.' });
+  now.find('f-report')[0].fire('click');
+  await p.settle();
+  assert.deepStrictEqual(calls, ['/api/feed/helpful', '/api/feed/reply', '/api/feed/report']);
+  assert.strictEqual(now.find('f-report')[0].disabled, true);
+  assert.deepStrictEqual(JSON.parse(p.store['ror-feed-mine']).r, ['aaaaaaaaaaaa']);
+
+  const no = setup({ me: 'Cy', confirm: false });
+  await no.settle();
+  no.posts()[0].find('f-report')[0].fire('click');
+  await no.settle();
+  assert.strictEqual(no.sent.filter(s => s.method === 'POST').length, 0);
+});
+
+test('deleting my post asks first, then takes it off the page', async () => {
+  const p = setup({ me: 'Ann_1' });
+  await p.settle();
+  p.byWords('Delete')[0].fire('click');
+  await p.settle();
+  assert.deepStrictEqual(p.sent[p.sent.length - 1].body, { account: { id: 'Ann_1', token: 'page-test-token-000000001' }, postId: 'aaaaaaaaaaaa' });
+  assert.strictEqual(p.posts().length, 0);
+});
+
+test('filters are sent, remembered, and Tips are sorted by helpful; Show more follows the cursor', async () => {
+  const p = setup({ answer: (url) => ({ status: 200, data: url.includes('after=') ? { items: [POST, Object.assign({}, POST, { id: 'eeeeeeeeeeee' })], next: null } : { items: [POST], next: url.includes('region=') ? null : 'CURSOR' } }) });
+  await p.settle();
+  const more = p.app.find('feed-more')[0];
+  assert.strictEqual(more.hidden, false);
+  more.fire('click');
+  await p.settle();
+  assert.strictEqual(p.sent[1].url, '/api/feed?sort=new&after=CURSOR');
+  assert.strictEqual(p.posts().length, 2);
+  const region = p.app.find('feed-f-region')[0];
+  region.value = 'NY'; region.fire('change');
+  await p.settle();
+  assert.strictEqual(p.sent[2].url, '/api/feed?sort=new&region=NY');
+  assert.strictEqual(p.posts().length, 1);
+  p.app.find('feed-tab')[1].fire('click');
+  await p.settle();
+  assert.strictEqual(p.sent[3].url, '/api/feed?sort=helpful&region=NY&kind=tip');
+  assert.deepStrictEqual(JSON.parse(p.store['ror-feed-view']), { region: 'NY', area: '', kind: 'tip' });
+});
+
+test('a saved view is used on the next visit, and a made-up one is ignored', async () => {
+  const first = async (view) => { const p = setup({ store: { 'ror-feed-view': view } }); await p.settle(); return p.sent[0].url; };
+  assert.strictEqual(await first('{"region":"NY","area":"M4","kind":"talk"}'), '/api/feed?sort=new&region=NY&area=M4&kind=talk');
+  assert.strictEqual(await first('{"region":"ZZ","area":"x","kind":"poll"}'), '/api/feed?sort=new');
+  assert.strictEqual(await first('not json'), '/api/feed?sort=new');
+});
+
+test('nothing to show, and a list that cannot be read, each say so', async () => {
+  const empty = setup({ items: [] });
+  await empty.settle();
+  assert.match(empty.list.textContent, /first/i);
+  const down = setup({ answer: () => ({ status: 500, data: { error: 'server' } }) });
+  await down.settle();
+  assert.match(down.list.textContent, /right now/i);
+});
+
+test('on a Korean page everything reads in Korean, and the age line says 15', async () => {
+  const p = setup({ lang: 'ko', me: 'Cy', items: [Object.assign({}, POST, { region: '서울특별시' })], answer: undefined });
+  await p.settle();
+  assert.match(p.posts()[0].find('who')[0].textContent, /서울특별시.*교통.*2026-12-05/);
+  assert.ok(!/[A-Za-z]{4,}/.test(p.app.find('feed-new')[0].textContent.replace(/Cy/g, '')), p.app.find('feed-new')[0].textContent);
+  const ageLine = (o) => setup(o).app.find('feed-consent')[0].textContent;
+  assert.match(ageLine({ lang: 'ko', me: 'Cy' }), /15/);
+  assert.match(ageLine({ lang: 'en', region: 'KR', me: 'Cy' }), /15/);
+  assert.ok(!/15/.test(ageLine({ lang: 'en', me: 'Cy' })));
+});
+
+test('operator page: asks for the key, sends it only as a header, and offers every action', () => {
+  assert.match(adminPage, /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(adminPage, /type="password"/);
+  assert.match(adminPage, /'X-Admin-Key': key/);
+  assert.ok(!/localStorage|sessionStorage|document\.cookie/.test(adminPage));
+  for (const action of ['remove', 'restore', 'block', 'unblock', 'purge']) assert.ok(adminPage.includes("'" + action + "'"), action);
+  assert.ok(adminPage.includes('/api/feed/admin') && adminPage.includes('/api/feed/decide'));
+  assert.match(adminPage, /confirm\(/);
+});
+
+/* ---- from the review */
+test('Show more stays after a failed load, so it can be tried again', async () => {
+  let fail = true;
+  const p = setup({ answer: (url) => (url.includes('after=') ? (fail ? { status: 500, data: {} } : { status: 200, data: { items: [Object.assign({}, POST, { id: 'eeeeeeeeeeee' })], next: null } }) : { status: 200, data: { items: [POST], next: 'CURSOR' } }) });
+  await p.settle();
+  const more = p.app.find('feed-more')[0];
+  more.fire('click');
+  await p.settle();
+  assert.strictEqual(more.hidden, false);
+  assert.strictEqual(p.posts().length, 1);
+  fail = false;
+  more.fire('click');
+  await p.settle();
+  assert.strictEqual(p.posts().length, 2);
+  assert.strictEqual(more.hidden, true);
+});
+
+test('a new post is added to the list only when it fits what is being shown', async () => {
+  const p = setup({ me: 'Cy', store: { 'ror-feed-view': '{"region":"NY","area":"","kind":""}' }, answer: (url, body) => (body
+    ? { status: 200, data: { ok: true, post: Object.assign({}, POST, { id: 'cccccccccccc', name: 'Cy', region: body.region, text: body.text, replies: [] }) } }
+    : { status: 200, data: { items: [Object.assign({}, POST, { region: 'NY' })], next: null } }) });
+  await p.settle();
+  const form = compose(p, 'I check the tires on the first of each month.');
+  form.find('feed-area')[0].value = 'M3';
+  form.find('feed-region')[0].value = 'TX';
+  form.fire('submit');
+  await p.settle();
+  assert.strictEqual(p.posts().length, 1, 'a Texas post does not show in the New York list');
+  assert.match(p.app.find('feed-note')[0].textContent, /Posted/);
+  compose(p, 'I keep a paper map in the glove box.');
+  form.find('feed-region')[0].value = 'NY';
+  form.fire('submit');
+  await p.settle();
+  assert.strictEqual(p.posts().length, 2);
+});
+
+test('Helpful tells a screen reader whether it is pressed, also after a click', async () => {
+  const p = setup({ me: 'Cy', answer: (url, body) => (body ? { status: 200, data: { ok: true, on: true, count: 3 } } : { status: 200, data: { items: [POST], next: null } }) });
+  await p.settle();
+  const help = p.posts()[0].find('f-help')[0];
+  assert.strictEqual(help.attrs['aria-pressed'], 'false');
+  help.fire('click');
+  await p.settle();
+  assert.strictEqual(help.attrs['aria-pressed'], 'true');
+});
+
+test('a second press while a post is on its way sends nothing more', async () => {
+  const p = setup({ me: 'Cy', answer: (url, body) => (body
+    ? (body.agree ? { status: 200, data: { ok: true, post: Object.assign({}, POST, { id: 'cccccccccccc', name: 'Cy', replies: [] }) } } : { status: 403, data: { error: 'consent' } })
+    : { status: 200, data: { items: [], next: null } }) });
+  await p.settle();
+  const form = compose(p, 'I check the tires on the first of each month.');
+  form.find('feed-area')[0].value = 'M3';
+  form.find('feed-region')[0].value = 'TX';
+  form.fire('submit');
+  await p.settle();
+  const agree = p.app.find('feed-consent')[0].find('go')[0];
+  agree.fire('click');
+  form.fire('submit');
+  agree.fire('click');
+  await p.settle();
+  assert.strictEqual(p.sent.filter(s => s.method === 'POST').length, 2, 'one refused for agreement, one accepted');
+  assert.strictEqual(p.posts().length, 1);
+});
+
+test('the report question does not promise a number of reports', () => {
+  for (const lang of ['en', 'ko']) assert.doesNotMatch(setup({ lang }).win.RORFeed.wordsFor(lang).askReport, /three|3/i);
+});
+
+test('someone who signs up higher on the page gets the text box as soon as they scroll or tap, without a reload', async () => {
+  for (const happening of ['scroll', 'pointerdown', 'ror:score', 'ror:account']) {
+    const p = setup({});
+    await p.settle();
+    assert.strictEqual(p.app.find('feed-new').length, 0);
+    p.store['ror-account'] = JSON.stringify({ id: 'Cy', token: 'page-test-token-000000001', registered: true });
+    p.onPage(happening);
+    assert.strictEqual(p.app.find('feed-new').length, 1, happening);
+    assert.strictEqual(p.app.find('feed-join').length, 0, happening);
+  }
+});
+
+test('the sign-up button does not open sign-up again for someone who has just signed up', async () => {
+  let opened = 0;
+  const p = setup({ account: { setup: () => { opened++; } } });
+  await p.settle();
+  p.store['ror-account'] = JSON.stringify({ id: 'Cy', token: 'page-test-token-000000001', registered: true });
+  p.app.find('feed-join')[0].all().find(e => e.tag === 'button').fire('click');
+  assert.strictEqual(opened, 0);
+  assert.strictEqual(p.app.find('feed-new').length, 1);
+});

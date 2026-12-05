@@ -66,9 +66,11 @@ test('first page: sending the index record is said to depend on the visitor agre
   assert.match(onboardEn, /resNote:'[^']*only if you/i);
 });
 
-test('first page: the feed and its vote are called a sample, not a live count', () => {
-  const head = page.slice(page.indexOf('<h2>A feed of'), page.indexOf('</div>', page.indexOf('<h2>A feed of')));
-  assert.match(head, /sample/i);
+test('first page: the feed is described as what it is, posts by people under their ID', () => {
+  const head = page.slice(page.indexOf('<h2>A feed where'), page.indexOf('</div>', page.indexOf('<h2>A feed where')));
+  assert.match(head, /under their ID/);
+  assert.match(head, /never posted for you/);
+  assert.ok(!/sample/i.test(head));
   assert.ok(!/Posts come from groups/.test(head));
   assert.ok(!/We count votes, not who cast them|Thanks for voting/.test(page));
   assert.ok(!/Feed posts are totals from groups of at least 50 people/.test(page));
@@ -85,9 +87,6 @@ test('second-stage result: a visitor who did not agree is not told the record is
   assert.match(onboard, /r\.synced\?T\.s2Synced:hcOK\(\)\?T\.s2NotSynced:T\.s2NoConsent/);
 });
 
-test('sign-up: the ID is not called a name shown in the feed', () => {
-  assert.ok(!/name shown in the feed/.test(accountEn));
-});
 
 /* ---- behaviour */
 function fakeNode(texts) { return { texts: texts.map(t => ({ nodeValue: t })) }; }
@@ -147,4 +146,48 @@ test('privacy policy: the backup periods are the ones the backup scripts use', (
   assert.ok(para.includes('weekly copy for ' + weekly + ' weeks'));
   assert.ok(para.includes('the ' + away + ' most recent daily copies'));
   assert.match(onboardEn, /s2NotKept:'[^']+'/);
+});
+
+/* ---- the community feed (2026-12-05) */
+const terms = read('terms.html');
+test('sign-up: the ID is described as the name other people see in the feed, in both languages', () => {
+  assert.match(accountEn, /lead:'Your ID is the name other people see[^']*feed/);
+  assert.match(accountEn, /suLead:'[^']*name other people see in the feed/);
+  assert.ok(!/Your ID names your account/.test(account));
+  assert.match(account, /lead:'아이디는 피드에서 다른 사람에게 보이는 이름이에요/);
+  assert.match(accountEn, /idTaken:'That ID is taken or can’t be used'/);
+});
+
+test('privacy policy: feed posts are listed as public, and "never shown to other visitors" is only about Pass it on', () => {
+  assert.match(privacy, /<tr><td>Feed posts<\/td><td>[^<]*account ID[^<]*public/);
+  assert.match(privacy, /<tr><td>Feed posts<\/td>.*helpful.*reported/);
+  assert.match(privacy, /For notes in “Pass it on”, your ID and the messages are never shown to other visitors/);
+  assert.strictEqual((privacy.match(/never shown to other visitors/g) || []).length, 1);
+  assert.match(privacy, /<tr><td>Identifiers<\/td><td>[^<]*shown publicly[^<]*feed/);
+  assert.match(privacy, /<tr><td>Internet activity<\/td>.*feed posts.*sign-ups/);
+  assert.match(privacy, /<b>Feed posts\.<\/b>[^<]*“Delete everything”[^<]*feed posts and replies/);
+  assert.match(privacy, /<b>Reading the feed\.<\/b>[^<]*no account/);
+});
+
+test('terms: a section on feed posts covers who may post, what is not allowed, reports, removal and deletion', () => {
+  const at = terms.indexOf('<h2>8. What you post in the feed</h2>');
+  assert.ok(at > 0);
+  const section = terms.slice(at, terms.indexOf('<h2>9. ', at));
+  for (const need of [/18 or older/, /shown to everyone/, /advertising/, /harass/, /identifiable person/, /pretends to be/, /not advice from ROR Labs/, /don’t review them before they appear/, /report/, /hidden automatically/, /block an account/, /delete your own posts/])
+    assert.match(section, need);
+  assert.match(terms, /Effective December 5, 2026/);
+  const heads = Array.from(terms.matchAll(/<h2>(\d+)\. /g)).map(m => +m[1]);
+  assert.deepStrictEqual(heads, heads.map((_, i) => i + 1), 'sections are numbered in order');
+  assert.match(terms, /<h2>16\. Contact<\/h2>/);
+  assert.ok(!/section 15/.test(terms));
+  assert.strictEqual((terms.match(/section 16/g) || []).length, 2);
+});
+
+test('health data policy: a post in the Health or Mind area is the writer\'s own public post', () => {
+  assert.match(health, /<b>Posts in the feed\.<\/b>[^<]*Health or Mind[^<]*public[^<]*delete/);
+});
+
+test('first page: the footer no longer says everything on the page is a sample', () => {
+  assert.ok(!/The numbers, groups and polls on this page are samples, not real users/.test(page));
+  assert.match(page, /Posts in the feed are written by people who signed up/);
 });
