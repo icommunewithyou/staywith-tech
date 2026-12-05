@@ -111,7 +111,7 @@
       {type:'zip',t:'What’s your ZIP code?',hint:'We use it to find public statistics for your county. The lookup happens on your device, so your ZIP code isn’t sent to us.',ph:'ZIP code',wait:'Loading the ZIP code list…',none:'We couldn’t find that ZIP code. Check the number, or pick an area type below.',fail:'We couldn’t load the ZIP code list, so pick the type of area you live in.',stateOnly:' (state average)',alt:'Outside the U.S., or prefer not to say? Pick an area type instead',altT:'What kind of area do you live in?',altBack:'Use my ZIP code instead',o:['Big city (downtown)','Suburbs','Mid-size city','Small town','Rural area']},
       {type:'opts',t:'What do you do for work?',o:['Office / admin','Professional (medical, legal, finance)','Tech / engineering','Sales / customer service','Education / research','Healthcare / caregiving','Trades / manufacturing / construction','Driving / delivery / trucking','Self-employed / small business','Government / public sector','Creative / freelance','Student','Stay-at-home parent / homemaker','Unemployed / job hunting','Retired']},
       {type:'opts',t:'Who do you live with?',o:['I live alone','Spouse or partner','Spouse/partner + 1 child','Spouse/partner + 2 or more kids','Parents','Spouse/partner + parents','Spouse/partner, parents + 1 child','Spouse/partner, parents + 2 or more kids']},
-      {type:'income',t:'What’s your monthly income?',hint:'Before taxes, in dollars. Type a number or choose a range.',ph:'e.g., 5200',unit:'$ / month',pick:'Choose a range',brackets:[['Under $2,000',1500],['$2,000–$3,000',2500],['$3,000–$4,000',3500],['$4,000–$5,000',4500],['$5,000–$7,000',6000],['$7,000–$10,000',8500],['$10,000+',12000],['$15,000+',18000]]},
+      {type:'income',t:'What’s your monthly income?',hint:'Before taxes, in dollars. Type a number or choose a range.',ph:'e.g., 5200',unit:'$ / month',pick:'Choose a range',brackets:[['Under $2,000',1500],['$2,000–$3,000',2500],['$3,000–$4,000',3500],['$4,000–$5,000',4500],['$5,000–$7,000',6000],['$7,000–$10,000',8500],['$10,000–$15,000',12000],['$15,000+',18000]]},
       {type:'opts',t:'How’s your health these days?',o:['Excellent','Very good','Good','Fair','Poor']},
       {type:'assets',t:'How much do you have in savings and investments?',hint:'Rough dollar amounts are fine. Enter 0 if none.',unit:'$',fields:[['dep','Savings & CDs'],['stock','Stocks'],['deriv','Options / futures'],['coin','Crypto']]},
       {type:'opts',t:'Do you own or rent your home?',o:['Own','Rent (lump-sum deposit lease)','Rent (deposit plus monthly rent)','Rent'],show:[0,3]}
@@ -156,34 +156,34 @@
     curr:function(n){return '$'+Math.round(n).toLocaleString('en-US');},
     month:'Sep 2026', cardTop:'Risk Index', cardSub:'100 = 8.3% of yearly income · lower is safer', cardFoot:'Calculated on my device', strongest:'Safest', working:'Working on', thisMonth:'This month',
     mods:{M1:'Health',M2:'Accidents',M3:'Driving',M4:'Money',M5:'Home',M6:'Crime',M7:'Disaster',M8:'Mind',M9:'Legal'},
-    acts:{M3:['Cut driving time by 20%',[18,31]],M4:['Build a 3-month emergency fund',[12,20]],M1:['Schedule your annual physical',[6,11]],M2:['Check for fall and jobsite hazards',[8,14]],M8:['One hour a week with friends or family',[5,9]],M6:['Turn on two-factor login; lock up',[4,8]],M5:['Test smoke alarms, check for leaks',[3,6]],M7:['Build an emergency kit; review coverage',[3,6]],M9:['Reread your contracts and policies',[2,5]]},
+    acts:{M3:['Cut driving time by 20%',[18,31]],M4:['Build a 3-month emergency fund',[12,20]],M1:['Schedule your annual physical',[6,11]],M2:['Check for fall and job-site hazards',[8,14]],M8:['Spend an hour a week with friends or family',[5,9]],M6:['Turn on two-factor sign-in and lock your doors',[4,8]],M5:['Test smoke alarms and check for leaks',[3,6]],M7:['Build an emergency kit and review your coverage',[3,6]],M9:['Review your contracts and policies',[2,5]]},
     actSave:'', actPer:' less a year',
     grades:{'safe+':'Very safe','safe':'Safe','ok':'OK','watch':'Watch','risk':'At risk','risk+':'High risk'},
     whyTitle:'How your index was calculated', whyHead:['Area','Index','Weight','Share of loss'],
     whyRuleUS:'Divide the index by 12 and you get the share of your yearly income you could lose in a year: 100 is 8.3%, 60 is 5%. That line is fixed and doesn’t move when other people change, and lower is better. Only the safety rank compares you with others, and those others are 10,000 simulated U.S. adults built from public statistics, not real users. Each area’s expected loss is the national loss per adult scaled to your annual income, so the same risk costs more in dollars when you earn more. Add up the area indices and you get your total.',
     whyRule:'Divide the index by 12 and you get the share of your yearly income you could lose in a year: 100 is 8.3%, 60 is 5%. That line is fixed and doesn’t move when other people change, and lower is better. Only the safety rank compares you with others, and those others are 10,000 simulated U.S. adults built from public statistics, not real users. Each area’s expected loss is the national loss per adult scaled to your annual income, so the same risk costs more in dollars when you earn more. Add up the area indices and you get your total.',
     whyEx:'You haven’t answered yet, so these are numbers from a sample profile.', whyMine:'Calculated from what you entered.', whyBtn:'Get my index in 8 questions',
-    stTitle:'Your week',
+    stTitle:'Example week',
     stories:[
       {k:'Driving',v:'+0.9',t:'Driving costs you $43 more a year',d:'Your commute went from 9 to 11 hours of driving a week, 30% of it at night. Time on the road is 38% of this area’s expected loss.'},
       {k:'Update',v:'↻',t:'The risk model was updated',d:'Recalculated on your device with this month’s statistics. The index moved less than 0.1.'},
       {k:'Rain',v:'<i class="ph ph-umbrella" aria-hidden="true"></i>',t:'A heavy-rain alert came in',d:'Brief exposure in the home area; index unchanged.'},
       {k:'Month',v:'−0.4',t:'You’re down 0.4 for the month',d:'Money −0.7, health −0.3 and crime −0.3 outweighed driving +0.9. Lower is better.'},
-      {k:'Mind',v:'3.6',t:'Mind & relationships: steady for 8 weeks',d:'Index 3.6. Isolation, work stress and caregiving load are all within your normal range.'}
+      {k:'Mind',v:'7.5',t:'Mind & relationships: steady for 8 weeks',d:'Index 7.5. Isolation, work stress and caregiving load are all within your normal range.'}
     ],
     askTitle:'Ask',
     /* the three answers that are facts about this site, in its own words; the rest is worked out in ror-ask.js */
     askFacts:{
       how:function(r){return 'Divide the index by 12 and you get the share of your yearly income you could lose in a year: 100 is 8.3%. That line is fixed, so it doesn’t move when other people change. Lower is better. Your '+Math.round(r.idx)+' is '+incPct(r)+'% of your yearly income, or '+T.curr(r.el)+' a year, and it’s the area indices added up.';},
       rank:function(r){return 'Among 10,000 simulated U.S. adults built from public statistics, you’re number '+rankOf(r.idx).toLocaleString('en-US')+' from the safest. It’s a reference, not a ranking of real users.';},
-      data:function(){return 'Your answers stay in this browser. Only if you agreed on the last question does the server keep your index, its range, risk bands and a pseudonymous token. See the receipt at the bottom of the feed, where you can also withdraw consent.';}
+      data:function(){return 'Your answers stay in this browser. The server keeps your index, its range, risk bands and a pseudonymous token only if you agreed on the last question. Your data receipt at the bottom of the feed shows what was sent, and you can withdraw consent there.';}
     },
     upDone:'Upvoted', upUndo:'Upvote removed', cmTitle:'Comments', cmHint:'Comments show a group name only.', cmPh:'Write a comment…', cmSend:'Post',
     cmSeed:[['Sample · 40s · office','Two remote days a week, +9 the next month.'],['Sample · 30s · delivery','I just cut back on night driving: +7.'],['Sample · 50s · office','Week three on the train. Waiting for the recalculation.']],
     addDone:'Added to my list', addDup:'Already on your list', listTitle:'My list', listEmpty:'Nothing here yet.', listNote:'This list is saved only in this browser.', listBtn:'List',
     saveDone:'Saved', saveUndo:'Removed from saved', shareDone:'Link copied', shareTitleEv:'ROR Labs · The research',
     rcTitle:'Your data receipt', rcLeft:'Sent to the server', rcStay:'Only on this device', rcNone:'Nothing yet',
-    rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Index & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area indices','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, age band, job group)','yes'],['Income, health, address, your entries','never'],['Stage 2 entries','never']]:[];},
+    rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Index & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area indices','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, age range, type of work)','yes'],['Income, health, address, your entries','never'],['Stage 2 entries','never']]:[];},
     rcStayRows:function(s){return [['Stage 1 answers',s.s1?'yes':'none'],['Stage 2 data',s.s2?'yes':'none'],['Calculated results',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts]];},
     rcNote:'Your income, health and address never reach the server. The token is tied to your account there only if you turn on both alerts and business offers.',
     hcLabel:'Keep my index on ROR Labs’ server, including my health area index, so I can compare with people like me. This is optional. You’ll see your result either way.', hcLink:'Consumer Health Data Privacy Policy', hcRow:'Index kept on our server (incl. health)', hcOn:'Yes, you agreed', hcOff:'No', hcGrant:'Keep my index on the server', hcWithdraw:'Withdraw consent and delete it', hcGranted:'Your index will be kept on the server.', hcWithdrawn:'Consent withdrawn. Your index was deleted from our server.', hcFail:'Couldn’t reach the server. Please try again.',
@@ -193,7 +193,7 @@
     vUnlockTitle:'Unlock my data', vUnlockLead:'Enter your passphrase to open the data encrypted on this device.', vUnlock:'Unlock', vWrong:'Incorrect passphrase', vForgot:'Forgot it? Erase and start over', vForgotConfirm:'Without the passphrase, nothing can be recovered. Erase this device’s data and start over?',
     vLockNow:'Lock now', vLocked:'Locked. Use your passphrase next time.', vUnlocked:'Unlocked', vChange:'Change passphrase', vChanged:'Passphrase changed', vNavLock:'Unlock my data', vNavUnlock:'Lock · sign out',
     vRow:'Encrypted storage', vOn:'On · AES-256, passphrase-locked', vOff:'Off · saved unencrypted', vNoCrypto:'This browser can’t encrypt data', vSaved:'Encrypted and saved',
-    saveNote:'Your result isn’t saved yet. If you leave without saving, your answers and result are gone when you close this page.', saveBtn:'Sign up to save it'
+    saveNote:'Your result isn’t saved yet. If you close this page without saving, your answers and result will be lost.', saveBtn:'Sign up to save it'
   };
 
   /* ------------------------------------------------------------------ storage & state */

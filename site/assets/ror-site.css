@@ -555,7 +555,7 @@ section.block{padding:112px 0}
 .app .wrap{grid-template-columns:1fr;gap:56px;padding:112px 24px}
 .app-copy{display:grid;grid-template-columns:1.15fr 1fr;column-gap:64px;align-items:end}
 .app-copy h2,.app-copy .lead{grid-column:1}
-.app-copy ul{grid-column:2;grid-row:1 / span 2;margin:0;font-size:15px;gap:10px}
+.app-copy ul{grid-column:2;grid-row:1 / span 3;margin:0;font-size:15px;gap:10px}
 @media (min-width:901px){.phones{flex-wrap:nowrap}}
 @media (max-width:900px){
   section.block{padding:72px 0}
@@ -633,3 +633,10 @@ section.block{padding:112px 0}
 #fWhy{display:grid;gap:4px}
 #fWhy div{background:none;border-radius:0;padding:0}
 #fWhy .fut-note{font-size:13px;font-weight:400;color:var(--muted)}
+/* "Coming soon": features shown as previews that are not built yet */
+.tag.soon{background:var(--navy-soft);color:var(--navy);border:1px dashed currentColor;width:max-content;max-width:100%;align-self:flex-start;justify-self:start}
+.app-copy>.tag.soon{grid-column:1;align-self:end;margin-bottom:14px}
+.t-score .tag.soon{background:rgba(255,255,255,.14);color:#fff}
+.t-score .soon-note{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:rgba(255,255,255,.82);margin-top:6px}
+.post .react button:disabled{cursor:default;opacity:.6}
+.post .react button:disabled:hover{background:transparent;color:var(--muted)}
