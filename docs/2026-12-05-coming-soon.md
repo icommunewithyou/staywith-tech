@@ -1,6 +1,6 @@
 # Pre-grant review: buttons, everyday English, "Coming soon" (2026-12-05)
 
-Status: deployed 2026-12-05, version `20261205e`, cache `staywith-v16`. Not committed.
+Status: deployed 2026-12-05, version `20261205e`, cache `staywith-v16`. Committed and merged into main.
 
 ## Buttons
 

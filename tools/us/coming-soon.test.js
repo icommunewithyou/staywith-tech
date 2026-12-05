@@ -7,7 +7,12 @@ const path = require('path');
 
 const read = f => fs.readFileSync(path.join(__dirname, '..', '..', 'site', f), 'utf8');
 const page = read('index.html'), onboard = read('assets/ror-onboard.js'), css = read('assets/ror-site.css');
-const tile = cls => { const i = page.indexOf('class="tile ' + cls); assert.ok(i >= 0, cls); return page.slice(i, page.indexOf('</div>\n      </div>', i) + 1 || page.indexOf('<div class="tile', i + 10)); };
+function tile(cls) {
+  const i = page.indexOf('class="tile ' + cls);
+  assert.ok(i >= 0, cls);
+  const next = page.indexOf('<div class="tile', i + 10);
+  return page.slice(i, next > 0 ? next : page.indexOf('</section>', i));
+}
 
 test('each unbuilt feature is marked "Coming soon"', () => {
   for (const cls of ['t-story', 't-pulse', 't-mind']) assert.match(tile(cls), /class="tag soon">[^<]*coming soon/i, cls);
