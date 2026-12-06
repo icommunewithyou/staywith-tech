@@ -24,7 +24,9 @@ const OPTIONS = {
   deadCodeInjection: true, deadCodeInjectionThreshold: 0.1,
   numbersToExpressions: true, transformObjectKeys: true,
   selfDefending: true,
-  debugProtection: true, debugProtectionInterval: 2000,
+  /* off since 2026-12-06: it works by building code from text every 2 seconds, which the site's Content-Security-Policy
+     (tools/csp.js, no 'unsafe-eval') refuses. Allowing it again would mean weakening that policy for every script on the page. */
+  debugProtection: false,
   disableConsoleOutput: false,
   domainLock: ['rorlabs.ai', '.rorlabs.ai', 'staywith.tech', '.staywith.tech', 'localhost', '127.0.0.1'],
   sourceMap: false,

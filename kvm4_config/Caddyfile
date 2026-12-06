@@ -3,6 +3,7 @@ www.staywith.tech {
 }
 
 staywith.tech {
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-6SYvcZlvzTQ7rJalOjCMfz/c2ULSocXhX7MQjwze874=' 'sha256-90wavYigZwjGG/oy7xoh6AsaqcOjiLX0GGmCSPRVZwc=' 'sha256-LHORf2GK4G0VDohuOCwEY1UKShmR7DYxlsMA9d71r7I=' 'sha256-N8eS0P/yC0kl1EicQ2UqeEdQCojz/DNfQoCU6m+SOfo=' 'sha256-NjYt9DmkoQMMNgIu/UpNL6SyX5C2kgS+ix7NJSs+qJA=' 'sha256-OQmpB5ClRngZClfq2MaFcvl10HFCWFnPqdQhwzPv824=' 'sha256-VN7FqevugGSJMipktQB2Ma7CYj6Glhyz9MZfYKuV1mw=' 'sha256-WDWkgwLtiaKlc+ewAckph8wd540xw3rFgB3Bwk1rViQ=' 'sha256-bqmdvomY/dW/rulJV0sd627tX9mD4kPu15A/OrOvksc=' 'sha256-sjnDz1Sc6vlMesnTKzrsqkbwrBWEuaDQv/6lWaJqnjQ=' 'sha256-tc3H8nCAMQtFe0SRK5eRz5xfEBpSx+Sg2cwnEOKwTMI=' 'sha256-xgH6rzeCXburopqvjNw6PtJqG+3sCyVN1c7tGx1Vl4E=' 'sha256-yk88b0b62nLqD12rbKY0k9OOcwK+rMlTWSrfmFCYISg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 	encode zstd gzip
 	handle /api/* {
 		reverse_proxy api_en:3000
