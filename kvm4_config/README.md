@@ -272,3 +272,16 @@
 - 디스크: KVM2 에 워드프레스 사본 최대 11개(약 10GB), KVM4 에 7개(약 7GB). 업로드가 늘면 같이 는다.
 - 되살리기: (워드프레스) 사본을 풀어 `_data` 를 볼륨에 되돌리고 `zcat wordpress-db.sql.gz | docker exec -i wp_db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"'`. (n8n) n8n 을 멈추고 `database.sqlite`, `config` 를 볼륨에 넣은 뒤(소유자 1000:1000) 다시 시작.
 - 여전히 범위 밖: 옵시디언 동기화(CouchDB), 트레이딩 봇, hermes 에이전트.
+
+## 배포 기록 (2026-12-06) — 기록 읽기(20261206h), PDF 도구 자체 보관, 엑셀 읽기 제거, 보안 정책(CSP) 머리글
+
+- 커밋: `7614654`(기록 읽기와 읽기 도구 보강), `8726352`(CSP). api 는 안 바뀌어 컨테이너 재시작 없음.
+- 올린 파일(`site_en`, 25개): 바뀐 9개(`index.html`, `business.html`, `biz-admin.html`, `feed-admin.html`, `ideas-admin.html`, `privacy.html`, `sw.js`, `assets/ror-files.js`, `assets/ror-onboard.js`)와 새 파일 16개(`assets/ror-read.js`, `assets/ror-ocr.js`, `assets/ocr/` 10개, `assets/pdf/` 4개). 약 17MB.
+- 올리는 방법: `git -c core.autocrlf=false archive HEAD <파일들>` 을 서버 임시 폴더에 풀어 sha256 25개를 확인한 뒤 `site_en` 으로 복사. **주의**: 이 PC 의 git 은 `autocrlf=true` 라서 그 옵션 없이 `git archive` 를 쓰면 글자 파일 줄바꿈이 CRLF 로 바뀌어 올라간다(지문 검사에서 걸러서 다시 올림).
+- `Caddyfile`: `staywith.tech {` 바로 아래에 `header Content-Security-Policy "…"` 한 줄을 넣음(값은 저장소 `kvm4_config/Caddyfile` 과 같음, `node tools/csp.js` 로 만든 것). 일회용 컨테이너에서 `caddy validate` → Valid. 파일은 **제자리 덮어쓰기**(`cat 새파일 > Caddyfile`: 파일 하나만 컨테이너에 연결돼 있어 바꿔치기하면 컨테이너가 옛 파일을 계속 봄) 후 `docker exec ror_caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`. 컨테이너 재시작 없음.
+- 올리기 전: 서버의 9개 파일이 마지막 배포 커밋(`6490bce`)과 같은 것 확인. 고치기 전 사본: `/root/backup/staywith-pre-records-csp-20261206.tgz`(600, 9개 파일 + Caddyfile), `/root/ror_sites/Caddyfile.bak_20261206`.
+- 올린 뒤: 서버 파일 해시 25개 일치, 공개 주소의 `index.html`·`pdf.worker.min.js` 해시 일치, `/`·`/privacy.html`·`/sw.js`·`/assets/pdf/*`·`/assets/ocr/worker.min.js`·`/api/health` 모두 200 이고 CSP 머리글 있음. 실제 사이트를 브라우저로 열어 8개 페이지에서 막힌 것 없음, 글자 PDF(pdf.js 6.5.438)·CSV 읽기와 엑셀 안내문 확인, 접속한 다른 회사 서버는 구글 폰트와 jsDelivr 뿐(cdnjs 없음).
+- 알려진 것: `ror-core.js` 의 "개발자 도구 방해" 기능은 이 정책에 2초마다 막힌다(동작 영향 없음). `tools/build-core.js` 에서 그 옵션을 껐고, 계산 코드를 다음에 다시 만들 때 빠진다.
+- 되돌리기(정책만): `cd /root/ror_sites && cat Caddyfile.bak_20261206 > Caddyfile && docker exec ror_caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`.
+- 되돌리기(전부): `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-records-csp-20261206.tgz` 뒤 같은 `caddy reload` 명령(이 방법도 Caddyfile 을 제자리에서 덮어쓴다). 새로 생긴 `site_en/assets/pdf`, `ocr`, `ror-read.js`, `ror-ocr.js` 는 남아도 쓰이지 않는다.
+- 앞으로: 페이지 안에 직접 적힌 스크립트를 고쳐서 올릴 때는 `node tools/csp.js --write` 로 새 정책을 만들고 서버 Caddyfile 의 그 줄도 같이 바꿔야 한다. 안 그러면 그 스크립트가 브라우저에서 막힌다.
