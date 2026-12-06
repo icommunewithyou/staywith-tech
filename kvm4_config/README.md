@@ -285,3 +285,12 @@
 - 되돌리기(정책만): `cd /root/ror_sites && cat Caddyfile.bak_20261206 > Caddyfile && docker exec ror_caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`.
 - 되돌리기(전부): `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-records-csp-20261206.tgz` 뒤 같은 `caddy reload` 명령(이 방법도 Caddyfile 을 제자리에서 덮어쓴다). 새로 생긴 `site_en/assets/pdf`, `ocr`, `ror-read.js`, `ror-ocr.js` 는 남아도 쓰이지 않는다.
 - 앞으로: 페이지 안에 직접 적힌 스크립트를 고쳐서 올릴 때는 `node tools/csp.js --write` 로 새 정책을 만들고 서버 Caddyfile 의 그 줄도 같이 바꿔야 한다. 안 그러면 그 스크립트가 브라우저에서 막힌다.
+
+## 배포 기록 (2026-12-06, 두 번째) — 견본 문서로 해 본 뒤 고친 것(20261206i)
+- 내용: 폴더 연결이 실패하면 알림, 폴더 안내 문구 변경("Documents 안에 새 폴더"), 글자는 있는데 값이 없는 PDF 에 캡처 안내, 점수 없는 신용 보고서의 출처 알아보기. 커밋 `e253242`.
+- 올린 파일 8개: `site_en/index.html`, `biz-admin.html`, `business.html`, `feed-admin.html`, `ideas-admin.html`, `sw.js`(저장 이름 `staywith-v25`), `assets/ror-files.js`, `assets/ror-read.js`. API·Caddyfile 변경 없음(페이지 안 스크립트는 그대로라 CSP 값도 그대로), 컨테이너 재시작 없음.
+- 방법: 앞 기록과 같음(`git -c core.autocrlf=false archive HEAD …` → 서버 임시 폴더 → sha256 확인 → 복사).
+- 올리기 전: 서버의 8개 파일이 마지막 배포 커밋(`0f16ef0`)과 같은 것 확인. 고치기 전 사본: `/root/backup/staywith-pre-20261206i.tgz`(600).
+- 올린 뒤: 공개 주소의 8개 파일 해시가 커밋과 일치, 모두 200, `/` 에 CSP 머리글 있음. 브라우저로 열어 `?v=20261206i` 로 불러오는 것과 콘솔 오류 없음 확인.
+- 확인하지 못한 것: 크롬에서 실제로 폴더를 골라 연결되는지(자동 클릭으로는 폴더 창이 바로 닫힘).
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261206i.tgz`.
