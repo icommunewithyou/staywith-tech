@@ -36,7 +36,7 @@
       {type:'opts',t:'지금 사는 집은?',o:['자가','전세','부분전세(반전세)','월세'],deposit:{t:'보증금은 어떻게 지키고 있나요?',o:['전세보증보험에 가입했어요','1순위예요 (전입신고·확정일자, 선순위 대출 없음)','선순위 대출이 있거나 보증금이 집값의 80%를 넘어요'],hint:'등기부등본의 을구(근저당)와 확정일자를 보면 알 수 있어요. 모르면 고르지 않고 넘어가도 돼요. 그러면 전세 세입자 평균으로 계산해요.'}}
     ],
     resTitle:'1단계 · 내가 입력한 정보로 본 결과', resBand:'오차 범위', resEl:'1년에 예상되는 손해',
-    resTop:'돈이 가장 많이 나가는 곳 3가지', resAct:'지금 가장 효과적인 행동',
+    resTop:'돈이 가장 많이 나가는 곳 3가지',
     resIdx:'위험 지수', incLine:function(p){return '연소득의 '+p+'% 손실위험';}, rankLine:function(n){return '안전 순위 '+n.toLocaleString('ko-KR')+'위 / 1만 명';},
     resIdxNote:'지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%예요. 낮을수록 좋아요. 안전 순위는 통계로 만든 가상의 성인 1만 명과 비교한 참고값이에요.',
     resNote:'이 계산은 지금 이 브라우저 안에서만 이루어졌어요. 질문 8개로 낸 값이라 오차 범위가 넓어요. 2단계에서 내 정보를 더하면 내 사정이 숫자에 더 반영돼요.',
@@ -65,8 +65,6 @@
     curr:function(n){return '₩'+sig3(n).toLocaleString('ko-KR');},
     month:(function(){var d=new Date();return d.getFullYear()+'년 '+(d.getMonth()+1)+'월';})(), cardTop:'위험 지수', cardSub:'100 = 연소득의 8.3% · 낮을수록 안전', cardFoot:'내 기기에서 계산했어요', strongest:'가장 안전', working:'손보는 중', rankTile:'안전 순위',
     mods:{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'},
-    acts:{M3:['운전 시간 20% 줄이기',[18,31]],M4:['비상자금 3개월치 만들기',[12,20]],M1:['올해 건강검진 예약',[6,11]],M2:['낙상·작업 안전 점검',[8,14]],M8:['주 1회 관계에 시간 쓰기',[5,9]],M6:['계정 2단계 인증·문단속',[4,8]],M5:['화재경보기·누수 점검',[3,6]],M7:['재해 대비 키트·보험 확인',[3,6]],M9:['계약서·약관 다시 읽기',[2,5]]},
-    actSave:'연 ', actPer:' 줄어요',
     grades:{'safe+':'매우 안전','safe':'안전','ok':'양호','watch':'주의','risk':'위험','risk+':'매우 위험'},
     whyTitle:'지수는 이렇게 나왔어요', whyHead:['영역','지수','비중','손해 몫'],
     whyRule:'지수를 12로 나누면 연소득의 몇 %를 잃을 위험인지가 돼요. 지수 100이면 연소득의 8.3%, 지수 60이면 5%예요. 이 기준선은 고정이라 다른 사람이 어떻든 움직이지 않고, 낮을수록 좋아요. 안전 순위만 다른 사람과 비교한 값인데, 실제 사용자가 아니라 통계로 만든 가상의 성인 1만 명과 비교해요. 영역별 예상 손해는 각 위험의 전국 1인당 손해를 내 연 소득에 맞춰 계산해요. 같은 위험이라도 소득이 크면 손해 금액이 커요. 영역 지수를 그대로 다 더하면 종합 지수가 돼요.',
@@ -116,7 +114,7 @@
       {type:'assets',t:'How much do you have in savings and investments?',hint:'Rough dollar amounts are fine. Enter 0 if none.',unit:'$',fields:[['dep','Savings & CDs'],['stock','Stocks'],['deriv','Options / futures'],['coin','Crypto']]},
       {type:'opts',t:'Do you own or rent your home?',o:['Own','Rent (lump-sum deposit lease)','Rent (deposit plus monthly rent)','Rent'],show:[0,3]}
     ],
-    resTitle:'Stage 1 · based on your answers', resBand:'Range', resEl:'Expected loss per year', resTop:'Your top 3 risks', resAct:'Your most effective next step',
+    resTitle:'Stage 1 · based on your answers', resBand:'Range', resEl:'Expected loss per year', resTop:'Your top 3 risks',
     resIdx:'Risk index', incLine:function(p){return p+'% of yearly income at risk';}, rankLine:function(n){return 'Safety rank '+n.toLocaleString('en-US')+' of 10,000';},
     resIdxNote:'Divide the index by 12 and you get the share of your yearly income you could lose in a year. An index of 100 is 8.3%. Lower is better. The safety rank compares you with 10,000 simulated U.S. adults built from public statistics. It’s a reference, not a ranking of real users.',
     resNote:'Calculated in this browser. Your answers are not sent to us. An anonymous index record is sent only if you ticked the box to keep it on our server. Eight answers give a wide range; in Stage 2 your own records replace our estimates.',
@@ -156,8 +154,6 @@
     curr:function(n){return '$'+Math.round(n).toLocaleString('en-US');},
     month:(function(){var d=new Date();return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getFullYear();})(), cardTop:'Risk Index', cardSub:'100 = 8.3% of yearly income · lower is safer', cardFoot:'Calculated on my device', strongest:'Safest', working:'Working on', rankTile:'Safety rank',
     mods:{M1:'Health',M2:'Accidents',M3:'Driving',M4:'Money',M5:'Home',M6:'Crime',M7:'Disaster',M8:'Mind',M9:'Legal'},
-    acts:{M3:['Cut driving time by 20%',[18,31]],M4:['Build a 3-month emergency fund',[12,20]],M1:['Schedule your annual physical',[6,11]],M2:['Check for fall and job-site hazards',[8,14]],M8:['Spend an hour a week with friends or family',[5,9]],M6:['Turn on two-factor sign-in and lock your doors',[4,8]],M5:['Test smoke alarms and check for leaks',[3,6]],M7:['Build an emergency kit and review your coverage',[3,6]],M9:['Review your contracts and policies',[2,5]]},
-    actSave:'', actPer:' less a year',
     grades:{'safe+':'Very safe','safe':'Safe','ok':'OK','watch':'Watch','risk':'At risk','risk+':'High risk'},
     whyTitle:'How your index was calculated', whyHead:['Area','Index','Weight','Share of loss'],
     whyRuleUS:'Divide the index by 12 and you get the share of your yearly income you could lose in a year: 100 is 8.3%, 60 is 5%. That line is fixed and doesn’t move when other people change, and lower is better. Only the safety rank compares you with others, and those others are 10,000 simulated U.S. adults built from public statistics, not real users. Each area’s expected loss is the national loss per adult scaled to your annual income, so the same risk costs more in dollars when you earn more. Add up the area indices and you get your total.',
@@ -266,7 +262,7 @@
   '.ob-sub{font-size:15px;font-weight:600;color:var(--muted);margin-top:8px}.ob-delta{font-size:15px;font-weight:700;margin-top:4px}.ob-delta.up{color:var(--good,#1C8E5A)}.ob-delta.dn{color:var(--bad,#C63B3B)}.ob-src a.fi{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;color:var(--navy,#3F39FC);text-decoration:underline}.ob-chg{margin-top:14px;border-top:1px solid var(--line,#E4E4EA);padding-top:12px;text-align:left}.ob-chg .k{font-size:12px;font-weight:700;color:var(--muted,#5C5C66);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}.ob-chg .r{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line,#E4E4EA)}.ob-chg .r b{font-size:14px}.ob-chg .r .v{font-size:13px;font-weight:700;white-space:nowrap}.ob-chg .r .v.up{color:var(--good,#1C8E5A)}.ob-chg .r .v.dn{color:var(--bad,#C63B3B)}.ob-chg .r small{grid-column:1/-1;color:var(--muted,#5C5C66);font-size:12px}.ob-chg p{margin:8px 0 0;font-size:13px;color:var(--muted,#5C5C66)}'+
   '.ob-kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 14px;text-align:left}.ob-kv>div{background:var(--surface-2,#F6F6F6);border-radius:14px;padding:12px 14px}.ob-kv .k{font-size:12px;color:var(--muted,#5C5C66)}.ob-kv .v{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}.ob-kv .full{grid-column:span 2}'+
   '.ob-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ob-chip{background:var(--navy-soft,#DAE0FE);color:var(--navy,#3F39FC);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;border:0;font-family:inherit;cursor:pointer}'+
-  '.ob-act{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}.ob-act b{font-size:15px}.ob-act .eff{color:var(--good,#1C8E5A);font-weight:800;white-space:nowrap}'+
+  
   '.ob-note{font-size:12px;color:var(--muted,#5C5C66);text-align:left;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-top:6px;line-height:1.5}.ob-note.ok{color:var(--good,#1C8E5A)}.ob-note.warn{color:var(--warn,#D98A1C)}'+
   '.ob-res .ob-ft{justify-content:center}'+
   '.ob-src{display:grid;gap:8px;margin-top:12px}.ob-src>div{display:flex;align-items:center;gap:12px;border:1px solid var(--line,#E4E4EA);border-radius:14px;padding:12px 14px}.ob-src i{width:36px;height:36px;border-radius:10px;background:var(--navy-soft,#DAE0FE);display:grid;place-items:center;color:var(--navy,#3F39FC);font-weight:900;font-size:14px;font-style:normal;flex:none}.ob-src b{display:block;font-size:14px}.ob-src small{color:var(--muted,#5C5C66);font-size:12px}.ob-src .st{margin-left:auto;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface-2,#F6F6F6);color:var(--muted,#5C5C66);white-space:nowrap}.ob-src .st.on{background:var(--good-soft,#DDF3E6);color:var(--good,#1C8E5A)}'+
@@ -542,14 +538,6 @@
   }
   /* answers exist only in this page's memory: nothing on the device yet, and no vault to write to */
   function unsaved(){return CRYPTO&&!state.key&&!state.vault&&!state.plain;}   /* plain = answers already kept unencrypted on this device: saved the old way */
-  /* the action tables hold the point gain each habit is assumed to be worth for that area. Points are internal now,
-     so show what the user actually keeps: a gain of g points multiplies that area's loss by 2^(-g/100). */
-  function actFor(r){
-    var k=r.top[0],a=T.acts[k];if(!a)return null;
-    var lossK=(r.el||0)*((r.shares||{})[k]||0),g=a[1];
-    var lo=lossK*(1-Math.pow(2,-g[0]/100)),hi=lossK*(1-Math.pow(2,-g[1]/100));
-    return [a[0],T.actSave+T.curr(lo)+' ~ '+T.curr(hi)+T.actPer];
-  }
   function renderRes1(m){
     m._onBack=null;var r=state.r1,body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body ob-res';
     body.appendChild(el('div','ob-eb',T.resTitle));
@@ -576,10 +564,7 @@
     kv.appendChild(el('div','','<div class="k">'+T.resIdx+'</div><div class="v">'+Math.round(r.idx)+' <small style="font-weight:500;color:var(--muted)">'+Math.round(r.idxLo)+'~'+Math.round(r.idxHi)+'</small></div>'));
     var top=el('div','full','<div class="k">'+T.resTop+'</div>');var ch=el('div','ob-chips');
     r.top.forEach(function(k){var c=el('button','ob-chip',T.mods[k]+' '+T.curr((r.el||0)*((r.shares||{})[k]||0)));c.type='button';c.onclick=openWhy;ch.appendChild(c);});top.appendChild(ch);kv.appendChild(top);
-    var a=actFor(r);if(!a)return kv;
-    var actEl=el('div','full','<div class="k">'+T.resAct+'</div>');var line=el('div','ob-act','<b>'+a[0]+'</b><span class="eff">'+a[1]+'</span>');
-    var ad=el('button','ob-b gh sm',KO?'할 일에 담기':'Add to my list');ad.type='button';ad.onclick=function(){addToList(a[0],a[1]);};line.appendChild(ad);actEl.appendChild(line);
-    kv.appendChild(actEl);return kv;
+    var ab=window.RORActions?window.RORActions.resultBlock(r):null;if(ab)kv.appendChild(ab);return kv;
   }
 
   /* ------------------------------------------------------------------ stage 2 */
@@ -684,8 +669,8 @@
   }
 
   /* ------------------------------------------------------------------ backup / restore */
-  function downloadBackup(){var data={v:2,t:Date.now(),token:state.token,list:state.list,vault:state.vault||null};if(!state.vault){data.s1=state.s1;data.s2=keptS2();}var a=document.createElement('a');a.download='ror-backup-'+new Date().toISOString().slice(0,10)+'.json';a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(data));document.body.appendChild(a);a.click();a.remove();toast(KO?'백업 파일을 내려받았어요':'Backup downloaded');}
-  function restoreBackup(){var inp=document.createElement('input');inp.type='file';inp.accept='application/json';inp.onchange=function(){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var d=JSON.parse(rd.result);state.s2Temp=false;if(d.vault&&d.vault.ct){state.vault=d.vault;ls('ror-vault',d.vault);ls('ror-s1',null);ls('ror-s2',null);state.key=null;state.locked=true;state.s1=null;state.s2=null;hydrate();if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;ls('ror-list',d.list);updateListBadge();}updateLockBadge();toast(T.restored);openUnlock();return;}if(d.s1){state.s1=d.s1;ls('ror-s1',d.s1);draft=JSON.parse(JSON.stringify(d.s1));state.r1=E.stage1(d.s1);}if(d.s2){state.s2=d.s2;ls('ror-s2',d.s2);s2draft=JSON.parse(JSON.stringify(d.s2));if(state.s1)state.r2=E.stage2(state.s1,d.s2);}if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;ls('ror-list',d.list);updateListBadge();}applyToPage(cur());toast(T.restored);close();if(d.s1||d.s2)persistSensitive();if(healthStale())askHealthSoon(1200);}catch(e){toast('!');}};rd.readAsText(f);};inp.click();}
+  function downloadBackup(){var data={v:3,t:Date.now(),token:state.token,list:state.list,vault:state.vault||null};if(!state.vault){data.s1=state.s1;data.s2=keptS2();}var a=document.createElement('a');a.download='ror-backup-'+new Date().toISOString().slice(0,10)+'.json';a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(data));document.body.appendChild(a);a.click();a.remove();toast(KO?'백업 파일을 내려받았어요':'Backup downloaded');}
+  function restoreBackup(){var inp=document.createElement('input');inp.type='file';inp.accept='application/json';inp.onchange=function(){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var d=JSON.parse(rd.result);state.s2Temp=false;if(d.vault&&d.vault.ct){state.vault=d.vault;ls('ror-vault',d.vault);ls('ror-s1',null);ls('ror-s2',null);state.key=null;state.locked=true;state.s1=null;state.s2=null;hydrate();if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;if(window.RORActions)window.RORActions.adopt();else ls('ror-list',d.list);}updateLockBadge();toast(T.restored);openUnlock();return;}if(d.s1){state.s1=d.s1;ls('ror-s1',d.s1);draft=JSON.parse(JSON.stringify(d.s1));state.r1=E.stage1(d.s1);}if(d.s2){state.s2=d.s2;ls('ror-s2',d.s2);s2draft=JSON.parse(JSON.stringify(d.s2));if(state.s1)state.r2=E.stage2(state.s1,d.s2);}if(d.token){state.token=d.token;ls('ror-token',d.token);}if(d.list){state.list=d.list;if(window.RORActions)window.RORActions.adopt();else ls('ror-list',d.list);}applyToPage(cur());toast(T.restored);close();if(d.s1||d.s2)persistSensitive();if(healthStale())askHealthSoon(1200);}catch(e){toast('!');}};rd.readAsText(f);};inp.click();}
 
   /* ------------------------------------------------------------------ apply numbers to page */
   var applied=null;
@@ -765,15 +750,7 @@
       go.onclick=post;ip.addEventListener('keydown',function(e){if(e.key==='Enter')post();});inp.appendChild(ip);inp.appendChild(go);body.appendChild(list);body.appendChild(inp);m.appendChild(body);
     });
   }
-  function addToList(title,eff){if(state.list.some(function(x){return x[0]===title;})){toast(T.addDup);return;}state.list.push([title,eff||'']);ls('ror-list',state.list);toast(T.addDone+' · '+state.list.length);updateListBadge();}
-  function openList(){
-    open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.listTitle));
-      var ul=el('ul','ob-li');function render(){ul.innerHTML='';if(!state.list.length){ul.appendChild(el('li','',T.listEmpty));return;}state.list.forEach(function(x,i){var li=el('li','','<b>'+esc_(x[0])+'</b><span>'+esc_(x[1])+'</span>');var d=el('button','','×');d.type='button';d.onclick=function(){state.list.splice(i,1);ls('ror-list',state.list);render();updateListBadge();};li.appendChild(d);ul.appendChild(li);});}
-      render();body.appendChild(ul);body.appendChild(el('div','ob-note',T.listNote));m.appendChild(body);
-    });
-  }
-  function updateListBadge(){var b=document.querySelector('.ob-listbtn');if(!b){var nav=document.querySelector('.nav .wrap');if(!nav)return;b=el('button','ob-listbtn','<i class="ph ph-check-circle" aria-hidden="true"></i><span class="lbl"> '+T.listBtn+'</span> <b>0</b>');b.setAttribute('aria-label',T.listBtn);b.type='button';b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';b.onclick=openList;var ref=nav.querySelector('.theme,.lang');nav.insertBefore(b,ref||null);}b.querySelector('b').textContent=state.list.length;b.hidden=!state.list.length;}
+  function addToList(title,note){if(window.RORActions)window.RORActions.addNote(title,note);}   /* the list itself lives in ror-actions.js */
   function shareEvidence(post){var title=(post.querySelector('.body')||{}).textContent||'';var url='https://rorlabs.io/';if(navigator.share){navigator.share({title:T.shareTitleEv,text:title,url:url}).catch(function(){});return;}if(navigator.clipboard){navigator.clipboard.writeText(url+' — '+title).then(function(){toast(T.shareDone);});}else toast(T.shareDone);}
 
   /* ------------------------------------------------------------------ receipt + delete */
@@ -890,10 +867,9 @@
     else if(p.querySelector('.cats')){btns[0].addEventListener('click',function(){upvote(btns[0],id);});if(state.ups[id])btns[0].classList.add('on');if(btns[1]){if(state.saved[id])btns[1].classList.add('on');btns[1].addEventListener('click',function(){if(state.saved[id]){delete state.saved[id];btns[1].classList.remove('on');toast(T.saveUndo);}else{state.saved[id]=1;btns[1].classList.add('on');toast(T.saveDone);}ls('ror-saved',state.saved);});}if(btns[2])btns[2].addEventListener('click',function(){shareEvidence(p);});}
     else if(!p.querySelector('.poll')&&!p.querySelector('.vote')){btns[0].addEventListener('click',openReceipt);if(btns[1])btns[1].addEventListener('click',openDelete);}
   });
-  if(state.list.length)updateListBadge();
   updateLockBadge();
   if(state.needsMigration){setTimeout(function(){openSetup(null,true);},800);}
   if(healthStale()){askHealthSoon(1500);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:openList,state:state,engine:E};
+  window.RORLabs={_:{keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
 })();
