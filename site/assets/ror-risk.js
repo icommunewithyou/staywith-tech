@@ -113,7 +113,7 @@
     movesT:'이 위험을 움직이는 질문',
     lockedT:'내 정보가 잠겨 있어요',locked:'잠금을 열면 내 지수와 근거로 보여드려요.',
     fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청 지역 통계)',occ:'하는 일',hours:'일하는 시간',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
-    start:'질문 8개로 내 지수 보기',unlock:'내 정보 열기',s2:'2단계로 더 정확하게',all:'9개 영역 한눈에',close:'닫기',other:'다른 위험'
+    start:'질문 8개로 내 지수 보기',unlock:'내 정보 열기',s2:'2단계에서 내 정보 더하기',all:'9개 영역 한눈에',close:'닫기',other:'다른 위험'
   }:{
     eb:'Risk details',peak:'Share of loss',score:'Stage-1 index',sampleScore:'Sample index',scoreS2:'Index',loss:'Expected yearly loss',
     howT:'How this % is calculated',
@@ -202,7 +202,7 @@
     movesT:'Questions that affect this risk',
     lockedT:'Your details are locked',locked:'Unlock to see your own index and how it’s calculated.',
     fN:{age:'Age',sex:'Sex',region:'Where you live (government local statistics)',occ:'Work',hours:'Weekly hours',house:'Household',income:'Monthly income',health:'Health',assets:'Savings and investments',housing:'Home'},
-    start:'Get my index in 8 questions',unlock:'Unlock my details',s2:'Refine it in stage 2',all:'All 9 areas',close:'Close',other:'Other risks'
+    start:'Get my index in 8 questions',unlock:'Unlock my details',s2:'Add my records in Stage 2',all:'All 9 areas',close:'Close',other:'Other risks'
   };
   /* which stage-1 answers can move each area */
   var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['age','region','occ'],M4:['occ','house','income','assets','housing'],
