@@ -38,6 +38,7 @@ services:
       - PUSH_SUBJECT=https://staywith.tech
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - MAIL_FROM=${MAIL_FROM:-ROR Labs <no-reply@staywith.tech>}
+      - OPERATOR_EMAIL=${OPERATOR_EMAIL:-}
       # 한국 공공데이터(기상특보·주소) 키 — 영어권 사이트에서는 비워 둠
       - DATA_GO_KR_KEY=${DATA_GO_KR_KEY:-}
       - JUSO_KEY=${JUSO_KEY:-}

@@ -37,6 +37,7 @@ services:
       - PUSH_SUBJECT=https://staywith.tech
       - RESEND_API_KEY=${RESEND_API_KEY_EN:-}
       - MAIL_FROM=${MAIL_FROM_EN:-ROR Labs <no-reply@staywith.tech>}
+      - OPERATOR_EMAIL=${OPERATOR_EMAIL:-}
     volumes:
       - ./api:/app:ro
       - ./data_en:/data
