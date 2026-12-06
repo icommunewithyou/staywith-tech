@@ -677,3 +677,12 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
    scripts add); multi-line boxes (textarea) keep growing with their text. */
 :root input:is(:not([type]),[type=text],[type=password],[type=number],[type=email],[type=search],[type=tel],[type=url]),:root select{height:44px;padding-top:0;padding-bottom:0}
 :root .ac-id{min-height:44px;align-items:center;padding-top:0;padding-bottom:0}
+/* log in / sign up box (2026-12-06): two tabs on top, the fields one under another and one full-width button, as on
+   most sites. Comes last so it wins over the one-row form above, on phones too. */
+.signup .su-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--surface-2)}
+.signup .su-tab{min-height:40px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:15px;font-weight:700;color:var(--muted);cursor:pointer}
+.signup .su-tab[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.signup .su-tab:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+.signup .su-f{grid-template-columns:1fr}
+.signup .su-f .su-go{grid-column:1/-1;width:100%;justify-content:center;min-height:48px;border-radius:12px;font-size:16px}
+.signup .su-link{justify-self:center}

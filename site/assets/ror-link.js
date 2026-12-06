@@ -18,7 +18,7 @@
     en: {
       shareTitle: 'Use this account on another device', shareLead: 'Type your passphrase to make a code. Then enter the code on your phone, tablet or other computer.',
       pass: 'Passphrase', makeCode: 'Make a code', passBad: 'That’s not the passphrase for this device.',
-      codeFor: 'Good for ' + CODE_MINUTES + ' minutes. It works once.', codeHow: 'On the other device, choose Sign up, then “I already have an account”.',
+      codeFor: 'Good for ' + CODE_MINUTES + ' minutes. It works once.', codeHow: 'On the other device, choose Log in on the first screen and enter this code.',
       full: 'This account already has ' + MAX_DEVICES + ' devices. Remove one first.',
       listTitle: 'Devices on this account ({n} of {max})', thisDevice: 'This device', added: 'added {day}', used: 'last used {day}',
       computer: 'Computer', phone: 'Phone', tablet: 'Tablet', device: 'Device',
@@ -36,7 +36,7 @@
     ko: {
       shareTitle: '다른 기기에서 이 계정 쓰기', shareLead: '비밀구절을 넣으면 코드를 만들어요. 그 코드를 휴대폰, 태블릿, 다른 컴퓨터에 넣어 주세요.',
       pass: '비밀구절', makeCode: '코드 만들기', passBad: '이 기기의 비밀구절이 아니에요.',
-      codeFor: CODE_MINUTES + '분 동안 한 번만 쓸 수 있어요.', codeHow: '다른 기기에서 가입하기를 누른 뒤 “이미 계정이 있어요”를 골라 주세요.',
+      codeFor: CODE_MINUTES + '분 동안 한 번만 쓸 수 있어요.', codeHow: '다른 기기의 첫 화면에서 “로그인”을 골라 이 코드를 넣어 주세요.',
       full: '이 계정에는 이미 기기가 ' + MAX_DEVICES + '개 있어요. 하나를 먼저 빼 주세요.',
       listTitle: '이 계정의 기기 ({max}개 중 {n}개)', thisDevice: '이 기기', added: '{day} 추가', used: '{day} 마지막 사용',
       computer: '컴퓨터', phone: '휴대폰', tablet: '태블릿', device: '기기',
@@ -234,6 +234,9 @@
       pass.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
       var ft = mk('div', 'ob-ft'); ft.style.justifyContent = 'flex-end'; ft.appendChild(go); body.appendChild(ft);
       m.appendChild(body);
+      /* the Log in tab on the first screen hands over what was typed there, and the joining starts at once */
+      var pre = opts && opts.pre;
+      if (pre) { if (!idI.readOnly) idI.value = pre.id || ''; codeI.value = pre.code || ''; pass.value = pre.pass || ''; submit(); }
     });
   }
 

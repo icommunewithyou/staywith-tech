@@ -299,3 +299,24 @@ test('joining: when this device cannot save after the server added it, the words
   assert.ok(p.words().includes('remove'), p.words());
   assert.strictEqual(p.ls('ror-account'), null);
 });
+
+test('the Log in tab on the first screen hands its ID, code and passphrase to joining, which starts at once', async () => {
+  const check = await checkFor(PASS);
+  const p = setup({ answer: (url) => (url === '/account/link/check' ? { status: 200, data: { ok: true, check } }
+    : url === '/account/link/claim' ? { status: 200, data: { ok: true, rec: null } } : { status: 200, data: {} }) });
+  p.win.RORLink.join(null, { pre: { id: 'Ann_1', code: '482051', pass: PASS } });
+  await p.settle();
+  assert.deepStrictEqual(p.sent.map(s => s.url), ['/account/link/check', '/account/link/claim']);
+  assert.strictEqual(JSON.stringify(p.sent[0].body), JSON.stringify({ id: 'Ann_1', code: '482051' }));
+  assert.ok(!JSON.stringify(p.sent).includes(PASS));
+  assert.strictEqual(p.ls('ror-account').id, 'Ann_1');
+  assert.strictEqual(p.modal(), null);
+});
+
+test('a wrong code typed in the Log in tab is answered in the joining window', async () => {
+  const p = setup({ answer: () => ({ status: 404, data: { error: 'code' } }) });
+  p.win.RORLink.join(null, { pre: { id: 'Ann_1', code: '000000', pass: PASS } });
+  await p.settle();
+  assert.ok(p.words().includes('don’t match'));
+  assert.strictEqual(p.input('ID').value, 'Ann_1');
+});

@@ -32,7 +32,7 @@
     tosPop:'이용약관과 개인정보처리방침에 동의해야 ROR Labs를 이용할 수 있어요. 동의하지 않으면 가입할 수 없어요.', ok:'확인', suGo:'가입하기',
     suNext:'다음에 접속하면 비밀구절을 잊었을 때를 위한 질문 5개를 받아요.',
     rqTitle:'비밀구절 찾기 설정', rqLead:'비밀구절을 잊어도 다시 들어올 수 있게 질문 5개에 답해 주세요. 계속하려면 꼭 필요해요.', rqSave:'저장', rqDone:'찾기 설정을 저장했어요', rqForgot:'비밀구절이 기억나지 않으면 내 자료에서 “전부 삭제”를 하고 새로 시작해 주세요.',
-    cardPw:'비밀구절', cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 필요 없어요.', cardGo:'가입', cardIn:'가입한 아이디', cardMk:'기업의 마케팅 알림 받기', mkOn:'기업 알림을 켰어요', mkOff:'기업 알림을 껐어요', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.',
+    cardPw:'비밀구절', cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 필요 없어요.', cardGo:'가입하기', cardIn:'가입한 아이디', tabIn:'로그인', tabUp:'가입하기', inGo:'로그인', inCode:'코드 6자리', inD:'다른 기기에서 가입했다면, 그 기기의 “다른 기기에서 쓰기”에서 만든 코드 6자리와 같은 비밀구절을 넣어 주세요.', cardMk:'기업의 마케팅 알림 받기', mkOn:'기업 알림을 켰어요', mkOff:'기업 알림을 껐어요', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.',
     have:'이미 계정이 있어요', other:'다른 기기에서 쓰기', cpOther:'다른 기기의 비밀구절은 바뀌지 않아요. 기기마다 따로 잠겨 있어요.'
   }:{
     title:'Sign up and lock my data', lead:'Your ID is the name other people see when you post in the feed. The passphrase locks your data on this device. Your ID is stored encrypted on the server. Your passphrase and email never are.',
@@ -55,7 +55,7 @@
     tosPop:'You need to agree to the Terms of Use and the Privacy Policy to use ROR Labs. Without that, we can’t sign you up.', ok:'OK', suGo:'Sign up',
     suNext:'On your next visit we’ll ask five questions, so you can get back in if you forget your passphrase.',
     rqTitle:'Set up passphrase recovery', rqLead:'Answer five questions so you can get back in if you forget your passphrase. You need to do this to continue.', rqSave:'Save', rqDone:'Recovery is set up', rqForgot:'Can’t remember your passphrase? Use “Delete everything” under My data and start again.',
-    cardPw:'Passphrase', cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardGo:'Sign up', cardIn:'Signed up as', cardMk:'Marketing alerts from businesses', mkOn:'Business alerts are on', mkOff:'Business alerts are off', mkFail:'Couldn’t change that right now. Try again in a moment.',
+    cardPw:'Passphrase', cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardGo:'Sign up', cardIn:'Signed up as', tabIn:'Log in', tabUp:'Sign up', inGo:'Log in', inCode:'6-digit code', inD:'Signed up on another device? Make a 6-digit code there under “Use on another device”, then enter it here with the same passphrase.', cardMk:'Marketing alerts from businesses', mkOn:'Business alerts are on', mkOff:'Business alerts are off', mkFail:'Couldn’t change that right now. Try again in a moment.',
     have:'I already have an account', other:'Use on another device', cpOther:'This changes the passphrase on this device only. Your other devices keep theirs.'
   };
   var css='.ac-q{display:grid;gap:8px;margin-top:6px}.ac-id{display:flex;justify-content:space-between;gap:10px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}.ac-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.ac-ck{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.45;cursor:pointer}.ac-ck input{flex:none;width:20px;height:20px;margin-top:1px;accent-color:var(--navy,#1B2A4A)}.ac-ck a{text-decoration:underline}.ac-pop{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.45);border-radius:inherit}.ac-pop>div{max-width:340px;background:var(--surface,#fff);color:var(--ink,#111);border-radius:18px;padding:22px;display:grid;gap:16px;font-size:15px;line-height:1.5;box-shadow:0 18px 50px rgba(0,0,0,.3)}.ac-pop button{justify-self:end}.ac-ck+.ob-h{margin-top:14px}';
@@ -156,16 +156,32 @@
     });
   }
 
-  /* ---- the sign-up box on the first screen: two fields that open the sign-up form, or the signed-up state with the marketing switch ---- */
+  /* ---- the box on the first screen for someone with no account here: a Log in tab (an account made on another device:
+     ID, passphrase and the 6-digit code that device makes) and a Sign up tab (ID and passphrase open the sign-up form) ---- */
+  var cardTab='up';
+  function words(tag,cls,text){var e=el(tag,cls);e.textContent=text;return e;}
+  function authBox(box){
+    var login=cardTab==='in';
+    var tabs=el('div','su-tabs');tabs.setAttribute('role','tablist');
+    [['in',T.tabIn],['up',T.tabUp]].forEach(function(t){var b=words('button','su-tab',t[1]);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(cardTab===t[0]));
+      b.onclick=function(){if(cardTab===t[0])return;cardTab=t[0];renderCard();var now=document.querySelector('#signup .su-tab[aria-selected="true"]');if(now)now.focus();};tabs.appendChild(b);});
+    box.appendChild(tabs);
+    var head=el('div','su-h');head.appendChild(words('p','',login?T.inD:T.cardD));box.appendChild(head);
+    var f=el('form','su-f');var idI=field(T.id),pw=field(T.cardPw,'password'),code=null;
+    idI.className='su-i';pw.className='su-i';idI.maxLength=20;pw.maxLength=20;idI.autocomplete='username';pw.autocomplete=login?'current-password':'new-password';
+    f.appendChild(idI);f.appendChild(pw);
+    if(login){code=field(T.inCode);code.className='su-i';code.inputMode='numeric';code.maxLength=7;f.appendChild(code);}
+    var go=words('button','btn btn-navy su-go',login?T.inGo:T.cardGo);go.type='submit';f.appendChild(go);
+    f.addEventListener('submit',function(e){e.preventDefault();var typed=pw.value;pw.value='';
+      if(!login)return setup(null,false,{id:idI.value.trim(),pass:typed});
+      if(window.RORLink)window.RORLink.join(null,{pre:{id:idI.value.trim(),code:code.value,pass:typed}});});
+    box.appendChild(f);
+    if(login)box.appendChild(linkButton('su-link',T.forgotPass,function(){recoverPass(null);}));
+  }
+  /* ---- the box on the first screen: log in or sign up, or the signed-up state with the marketing switch ---- */
   function renderCard(){
     var box=document.getElementById('signup');if(!box)return;box.textContent='';var acc=account();
-    var head=el('div','su-h');head.appendChild(el('h2','',T.cardT));var d=el('p','');d.textContent=T.cardD;head.appendChild(d);
-    if(!acc||!acc.id){
-      box.appendChild(head);var f=el('form','su-f');var idI=field(T.id),pw=field(T0.vPass,'password');idI.className='su-i';pw.className='su-i';idI.maxLength=20;pw.maxLength=20;pw.autocomplete='new-password';pw.placeholder=T.cardPw;
-      var go=el('button','btn btn-navy',T.cardGo);go.type='submit';f.appendChild(idI);f.appendChild(pw);f.appendChild(go);
-      f.addEventListener('submit',function(e){e.preventDefault();var typed=pw.value;pw.value='';setup(null,false,{id:idI.value.trim(),pass:typed});});box.appendChild(f);
-      box.appendChild(linkButton('su-link',T.have,function(){if(window.RORLink)window.RORLink.join(null);}));return;
-    }
+    if(!acc||!acc.id){authBox(box);return;}
     var who=el('p','su-in');who.appendChild(document.createTextNode(T.cardIn+' '));var b=el('b','');b.textContent=acc.id;who.appendChild(b);box.appendChild(who);
     var l=el('label','su-mk');var c=document.createElement('input');c.type='checkbox';c.checked=acc.mk===true;l.appendChild(c);l.appendChild(el('span','',T.cardMk));box.appendChild(l);
     box.appendChild(linkButton('su-link',T.other,function(){if(window.RORLink)window.RORLink.share(null);}));
