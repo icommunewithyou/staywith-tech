@@ -148,9 +148,9 @@ test('deleting a record removes the numbers, never a file in the visitor’s fol
   assert.deepEqual(p.saved().files, []); assert.deepEqual(p.folderRemoved, []);
 });
 test('the backup carries the record list and restore brings it back', () => {
-  const dl = onboard.slice(onboard.indexOf('function downloadBackup('), onboard.indexOf('function restoreBackup('));
+  const dl = onboard.slice(onboard.indexOf('function backupData('), onboard.indexOf('function restoreBackup('));
   assert.ok(dl.includes("files:ls('ror-files')||null"));
-  const rs = onboard.slice(onboard.indexOf('function restoreBackup('), onboard.indexOf('function restoreBackup(') + 3000);
+  const rs = onboard.slice(onboard.indexOf('function adoptBackup('), onboard.indexOf('function restoreBackup(') + 3000);
   assert.equal(rs.split("ls('ror-files',d.files);").length - 1, 2, 'both the locked and the plain backup');
 });
 test('the Korean catalogue, rules and provider links in the file are unchanged', () => {
@@ -395,12 +395,12 @@ test('reset drops the cached list, and restore and lock call it', async () => {
   p.stored['ror-files'] = oldStore({ files: [rec({ id: 'r9', name: 'restored.pdf' })], skipped: [] });
   p.R.reset(); p.R.open(); await tick();
   assert.match(text(p.last()), /restored\.pdf/); assert.ok(!/old\.pdf/.test(text(p.last())));
-  const rs = onboard.slice(onboard.indexOf('function restoreBackup('), onboard.indexOf('function restoreBackup(') + 3000);
+  const rs = onboard.slice(onboard.indexOf('function adoptBackup('), onboard.indexOf('function restoreBackup(') + 3000);
   assert.match(rs, /RORFiles\.reset\(\)/);
   assert.match(onboard.slice(onboard.indexOf('function vaultLock('), onboard.indexOf('function vaultLock(') + 400), /RORFiles\.reset\(\)/);
 });
 test('a restored record list is taken only when it is a base64 string, and a bad stored one does not stop the vault', async () => {
-  const rs = onboard.slice(onboard.indexOf('function restoreBackup('), onboard.indexOf('function restoreBackup(') + 3000);
+  const rs = onboard.slice(onboard.indexOf('function adoptBackup('), onboard.indexOf('function restoreBackup(') + 3000);
   assert.ok(!rs.includes("if(d.files)ls('ror-files',d.files);"), 'not written unchecked');
   assert.equal(rs.split('okFiles(d.files)').length - 1, 2);
   const p = setup({ stored: { 'ror-files': 12345 } });

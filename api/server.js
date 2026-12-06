@@ -25,7 +25,7 @@ const { mapStore } = require('./store.js');
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || '/data';
 const FILE = path.join(DATA_DIR, 'scores.json');
-const MAX_BODY = 64 * 1024;
+const MAX_BODY_DEFAULT = 64 * 1024;
 /* requests a minute from one address before it is asked to wait. One address is often many people (an office, a phone
    carrier), and one page load makes several requests, so this is set for a crowd; the costly routes have their own limits. */
 const REQUESTS_PER_MINUTE = 600;
@@ -51,6 +51,11 @@ const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
 const building = require('./building.js').init(process.env.JUSO_KEY || '', process.env.DATA_GO_KR_KEY || '');
 const mail = MAIL.init();
 const account = ACCOUNT.init(DATA_DIR, mail);
+/* safekeeping: locked copies people chose to leave here (keep.js). The request that carries one may be larger than the others. */
+const KEEP = require('./keep.js');
+const keep = KEEP.init(DATA_DIR);
+const KEEP_BODY = KEEP.CT_MAX + 16 * 1024;
+const KEEP_STATUS = { auth: 403, proof: 403, token: 403, off: 409, stale: 409, rate: 429, blob: 400, key: 400, save: 500 };
 /* "Pass it on": tips visitors leave, shown only after the operator approves them (suggest.js) */
 const suggest = require('./suggest.js').init(DATA_DIR);
 /* where a feed post can be from: the fifty states and the District */
@@ -135,7 +140,8 @@ function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(JSON.stringify(obj));
 }
-function readBody(req) {
+function readBody(req, limit) {
+  const MAX_BODY = limit || MAX_BODY_DEFAULT;
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
     if (+req.headers['content-length'] > MAX_BODY) { req.resume(); return reject(new Error('too large')); }
@@ -227,7 +233,7 @@ const server = http.createServer(async (req, res) => {
     if (['/api/offers/admin', '/api/offers/create', '/api/offers/remove', '/api/inquiry/remove'].includes(url.pathname)) {
       if (suggest.keyBlocked(ip)) return json(res, 429, { error: 'rate' });
       if (!isAdmin(req)) { suggest.keyFail(ip); return json(res, 403, { error: 'forbidden' }); }
-      if (req.method === 'GET' && url.pathname === '/api/offers/admin') return json(res, 200, { accounts: account.stats().accounts, devices: account.stats().devices, agreed: account.stats().marketing, reachable: account.marketingPush().length, minCount: OFFERS_MIN_COUNT, offers: offers.admin(), inquiries: inquiry.admin() });
+      if (req.method === 'GET' && url.pathname === '/api/offers/admin') return json(res, 200, { accounts: account.stats().accounts, devices: account.stats().devices, agreed: account.stats().marketing, keeping: account.stats().keep, reachable: account.marketingPush().length, minCount: OFFERS_MIN_COUNT, offers: offers.admin(), inquiries: inquiry.admin() });
       if (req.method === 'POST' && url.pathname === '/api/offers/create') {
         const b = await readBody(req) || {};
         /* an alert cannot be narrowed by the server, which does not know who matches a filter: alerts go with offers for everyone only */
@@ -323,8 +329,27 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
     if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const r = account.marketing(Object.assign({}, b, { pushId: pushIdOf(b) })); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/status') { const b = await readBody(req); const r = account.status(b); return json(res, r.error ? 403 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); } return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); keep.drop(key); } return json(res, r.error ? 403 : 200, r); }
     /* one account on several devices: a signed-in device makes a code, the new device reads the passphrase check and joins */
+    /* safekeeping: who is asking is settled first, then the copy is checked for shape and stored, and only then is the account changed. The account's key never leaves the server. */
+    if (req.method === 'PUT' && url.pathname === '/api/account/keep') {
+      const b = await readBody(req, KEEP_BODY) || {};
+      const r = account.keepSet(b, (key) => keep.put(key, b.blob));
+      return r.error ? json(res, KEEP_STATUS[r.error] || 400, { error: r.error }) : json(res, 200, { ok: true, at: r.at });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/account/keep/off') {
+      const r = account.keepOff(await readBody(req));
+      if (r.error) return json(res, KEEP_STATUS[r.error] || 400, { error: r.error });
+      keep.drop(r.key);
+      return json(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/account/keep/open') {
+      /* a copy that cannot be read counts as no copy: nothing is opened and no device joins */
+      let blob = null;
+      const r = account.keepOpen(await readBody(req), ip, (key) => !!(blob = keep.get(key)));
+      if (r.error) return json(res, KEEP_STATUS[r.error] || 400, { error: r.error });
+      return json(res, 200, { ok: true, blob: blob, rec: r.rec, marketing: r.marketing });
+    }
     if (req.method === 'POST' && LINK_ROUTES[url.pathname]) { const b = await readBody(req); const r = account[LINK_ROUTES[url.pathname]](b, ip); return json(res, r.error ? (LINK_STATUS[r.error] || 400) : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang, ip); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
     /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */

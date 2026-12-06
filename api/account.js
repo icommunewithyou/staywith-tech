@@ -36,6 +36,10 @@ const HOUR_MS = 3600000;
 const CODE_RE = /^\d{6}$/;
 const LOCK_RE = /^[0-9a-f]{64}$/;
 const KEY_MAX = 128, ADDRESS_MAX = 64, MISS_KEYS_MAX = 20000;
+/* safekeeping: the proof a browser makes from the passphrase (PBKDF2, 64 hex), and how often it may be tried or a copy rewritten */
+const PROOF_RE = /^[0-9a-f]{64}$/;
+/* wrong proofs an hour: from one address for one ID, for one ID from everywhere; every try from one address; rewrites of a copy */
+const KEEP_WRONG_PER_PAIR = 5, KEEP_WRONG_PER_ID = 30, KEEP_TRIES_PER_ADDRESS = 20, KEEP_WRITES_PER_HOUR = 120;
 const day = (t) => new Date(t).toISOString().slice(0, 10);
 
 function init(dataDir, mail, opts) {
@@ -113,7 +117,7 @@ function init(dataDir, mail, opts) {
   }
   function marketingPush() { return Array.from(new Set(Object.values(store).filter(r => r.mk && r.mk.on && r.mk.push).map(r => r.mk.push))); }
   function dropPush(pushId) { let changed = false; Object.values(store).forEach(r => { if (r.mk && r.mk.push === pushId) { r.mk.push = null; changed = true; } }); if (changed) persist(); }
-  function status(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; return { ok: true, recovery: !!r.rec, marketing: !!(r.mk && r.mk.on), marketingAt: r.mk ? r.mk.at : null, termsAt: r.tos || null }; }
+  function status(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; return { ok: true, recovery: !!r.rec, marketing: !!(r.mk && r.mk.on), marketingAt: r.mk ? r.mk.at : null, termsAt: r.tos || null, keep: !!r.keep, keepAt: r.keep ? r.keep.at : null }; }
   const links = new Map();
   function remove(b) { b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' }; const k = h(normId(b.id)); delete store[k]; links.delete(k); /* a waiting code ends with its account */ file.saveNow(); return { ok: true }; }
 
@@ -235,8 +239,73 @@ function init(dataDir, mail, opts) {
     file.saveNow();
     return { ok: true };
   }
+  /* ---- safekeeping: a locked copy on the server, opened on a new device with the ID and the passphrase ----
+     The passphrase never comes here. The browser sends a proof (PBKDF2-SHA256 250k over the passphrase, salted with the ID);
+     only its keyed hash is kept. The copy itself lives in keep.js under the key these functions hand back. */
+  const proofHash = (proof) => h('keep:' + proof);
+  /* tries of the last hour. A try that is told to wait is not written down, so waiting is never made longer by asking again. */
+  function triesOf(key) { const since = now() - HOUR_MS; return (attempts.get(key) || []).filter(t => t > since); }
+  function noteTry(key) { if (attempts.size > 20000) prune(Date.now()); attempts.set(key, triesOf(key).concat(now())); }
+  /* putCopy(key) stores the copy and says how it went: safekeeping changes only after the copy is safely stored.
+     A copy that comes without a proof must be locked like the one the proof was given for (same salt), or the
+     proof would open a door to a copy its passphrase cannot unlock. */
+  function keepSet(b, putCopy) {
+    b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' };
+    const k = h(normId(b.id));
+    const salt = b.blob && typeof b.blob.salt === 'string' ? b.blob.salt : null;
+    if (b.proof != null) {
+      if (typeof b.proof !== 'string' || !PROOF_RE.test(b.proof)) return { error: 'proof' };
+    } else if (!r.keep) return { error: 'off' };
+    else if ((r.keep.salt || null) !== salt) return { error: 'stale' };
+    if (over('keepw:' + k, KEEP_WRITES_PER_HOUR)) return { error: 'rate' };
+    const key = linkOf(k, r);
+    const put = typeof putCopy === 'function' ? putCopy(key) : { ok: true, at: now() };
+    if (!put || put.error) return { error: (put && put.error) || 'save' };
+    if (b.proof != null) { r.keep = { ph: proofHash(b.proof), at: now(), salt }; file.saveNow(); }
+    return { ok: true, key, at: put.at };
+  }
+  function keepOff(b) {
+    b = b || {}; const r = auth(b.id, b.token); if (!r) return { error: 'auth' };
+    if (r.keep) { delete r.keep; file.saveNow(); }
+    return { ok: true, key: linkOf(h(normId(b.id)), r) };
+  }
+  /* hasCopy(key) says whether a copy is stored: without one nothing is opened.
+     The right proof hands back the copy's key and changes nothing. A device joins the account only when it asks to
+     (join), which it does after it has unlocked the copy: a copy that will not open costs the account no device.
+     Joining again with the same token changes nothing, so an answer lost on the way can be asked for again.
+     Every refusal of a proof reads the same, so the answer does not tell which IDs keep a copy. */
+  function keepOpen(b, ip, hasCopy) {
+    b = b || {};
+    const k = h(normId(String(b.id || '')));
+    const from = ip ? addressKey(ip) : '';
+    const byAddress = 'keepip:' + from, byPair = 'keepid:' + k + ':' + from, byId = 'keep:' + k;
+    if ((from && triesOf(byAddress).length >= KEEP_TRIES_PER_ADDRESS) || triesOf(byPair).length >= KEEP_WRONG_PER_PAIR || triesOf(byId).length >= KEEP_WRONG_PER_ID) return { error: 'rate' };
+    if (from) noteTry(byAddress);
+    const r = store[k];
+    const proof = typeof b.proof === 'string' && PROOF_RE.test(b.proof) ? b.proof : '';
+    const key = r ? linkOf(k, r) : null;
+    const right = !!(r && r.keep && proof && crypto.timingSafeEqual(Buffer.from(proofHash(proof), 'hex'), Buffer.from(r.keep.ph, 'hex')));
+    if (!right || typeof hasCopy !== 'function' || !hasCopy(key)) { noteTry(byPair); noteTry(byId); return { error: 'proof' }; }
+    const answer = { ok: true, key, rec: r.rec ? copyRec(r.rec) : null, marketing: !!(r.mk && r.mk.on) };
+    if (b.join !== true) return answer;
+    if (!validToken(b.token)) return { error: 'token' };
+    if (deviceOf(r, b.token) >= 0) return answer;
+    /* the phone this replaces is often gone for good, so a full account makes room: the device unused the longest goes */
+    let list = devicesOf(r).map(d => Object.assign({}, d));
+    if (list.length >= MAX_DEVICES) {
+      const last = (d) => d.seen || d.at || 0;
+      const oldest = list.reduce((a, d) => (last(d) < last(a) ? d : a), list[0]);
+      list = list.filter(d => d !== oldest);
+      if (r.mk && r.mk.push) r.mk = Object.assign({}, r.mk, { push: null });
+    }
+    r.devices = list.concat({ th: h(b.token), kind: kindOf(b.kind), at: now(), seen: now() });
+    r.token_hash = r.devices[0].th;
+    links.delete(k);
+    file.saveNow();
+    return answer;
+  }
   function deviceCounts() { const c = { one: 0, two: 0, more: 0 }; Object.values(store).forEach(r => { const n = devicesOf(r).length; c[n === 1 ? 'one' : n === 2 ? 'two' : 'more'] += 1; }); return c; }
-  function stats() { return { accounts: Object.keys(store).length, marketing: Object.values(store).filter(r => r.mk && r.mk.on).length, mail: mail.configured, devices: deviceCounts() }; }
-  return { check, register, update, marketing, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf, member, linkStart, linkCheck, linkClaim, devices, deviceRemove, flush: file.flush };
+  function stats() { return { accounts: Object.keys(store).length, marketing: Object.values(store).filter(r => r.mk && r.mk.on).length, mail: mail.configured, devices: deviceCounts(), keep: Object.values(store).filter(r => r.keep).length }; }
+  return { check, register, update, marketing, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf, member, linkStart, linkCheck, linkClaim, devices, deviceRemove, keepSet, keepOff, keepOpen, flush: file.flush };
 }
 module.exports = { init, ID_RE, EMAIL_RE };

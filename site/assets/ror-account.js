@@ -32,7 +32,8 @@
     tosPop:'이용약관과 개인정보처리방침에 동의해야 ROR Labs를 이용할 수 있어요. 동의하지 않으면 가입할 수 없어요.', ok:'확인', suGo:'가입하기',
     suNext:'다음에 접속하면 비밀구절을 잊었을 때를 위한 질문 5개를 받아요.',
     rqTitle:'비밀구절 찾기 설정', rqLead:'비밀구절을 잊어도 다시 들어올 수 있게 질문 5개에 답해 주세요. 계속하려면 꼭 필요해요.', rqSave:'저장', rqDone:'찾기 설정을 저장했어요', rqForgot:'비밀구절이 기억나지 않으면 내 자료에서 “전부 삭제”를 하고 새로 시작해 주세요.',
-    cardPw:'비밀구절', cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 필요 없어요.', cardGo:'가입하기', cardIn:'가입한 아이디', tabIn:'로그인', tabUp:'가입하기', inGo:'로그인', inCode:'코드 6자리', inD:'다른 기기에서 가입했다면, 그 기기의 “다른 기기에서 쓰기”에서 만든 코드 6자리와 같은 비밀구절을 넣어 주세요.', cardMk:'기업의 마케팅 알림 받기', mkOn:'기업 알림을 켰어요', mkOff:'기업 알림을 껐어요', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.',
+    cardPw:'비밀구절', cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 필요 없어요.', cardGo:'가입하기', cardIn:'가입한 아이디', tabIn:'로그인', tabUp:'가입하기', inGo:'로그인', inCode:'코드 6자리 (예전 기기가 있을 때)', inD:'다른 기기에서 가입했다면, 그 기기의 “다른 기기에서 쓰기”에서 만든 코드 6자리와 같은 비밀구절을 넣어 주세요. 예전 기기가 없고 잠근 사본을 맡겨 두었다면 코드 칸을 비워 두세요.',
+    keep:'잠근 사본을 서버에 맡겨 두기 (선택). 휴대폰을 바꾸거나 잃어버려도 아이디와 비밀구절로 답을 되찾아요. 사본은 이 기기에서 비밀구절로 잠가서 보내고, 우리는 열 수 없어요. 이걸 켜려면 비밀구절이 10자 이상이어야 해요.', keepOff:'잠근 사본 맡겨 두기 · 꺼짐', keepOn:'잠근 사본 맡겨 두기 · 켜짐', keepStale:'잠근 사본 · 비밀구절을 다시 넣어 주세요', cardMk:'기업의 마케팅 알림 받기', mkOn:'기업 알림을 켰어요', mkOff:'기업 알림을 껐어요', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.',
     have:'이미 계정이 있어요', other:'다른 기기에서 쓰기', cpOther:'다른 기기의 비밀구절은 바뀌지 않아요. 기기마다 따로 잠겨 있어요.'
   }:{
     title:'Sign up and lock my data', lead:'Your ID is the name other people see when you post in the feed. The passphrase locks your data on this device. Your ID is stored encrypted on the server. Your passphrase and email never are.',
@@ -55,7 +56,8 @@
     tosPop:'You need to agree to the Terms of Use and the Privacy Policy to use ROR Labs. Without that, we can’t sign you up.', ok:'OK', suGo:'Sign up',
     suNext:'On your next visit we’ll ask five questions, so you can get back in if you forget your passphrase.',
     rqTitle:'Set up passphrase recovery', rqLead:'Answer five questions so you can get back in if you forget your passphrase. You need to do this to continue.', rqSave:'Save', rqDone:'Recovery is set up', rqForgot:'Can’t remember your passphrase? Use “Delete everything” under My data and start again.',
-    cardPw:'Passphrase', cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardGo:'Sign up', cardIn:'Signed up as', tabIn:'Log in', tabUp:'Sign up', inGo:'Log in', inCode:'6-digit code', inD:'Signed up on another device? Make a 6-digit code there under “Use on another device”, then enter it here with the same passphrase.', cardMk:'Marketing alerts from businesses', mkOn:'Business alerts are on', mkOff:'Business alerts are off', mkFail:'Couldn’t change that right now. Try again in a moment.',
+    cardPw:'Passphrase', cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardGo:'Sign up', cardIn:'Signed up as', tabIn:'Log in', tabUp:'Sign up', inGo:'Log in', inCode:'6-digit code (if you have your old device)', inD:'Signed up on another device? Make a 6-digit code there under “Use on another device”, then enter it here with the same passphrase. No old device, and you kept a locked copy? Leave the code empty.',
+    keep:'Keep a locked copy on our server (optional). If you replace or lose your phone, your ID and passphrase bring your answers back. The copy is locked on this device with your passphrase before it is sent, and we can’t open it. This needs a passphrase of 10 or more characters.', keepOff:'Keep a locked copy · off', keepOn:'Keep a locked copy · on', keepStale:'Locked copy · type your passphrase again', cardMk:'Marketing alerts from businesses', mkOn:'Business alerts are on', mkOff:'Business alerts are off', mkFail:'Couldn’t change that right now. Try again in a moment.',
     have:'I already have an account', other:'Use on another device', cpOther:'This changes the passphrase on this device only. Your other devices keep theirs.'
   };
   var css='.ac-q{display:grid;gap:8px;margin-top:6px}.ac-id{display:flex;justify-content:space-between;gap:10px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}.ac-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.ac-ck{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.45;cursor:pointer}.ac-ck input{flex:none;width:20px;height:20px;margin-top:1px;accent-color:var(--navy,#1B2A4A)}.ac-ck a{text-decoration:underline}.ac-pop{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.45);border-radius:inherit}.ac-pop>div{max-width:340px;background:var(--surface,#fff);color:var(--ink,#111);border-radius:18px;padding:22px;display:grid;gap:16px;font-size:15px;line-height:1.5;box-shadow:0 18px 50px rgba(0,0,0,.3)}.ac-pop button{justify-self:end}.ac-ck+.ob-h{margin-top:14px}';
@@ -107,6 +109,7 @@
       var p1=I.passField(T0.vPass,'text'),p2=I.passField(T0.vPass2,'eye');var row=el('div','ob-row');row.appendChild(p1.box);row.appendChild(p2.box);body.appendChild(row);body.appendChild(el('p','ob-h ob-pwh',T.passHint));
       if(pre){if(pre.id)idI.value=pre.id;if(pre.pass){p1.value=pre.pass;p1.type='password';}}
       var tos=check(T.tos),mk=check(T.mk);body.appendChild(tos);body.appendChild(mk);
+      var kp=check(T.keep);if(window.RORKeep)body.appendChild(kp);
       tos.box.onchange=function(){if(!tos.box.checked)popup(m,T.tosPop,tos.box);};
       body.appendChild(el('p','ob-h ob-pwh',T.suNext));
       /* an account made on another device is joined, not made again */
@@ -114,12 +117,14 @@
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T.suGo);go.type='button';
       function submit(){if(go.disabled)return;var idv=idI.value.trim(),a=p1.value,b=p2.value,wantMk=mk.box.checked;
-        if(!ID_RE.test(idv))return fail(err,go,T.idBad);if(!validPass(a))return fail(err,go,T0.vShort);if(a!==b)return fail(err,go,T0.vMismatch);if(!tos.box.checked)return popup(m,T.tosPop,tos.box);
-        go.disabled=true;err.hidden=true;var tok=newToken();
+        if(!ID_RE.test(idv))return fail(err,go,T.idBad);if(!validPass(a))return fail(err,go,T0.vShort);if(a!==b)return fail(err,go,T0.vMismatch);if(kp.box.checked&&window.RORKeep&&a.length<window.RORKeep.MIN_PASS)return fail(err,go,window.RORKeep.words.passShortNew);if(!tos.box.checked)return popup(m,T.tosPop,tos.box);
+        go.disabled=true;err.hidden=true;var tok=newToken(),notes=[];
         I.api('/account/check',{id:idv}).then(function(r){if(r&&r.available===false)throw 'taken';},function(e){if(e==='taken')throw e;/* offline: register later */})
           .then(function(){var salt=crypto.getRandomValues(new Uint8Array(16));return I.deriveKey(a,salt).then(function(k){state.key=k;state.vault={salt:I.b64(salt)};state.locked=false;made=true;return I.vaultWrite();});})
-          .then(function(){try{sessionStorage.setItem('ror-new','1');}catch(e){}var now=Date.now();ls('ror-account',{id:idv,token:tok,at:now,registered:false,tos:now,mk:wantMk});return registerNow(idv,null,tok).catch(function(e){if(e==='taken')throw e;toast(T.regFail);});})
-          .then(function(){I.updateLockBadge();renderCard();offersRefresh();toast(T0.vSaved);close();cb&&cb();})
+          .then(function(){try{sessionStorage.setItem('ror-new','1');}catch(e){}var now=Date.now();ls('ror-account',{id:idv,token:tok,at:now,registered:false,tos:now,mk:wantMk});return registerNow(idv,null,tok).catch(function(e){if(e==='taken')throw e;notes.push(T.regFail);});})
+          .then(function(){if(!kp.box.checked||!window.RORKeep)return;/* the passphrase was made a moment ago on this form */return window.RORKeep.turnOn(a,{trusted:true}).then(null,function(){notes.push(window.RORKeep.words.later);});})
+          /* one message stays on screen: what could not be done is said in it, not in one that the next replaces */
+          .then(function(){I.updateLockBadge();renderCard();offersRefresh();toast(notes.length?notes.join(' '):T0.vSaved);close();cb&&cb();})
           .catch(function(e){if(e==='taken'){/* undo only what this try made; anything that was on the device before stays */if(made){made=false;state.key=null;state.vault=null;state.locked=false;ls('ror-vault',null);ls('ror-account',null);ls('ror-recover',null);}return fail(err,go,T.idTaken);}fail(err,go,T0.vNoCrypto);});}
       go.onclick=submit;p2.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
       /* saving without an account stays only for the old-data migration prompt; starting the questions needs an account */
@@ -174,6 +179,7 @@
     var go=words('button','btn btn-navy su-go',login?T.inGo:T.cardGo);go.type='submit';f.appendChild(go);
     f.addEventListener('submit',function(e){e.preventDefault();var typed=pw.value;pw.value='';
       if(!login)return setup(null,false,{id:idI.value.trim(),pass:typed});
+      if(code.value.replace(/\s+/g,'')===''&&window.RORKeep)return window.RORKeep.openRestore(null,{pre:{id:idI.value.trim(),pass:typed}});
       if(window.RORLink)window.RORLink.join(null,{pre:{id:idI.value.trim(),code:code.value,pass:typed}});});
     box.appendChild(f);
     if(login)box.appendChild(linkButton('su-link',T.forgotPass,function(){recoverPass(null);}));
@@ -185,6 +191,7 @@
     var who=el('p','su-in');who.appendChild(document.createTextNode(T.cardIn+' '));var b=el('b','');b.textContent=acc.id;who.appendChild(b);box.appendChild(who);
     var l=el('label','su-mk');var c=document.createElement('input');c.type='checkbox';c.checked=acc.mk===true;l.appendChild(c);l.appendChild(el('span','',T.cardMk));box.appendChild(l);
     box.appendChild(linkButton('su-link',T.other,function(){if(window.RORLink)window.RORLink.share(null);}));
+    if(window.RORKeep)box.appendChild(linkButton('su-link',window.RORKeep.stale()?T.keepStale:window.RORKeep.isOn()?T.keepOn:T.keepOff,function(){if(state.vault&&state.locked)return unlock(function(){window.RORKeep.panel();});window.RORKeep.panel();}));
     c.onchange=function(){var on=c.checked,a=account();if(!a)return;c.disabled=true;
       var done=function(){a.mk=on;a.mkPush=on?pushEndpoint():null;ls('ror-account',a);c.disabled=false;toast(on?T.mkOn:T.mkOff);offersRefresh();};
       if(!a.registered)return done();   /* not on the server yet: the choice travels with the registration */
@@ -254,11 +261,12 @@
       body.appendChild(el('div','ob-lbl',T.qTitle));var qs=questions(body);
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');ft.style.justifyContent='flex-end';var go=el('button','ob-b pri',T.cpTitle);go.type='button';
-      go.onclick=function(){var a=p1.value,b=p2.value,ans=answersOf(qs);if(!validPass(a))return fail(err,null,T0.vShort);if(a!==b)return fail(err,null,T0.vMismatch);if(!ans.every(Boolean))return fail(err,null,T.ansBad);go.disabled=true;
+      go.onclick=function(){var a=p1.value,b=p2.value,ans=answersOf(qs);if(!validPass(a))return fail(err,null,T0.vShort);if(a!==b)return fail(err,null,T0.vMismatch);if(window.RORKeep&&window.RORKeep.isOn()&&a.length<window.RORKeep.MIN_PASS)return fail(err,null,window.RORKeep.words.passShortKept);if(!ans.every(Boolean))return fail(err,null,T.ansBad);go.disabled=true;var keepLater=false;
         var salt=crypto.getRandomValues(new Uint8Array(16));
         I.deriveKey(a,salt).then(function(k){state.key=k;state.vault.salt=I.b64(salt);return I.vaultWrite();}).then(function(){return sealPass(a,ans);})
           .then(function(rec){ls('ror-recover',rec);var acc=account();if(acc&&acc.registered)return I.api('/account/recovery',{id:acc.id,token:acc.token,rec:rec},'PUT').catch(function(){});})
-          .then(function(){toast(T.cpDone);close();cb&&cb();}).catch(function(){fail(err,go,T0.vNoCrypto);});};
+          .then(function(){if(window.RORKeep&&window.RORKeep.isOn())return window.RORKeep.turnOn(a,{trusted:true}).then(null,function(){keepLater=true;});})
+          .then(function(){toast(T.cpDone+(keepLater?' '+window.RORKeep.words.later:''));renderCard();close();cb&&cb();}).catch(function(){fail(err,go,T0.vNoCrypto);});};
       ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
     });
   }

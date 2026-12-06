@@ -201,6 +201,8 @@
       body.appendChild(mk('p', 'ob-h ob-pwh', T.passSame));
       var err = note(); body.appendChild(err);
       body.appendChild(mk('p', 'ob-h ob-pwh', T.stay));
+      /* no old device to make a code on: a locked copy kept on the server is asked for with the ID and passphrase alone */
+      if (!again && window.RORKeep) { var kept = mk('div', 'ac-links'); kept.appendChild(button('ob-b gh sm', window.RORKeep.words.noCode, function () { var typedId = idI.value.trim(), typedPass = pass.value; I.close(); window.RORKeep.openRestore(cb, { pre: { id: typedId, pass: typedPass } }); })); body.appendChild(kept); }
       var go = button('ob-b pri', T.connect, submit);
       function stop(text) { go.disabled = false; say(err, text); }
       function refused(r) { return r.error === 'rate' ? T.rate : r.error === 'full' ? T.full : r.error === 'token' ? T.tokenBad : r.error === 'proof' ? T.passOther : T.codeWrong; }
