@@ -642,3 +642,33 @@ section.block{padding:112px 0}
 .t-score .soon-note{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:rgba(255,255,255,.82);margin-top:6px}
 .post .react button:disabled{cursor:default;opacity:.6}
 .post .react button:disabled:hover{background:transparent;color:var(--muted)}
+/* layout fixes (2026-12-06)
+   hero: ror-hero.js gives the cards their own band between the heading and the text below and sets --hero-need,
+   so the sign-up box and the heading never sit on the cards; the hero grows past the screen when it has to */
+.hero{height:auto;min-height:max(640px,calc(100vh - 24px),var(--hero-need,0px));min-height:max(640px,calc(100dvh - 24px),var(--hero-need,0px))}
+@media (max-height:500px){.hero{height:auto;min-height:max(300px,calc(100dvh - 24px),var(--hero-need,0px))}}
+/* tighter rhythm between sections */
+section.block{padding:56px 0}
+.sec-head{margin-bottom:32px}
+.app .wrap{padding:56px 24px;gap:40px}
+#future{margin-top:40px}
+footer{margin-top:40px}
+@media (max-width:900px){
+  section.block{padding:40px 0}
+  .sec-head{margin-bottom:24px}
+  .app .wrap{padding:40px 24px;gap:28px}
+  #future{margin-top:28px}
+  footer{margin-top:28px}
+}
+/* the floating chapter bar ends above the wordmark when the page is scrolled to the bottom */
+footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+/* phones: once the page moves, the nav gets its frosted bar so the hero text slides under it, not through it */
+@media (max-width:720px){
+  .nav-up .nav{background:rgba(255,255,255,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom-color:var(--line)}
+  .nav-up .nav .logo{background:transparent}
+  .nav-up .nav .logo::before,.nav-up .nav .logo::after{opacity:0}
+  :root[data-theme="dark"].nav-up .nav{background:rgba(32,30,30,.72)}
+}
+@media (max-width:720px) and (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]).nav-up .nav{background:rgba(32,30,30,.72)}
+}

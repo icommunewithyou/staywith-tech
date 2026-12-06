@@ -26,8 +26,22 @@
   }
   /* fully visible up to 78°, fades out by 84° (cards beside the camera) */
   function cardOpacity(theta){return Math.max(0,Math.min(1,(84-Math.abs(theta))/6));}
+  /* how far above and below the vanishing point the cards reach, counting only cards that come within halfW
+     of the middle (where the sign-up box and the text sit). Perspective scale at angle a is pp/(pp+D+R·cos a);
+     a card's inner edge decides whether it is in the middle, its near edge how tall it looks. A card that only
+     reaches the outer tenth of that width is left out: its far corner may tuck behind the box's corner. */
+  function stageHalf(G,halfW){
+    var half=0,edge=STEP*0.97/2,rad=Math.PI/180,reach=halfW*0.9;
+    function scale(a){return G.pp/(G.pp+G.D+G.R*Math.cos(a*rad));}
+    for(var th=0;th<=84;th+=2){
+      var a=Math.max(0,th-edge),b=Math.min(90,th+edge);
+      if(G.R*Math.sin(a*rad)*scale(a)>reach)break;
+      half=Math.max(half,G.ch/2*scale(b));
+    }
+    return Math.ceil(half);
+  }
 
-  var api={heroFit:heroFit,cardAngle:cardAngle,cardOpacity:cardOpacity};
+  var api={heroFit:heroFit,cardAngle:cardAngle,cardOpacity:cardOpacity,stageHalf:stageHalf};
   if(typeof module==='object'&&module.exports){module.exports=api;}
   if(typeof document==='undefined')return;
   root.RORHero=api;
@@ -38,6 +52,9 @@
     var hero=document.querySelector('.hero');
     if(!hero||!('IntersectionObserver' in root)){html.classList.add('nav-solid');return;}
     new IntersectionObserver(function(es){html.classList.toggle('nav-solid',!es[0].isIntersecting);},{rootMargin:'-64px 0px 0px 0px'}).observe(hero);
+    /* phones: the page has moved, so the nav needs its bar even over the hero (CSS applies it only on narrow screens) */
+    function up(){html.classList.toggle('nav-up',root.scrollY>4);}
+    root.addEventListener('scroll',up,{passive:true});up();
   }
   navState();
 
@@ -121,11 +138,29 @@
 
   /* geometry */
   var G=heroFit(innerWidth,innerHeight);
+  /* the cards and the orb get their own band between the heading and the text below (sign-up, lead, buttons);
+     the hero grows when that band would be too short, so nothing covers the cards */
+  var heroEl=box.closest('.hero'),headEl=heroEl&&heroEl.querySelector('.hero-head'),footEl=heroEl&&heroEl.querySelector('.hero-foot');
+  var orbEl=box.querySelector('.orb');
+  var GAP=12;
+  function band(){
+    if(!heroEl||!headEl||!footEl)return;
+    var top=[].filter.call(footEl.children,function(e){return e.offsetHeight>0;})[0];
+    var halfW=top?top.getBoundingClientRect().width/2:280;
+    var half=Math.max(stageHalf(G,halfW),(orbEl?orbEl.offsetHeight/2:0))+GAP;
+    var headB=headEl.offsetTop+headEl.offsetHeight,footH=footEl.offsetHeight;
+    heroEl.style.setProperty('--hero-need',Math.ceil(headB+2*half+footH)+'px');
+    var footT=heroEl.clientHeight-footH;
+    box.style.setProperty('--vy',Math.round((headB+footT)/2)+'px');
+  }
   function fit(){
     G=heroFit(innerWidth,innerHeight);
     var s=box.style;s.setProperty('--cw',G.cw+'px');s.setProperty('--ch',G.ch+'px');s.setProperty('--pp',G.pp+'px');s.setProperty('--vy',G.vy);
+    band();
     draw();
   }
+  /* the sign-up box appears, shrinks or goes away after the page loads */
+  if('ResizeObserver' in root&&headEl&&footEl){var ro=new ResizeObserver(function(){band();});ro.observe(headEl);ro.observe(footEl);}
   var spin=0,vel=0.04,running=false,raf=0,drag=null,moved=false,kbd=false;
   function draw(){
     cards.forEach(function(c,i){
