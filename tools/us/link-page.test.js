@@ -284,8 +284,8 @@ test('the operator page shows how many accounts there are and how many devices t
 });
 
 test('the page version and the offline cache name moved on with this change', () => {
-  assert.ok(page.includes('ror-core.js?v=20261206f'));
-  assert.ok(read('sw.js').includes("'staywith-v22'"));
+  assert.ok(page.includes('ror-core.js?v=20261206g'));
+  assert.ok(read('sw.js').includes("'staywith-v23'"));
 });
 
 test('joining: when this device cannot save after the server added it, the words say to remove it from the list and try again', async () => {
