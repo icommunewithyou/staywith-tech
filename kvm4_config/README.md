@@ -302,3 +302,11 @@
 - **올리지 않은 것**: 커밋 `1871371`(휴대폰에서 카드가 돌아가게 한 수정, 20261206k)의 `site_en/assets/ror-hero.js` 는 이 배포에 넣지 않았다. 서버의 `ror-hero.js` 는 20261206j 때 것 그대로다. 나중에 그 파일을 올릴 때는 화면 버전과 저장 이름을 한 번 더 올려야 한다(브라우저가 `?v=20261206l` 로 예전 파일을 이미 받아 두었기 때문).
 - 올린 뒤: 공개 주소의 7개 파일 해시가 커밋과 일치, 모두 200, CSP 머리글이 저장소 값과 같음. 브라우저로 열어 버튼이 파란 바탕에 흰 글자인 것과 콘솔 오류 없음 확인.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261206l.tgz`.
+
+## 배포 기록 (2026-12-06, 네 번째) — 휴대폰에서 첫 화면 카드가 돌아가게(20261206m)
+- 내용: 휴대폰 폭에서도 첫 화면의 카드들이 움직이게 한 수정(커밋 `1871371` 의 `site_en/assets/ror-hero.js`)을 올림. 브라우저가 새 파일을 받도록 화면 버전을 20261206m, 저장 이름을 `staywith-v29` 로 올림(커밋 `04e5140`). 세 번째 기록의 "올리지 않은 것"은 이 배포로 끝남.
+- 올린 파일 7개: `site_en/assets/ror-hero.js`, `index.html`, `biz-admin.html`, `business.html`, `feed-admin.html`, `ideas-admin.html`, `sw.js`. API·Caddyfile 변경 없음, 컨테이너 재시작 없음.
+- 올리기 전: 서버는 커밋 `f632fd3` 상태와 같았음(`ror-hero.js` 와 줄 끝만 다른 파일 제외). 고치기 전 사본: `/root/backup/staywith-pre-20261206m.tgz`(600).
+- 올린 뒤: 공개 주소의 7개 파일과 `assets/ror-site.css` 해시가 커밋과 일치, 모두 200, CSP 머리글이 저장소 값과 같음, `/api/health` 200. 브라우저를 휴대폰 폭(375)으로 열어 `?v=20261206m` 로 불러오는 것, 카드 10개 중 9개가 2초 사이에 움직인 것, 콘솔 오류 없음 확인. 실제 휴대폰 기기로는 보지 않음.
+- 참고: 세 번째 배포의 커밋 `f632fd3` 에는 버튼 색 말고도 입력 칸 높이를 44px 로 맞춘 CSS(`:root input…{height:44px}`, `.ac-id{min-height:44px}`)가 같이 들어가 그때 함께 올라갔다. 다른 작업이 고치던 내용이 같은 파일에 있었기 때문이며, 시험은 `tools/us/input-height.test.js`(커밋 `33659ca`).
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261206m.tgz`.
