@@ -8,7 +8,8 @@ const path = require('path');
 
 const site = path.join(__dirname, '..', '..', 'site');
 const hero = require(path.join(site, 'assets', 'ror-hero.js'));
-const css = fs.readFileSync(path.join(site, 'assets', 'ror-site.css'), 'utf8');
+const read = (...p) => fs.readFileSync(path.join(site, ...p), 'utf8').replace(/\r\n/g, '\n');   /* a Windows checkout may have CRLF */
+const css = read('assets', 'ror-site.css');
 const last = (re) => { const all = [...css.matchAll(re)]; assert.ok(all.length, String(re)); return all[all.length - 1]; };
 
 test('cards that come into the middle make the band taller, never shorter', () => {
@@ -48,5 +49,5 @@ test('the footer leaves room for the chapter bar under the wordmark', () => {
 
 test('on phones the nav gets its bar as soon as the page moves', () => {
   assert.match(css, /@media \(max-width:720px\)\{\n  \.nav-up \.nav\{background:/);
-  assert.match(fs.readFileSync(path.join(site, 'assets', 'ror-hero.js'), 'utf8'), /classList\.toggle\('nav-up',root\.scrollY>4\)/);
+  assert.match(read('assets', 'ror-hero.js'), /classList\.toggle\('nav-up',root\.scrollY>4\)/);
 });
