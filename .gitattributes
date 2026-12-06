@@ -1,0 +1,3 @@
+# Reader tools kept as downloaded: git must not change their line endings, or the recorded hashes stop matching.
+site/assets/pdf/** -text
+site/assets/ocr/** -text

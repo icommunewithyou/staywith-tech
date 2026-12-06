@@ -1,12 +1,15 @@
 /* ROR Labs — "내 파일 보관함" (My file vault).
-   The user downloads their own records from each institution and drops them here. Files are parsed on the device,
-   encrypted with the vault key, and kept in the browser's private storage (OPFS) by default, plus an optional
-   user-chosen folder on desktop Chrome/Edge (File System Access API). Nothing here leaves the device. */
+   The visitor downloads their own records from each provider, or copies what a provider's page shows, and hands it over here
+   as a file, as pasted text, or as a picture. It is read on the device. The visitor checks every value before it is used.
+   What this site keeps: the confirmed numbers and the file name, encrypted with the vault key, in this browser.
+   The original stays where the visitor keeps it: in a folder they choose (desktop Chrome/Edge, Android Chrome), or wherever they saved it.
+   Nothing here leaves the device. */
 (function(){
   'use strict';
   if(!window.RORLabs||!window.RORLabs._){return;}
   var I=window.RORLabs._, state=I.state, el=I.el, open=I.open, close=I.close, toast=I.toast, ls=I.ls;
   var KO=/^ko/i.test(document.documentElement.lang||'')||/[가-힣]/.test((document.querySelector('.hero h1')||{}).textContent||'');
+  var RR=window.RORRead||null;   /* reading rules for U.S. records (ror-read.js) */
   var CRYPTO=!!(window.crypto&&crypto.subtle);
   var HAS_OPFS=!!(navigator.storage&&navigator.storage.getDirectory);
   var HAS_FSA=typeof window.showDirectoryPicker==='function';
@@ -55,52 +58,55 @@
        reading:'읽는 중…',libFail:'파일 읽기 도구를 불러오지 못했어요. 값을 직접 적어 주세요.',scanNone:'새 파일이 없어요',scanFound:function(n){return '새 파일 '+n+'개를 찾았어요';},
        feedsLbl:'채우는 항목',typesLbl:'파일 형식',unsupported:'이 형식은 자동으로 읽지 못해요. 값을 직접 적어 주세요.'}
   } : {
-    groups:[['public','Government agencies'],['finance','Financial'],['private','Apps & services']],
-    sources:[
-      {id:'tax_income',g:'public',name:'Tax agency',doc:'Income statement (W-2 or equivalent)',how:'Tax portal → income statement (PDF)',types:['pdf'],feeds:['annualIncome']},
-      {id:'health_ins',g:'public',name:'Health insurance',doc:'Visits, checkups, prescriptions',how:'Insurance portal → claims history (CSV/PDF)',types:['csv','xlsx','pdf'],feeds:[]},
-      {id:'pension',g:'public',name:'Pension agency',doc:'Contribution history, projected benefit',how:'Pension portal → statement (PDF)',types:['pdf'],feeds:['tenure']},
-      {id:'employment',g:'public',name:'Unemployment insurance',doc:'Coverage history',how:'Labor portal → coverage record (PDF)',types:['pdf'],feeds:['tenure']},
-      {id:'property',g:'public',name:'Property records',doc:'Title / deed',how:'Records office → copy of title (PDF)',types:['pdf'],feeds:[]},
-      {id:'driving',g:'public',name:'DMV / police',doc:'Driving record, accident report',how:'DMV / police portal → record (PDF)',types:['pdf'],feeds:['accidents']},
-      {id:'bureau',g:'finance',name:'Credit bureau',doc:'Credit score report',how:'Bureau app → report (PDF or screenshot)',types:['pdf','png','jpg'],feeds:['credit']},
-      {id:'bank',g:'finance',name:'Bank',doc:'Statements, balances, loan payments',how:'Bank app → export statement (CSV/XLSX)',types:['xlsx','csv','pdf'],feeds:['deposits']},
-      {id:'broker',g:'finance',name:'Brokerage',doc:'Holdings and their value',how:'Brokerage app → export holdings (CSV)',types:['xlsx','csv','pdf'],feeds:['invest','derivCoin']},
-      {id:'card',g:'finance',name:'Credit card',doc:'Monthly statement',how:'Card app → statement (CSV/PDF)',types:['xlsx','csv','pdf'],feeds:[]},
-      {id:'insurance',g:'finance',name:'Insurance aggregator',doc:'Active policies',how:'Aggregator → policy list (PDF)',types:['pdf'],feeds:[]},
-      {id:'carhistory',g:'finance',name:'Vehicle history',doc:'Accident / claims history',how:'Vehicle history service → report (PDF)',types:['pdf'],feeds:['accidents']},
-      {id:'crypto',g:'finance',name:'Crypto exchange',doc:'Holdings',how:'Exchange → export (CSV)',types:['csv','xlsx'],feeds:['derivCoin']},
-      {id:'nav',g:'private',name:'Navigation app',doc:'Driving score',how:'App → driving score screenshot',types:['png','jpg','pdf'],feeds:[]},
-      {id:'health_app',g:'private',name:'Samsung Health · Apple Health',doc:'Steps / activity export',how:'Health app → export data (CSV)',types:['csv','xlsx','xml'],feeds:[]},
-      {id:'screentime',g:'private',name:'Screen Time · Digital Wellbeing',doc:'Daily average screen time',how:'Settings → screenshot',types:['png','jpg'],feeds:[]},
-      {id:'telecom',g:'private',name:'Phone carrier',doc:'Bill and device info',how:'Carrier app → bill (PDF)',types:['pdf'],feeds:[]},
-      {id:'sns',g:'private',name:'Social media export',doc:'Account data (coming soon)',how:'Settings → download your data (ZIP)',types:['zip'],feeds:[]}
-    ],
-    /* the fields the U.S. score reads as numbers; choices (employer, coverage, insurance) are picked on the Stage 2 form */
-    fields:{credit:'Credit score',annualIncome:'Annual income',tenure:'Years at current job',deposits:'Bank balances',invest:'Investments',derivCoin:'Options / futures / crypto',accidents:'Crashes, past 3 years'},
-    t:{title:'My file vault',lead:'Drop in the records you downloaded from each provider with your own login. They’re read on your device and used for your score. Files and values never leave your device. Only the score reaches our server.',
-       cert:'Download from the provider',certLead:'The provider’s page opens in a new tab. Sign in there with your own login and download the record. It’s only read on this device.',certOpen:'Open in new tab',certApp:'Use the app',certOpened:'Opened',certAfter:'Now add the downloaded file with “Add files manually.” On a desktop with a linked folder, it’s picked up automatically when you come back.',certScan:'Check for downloads',
-       prev:'Use previous records',prevNone:'No saved records yet',prevNeed1:'Answer the 8 stage-1 questions first',prevApplied:function(n){return 'Applied values from '+n+' record(s)';},back:'Back to vault',
-       storage:'Where it’s stored',opfs:'Browser private storage',opfsOff:'This browser has no private file storage, so only values are saved',persist:'Persistent',persistOn:'on',persistOff:'browser may clear it',
-       folder:'Your chosen folder',folderNone:'not linked',folderLink:'Link a folder',folderRelink:'Relink folder',folderScan:'Scan for new files',folderNA:'Folder linking works on desktop Chrome/Edge only',folderOk:'Folder linked',
-       add:'Add files manually',guide:'Where do I download these?',empty:'No files yet.',reparse:'Read again',del:'Delete',
-       src:'Source',pick:'Choose a source',detected:'Values found in the file. Fix anything that’s wrong.',none:'No values found automatically. Enter them yourself.',
-       save:'Save to vault and apply',saved:'Saved',compute:'Calculate real risk now',lockNeeded:'Create your data lock first so files can be encrypted.',
+    groups:[['public','Public & health records'],['finance','Financial'],['private','Apps & services']],
+    sources:(RR?RR.sources:[]).map(function(s){return {id:s.id,g:s.g,name:s.name,doc:s.doc,how:s.how,types:s.types,feeds:s.fills,url:s.url};}),
+    fields:RR?RR.fields:{},
+    t:{title:'My file vault',lead:'Your records stay in your own folder. We read them on this device and keep only the numbers you confirm.',
+       cert:'Download from the provider',certLead:'The provider’s page opens in a new tab. Sign in there with your own login and download the record. It’s only read on this device.',certOpen:'Open in new tab',certApp:'Use the app',certOpened:'Opened',certAfter:'Now add the downloaded file with “Add a file.” On a device with a linked folder, it’s picked up when you come back.',certScan:'Check for downloads',
+       prev:'Use previous records',prevNone:'No saved records yet',prevNeed1:'Answer the 8 stage-1 questions first',back:'Back to vault',
+       storage:'Where it’s stored',
+       folder:'Your records folder',folderNone:'not linked',folderLink:'Link a folder',folderRelink:'Relink folder',folderScan:'Scan for new files',folderNA:'This browser can’t open a folder for the site',folderOk:'Folder linked',
+       add:'Add a file',guide:'Where do I download these?',empty:'No records yet.',reparse:'Read again',del:'Delete',
+       src:'Source',pick:'Choose a source',detected:'Values found. Check each one and fix anything that’s wrong.',none:'No values found automatically. Enter them yourself.',
+       save:'Apply to Stage 2',saved:'Saved',lockNeeded:'Create your data lock first so your numbers can be encrypted.',
        reading:'Reading…',libFail:'Couldn’t load the file reader. Enter the values yourself.',scanNone:'No new files',scanFound:function(n){return n+' new file(s) found';},
        feedsLbl:'Fills',typesLbl:'File types',unsupported:'This file type can’t be read automatically. Enter the values yourself.'}
   };
   var T=CAT.t;
+  /* wording added with the three ways in and the confirm screen */
+  var X = KO ? {
+    folderName:'RORLabs records',paste:'글자 붙여넣기',shot:'화면 캡처 넣기',pasteLead:'숫자가 보이는 부분을 복사해 여기에 붙여넣으세요. 글자는 이 기기에서만 읽고 남기지 않아요.',pasteGo:'읽기',pasteName:'붙여넣은 글자',pastePh:'여기에 붙여넣기',
+    imgAsk:'이 이미지 읽기',imgLead:'이미지는 이 기기에서만 읽어요.',imgFirst:'이미지를 읽으려면 이 사이트에서 약 7MB를 한 번 내려받아야 해요.',imgReading:'이미지를 읽는 중…',imgFail:'이 이미지를 읽지 못했어요. 글자를 붙여넣거나 숫자를 직접 적어 주세요.',
+    pdfNoText:'이 PDF에서 글자를 찾지 못했어요. 그 화면을 캡처해서 넣어 보세요.',readFrom:'읽은 곳:',chkImage:'이미지에서 읽었어요. 숫자를 하나씩 확인해 주세요.',chkGuess:'문서를 보고 짐작한 값이에요. 확인해 주세요.',yes:'네, 맞아요',
+    now:function(v){return '지금 '+v;},replace:'바꾸기',addTo:'더하기',wait:'1단계를 먼저 답해 주세요',select:'선택',hint:function(w){return '이 문서에서 찾은 낱말: '+w+'. 치료받는 질환 수를 세어 골라 주세요.';},hintNone:'기록을 보고 골라 주세요.',
+    skip:'건너뛰기',copyAsk:'이 파일을 내 기록 폴더에도 복사하기',keepNote:'이 사이트는 확인한 숫자와 파일 이름만 가져요. 원본은 이 기기에서 편한 곳에 두세요.',delNote:'여기서 지우면 숫자만 지워져요. 폴더의 원본 파일은 지우지 않아요.',excel:'엑셀 파일은 여기서 읽지 못해요. CSV로 저장해서 넣거나 글자를 붙여넣어 주세요.',
+    older:function(n){return '예전에 이 브라우저에 보관한 사본: '+n+'개';},folderHow:'위치를 고르면(예: 문서) 그 안에 기록 폴더를 만들어요. 내려받은 파일을 거기에 저장하세요.',needPerm:'권한 필요',change:'다른 폴더',noSrc:'출처 미지정',link:'공식 사이트'
+  } : {
+    folderName:'StayWith records',paste:'Paste text',shot:'Add a screenshot',pasteLead:'Copy the part of the page that shows the number, then paste it here. The text is read on this device and is not kept.',pasteGo:'Read it',pasteName:'Pasted text',pastePh:'Paste here',
+    imgAsk:'Read this image',imgLead:'The picture is read on this device.',imgFirst:'Reading images needs a one-time download of about 7 MB from this site.',imgReading:'Reading the image…',imgFail:'Couldn’t read this image. Paste the text or enter the numbers yourself.',
+    pdfNoText:'No text found in this PDF. Try a screenshot of the page instead.',readFrom:'Read from:',chkImage:'Read from an image. Check each digit.',chkGuess:'Our best guess from the document. Please confirm.',yes:'Yes, that’s right',
+    now:function(v){return 'Now '+v;},replace:'Replace',addTo:'Add to it',wait:'Answer Stage 1 first',select:'Select',hint:function(w){return 'Words found in this document that are on the list the statistic uses: '+w+'. Count the conditions you are being treated for and choose.';},hintNone:'Look at your record and choose.',
+    skip:'Skip',copyAsk:'Also copy this file into your records folder',keepNote:'This site keeps only the numbers you confirm and the file name. Keep the original wherever you like on this device.',delNote:'Deleting a record takes it off this list. Numbers already applied stay in Stage 2 until you change them there. The original file in your folder is not deleted.',tooBig:'This file is too large to read here. Enter the values yourself, or add a screenshot of the page with the number.',excel:'Excel files can’t be read here. Save the sheet as CSV and add that file, or paste the text.',
+    older:function(n){return 'Older copies kept in this browser: '+n;},folderHow:'Pick a place (for example Documents). A “StayWith records” folder is made there. Save your downloads into it.',needPerm:'needs permission',change:'Change',noSrc:'no source',link:'Official site'
+  };
+  var IMG_EXT=['png','jpg','jpeg','webp'], SCAN_EXT=['pdf','csv','json','txt','xml'].concat(IMG_EXT);
+  var ADDABLE={deposits:1,invest:1,derivCoin:1,annualIncome:1};   /* several accounts or several W-2s add up */
+  var MIN_PDF_TEXT=20;                                             /* fewer characters than this: a scanned PDF with no text layer */
 
   /* ------------------------------------------------------------------ styles */
-  var css='.fv-st{display:grid;gap:6px;font-size:13px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-top:10px}.fv-st div{display:flex;justify-content:space-between;gap:10px;align-items:center}.fv-st b{font-weight:700}.fv-st .ok{color:var(--good,#1C8E5A)}.fv-st .warn{color:var(--warn,#D98A1C)}'+
+  var css='.fv-st{display:grid;gap:6px;font-size:13px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-top:10px}.fv-st div{display:flex;justify-content:space-between;gap:10px;align-items:center}.fv-st b{font-weight:700}.fv-st .ok{color:var(--good,#1C8E5A)}.fv-st .warn{color:var(--warn,#D98A1C)}.fv-st p{margin:0;color:var(--muted,#5C5C66)}'+
   '.fv-list{display:grid;gap:8px;margin-top:12px}.fv-item{border:1px solid var(--line,#E4E4EA);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}.fv-item b{font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fv-item small{color:var(--muted,#5C5C66);font-size:12px}.fv-item .acts{display:flex;gap:6px}.fv-item .acts button{border:1px solid var(--line,#E4E4EA);background:transparent;color:var(--ink,#141414);border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}'+
   '.fv-chips{display:flex;gap:4px;flex-wrap:wrap;grid-column:1/-1}.fv-chips span{font-size:11px;background:var(--navy-soft,#DAE0FE);color:var(--navy,#3F39FC);border-radius:999px;padding:2px 8px;font-weight:700}'+
   '.fv-guide h4{font-size:13px;margin:14px 0 6px;color:var(--navy,#3F39FC);letter-spacing:.04em;text-transform:uppercase}.fv-src{border:1px solid var(--line,#E4E4EA);border-radius:12px;padding:10px 12px;margin-top:6px;font-size:13px}.fv-src b{display:block;font-size:14px}.fv-src .how{color:var(--muted,#5C5C66);margin-top:2px}.fv-src .meta{margin-top:4px;font-size:12px;color:var(--muted,#5C5C66)}'+
   '.fv-cert{display:flex;align-items:center;justify-content:space-between;gap:10px}.fv-cert>div{min-width:0}.fv-cert .ob-b{flex:none}'+
-  '.fv-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}@media(max-width:560px){.fv-fields{grid-template-columns:1fr}.fv-item{grid-template-columns:1fr}}';
+  '.fv-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.fv-row small{display:block;margin-top:4px;font-size:12px;color:var(--muted,#5C5C66);overflow-wrap:anywhere}.fv-row small.chk{color:var(--warn,#B26A00);font-weight:700}.fv-row .ob-b{margin-top:6px}.fv-row select.md{margin-top:6px}'+
+  '.fv-paste{width:100%;min-height:140px;margin-top:10px;border:1px solid var(--line,#E4E4EA);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:transparent;color:inherit}.fv-copy{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px}'+
+  '@media(max-width:560px){.fv-fields{grid-template-columns:1fr}.fv-item{grid-template-columns:1fr}}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+  /* text that came from a document, a paste or a picture goes on the page as text, never as markup */
+  function txt(tag,cls,s){var e=el(tag,cls);e.textContent=String(s==null?'':s);return e;}
 
-  /* ------------------------------------------------------------------ crypto for files (same key as the vault) */
+  /* ------------------------------------------------------------------ crypto for the record list (same key as the vault) */
   function needKey(cb){
     if(!CRYPTO){cb();return;}
     if(state.key){cb();return;}
@@ -110,52 +116,110 @@
   function encBytes(u8){var iv=crypto.getRandomValues(new Uint8Array(12));return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},state.key,u8).then(function(ct){var out=new Uint8Array(12+ct.byteLength);out.set(iv,0);out.set(new Uint8Array(ct),12);return out;});}
   function decBytes(u8){return crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(0,12)},state.key,u8.slice(12)).then(function(pt){return new Uint8Array(pt);});}
 
-  /* ------------------------------------------------------------------ OPFS */
-  var opfsDir=null;
-  function opfs(){if(!HAS_OPFS)return Promise.resolve(null);if(opfsDir)return Promise.resolve(opfsDir);return navigator.storage.getDirectory().then(function(root){return root.getDirectoryHandle('ror',{create:true});}).then(function(d){opfsDir=d;return d;}).catch(function(){return null;});}
+  /* ------------------------------------------------------------------ browser private storage: only read now.
+     Records saved before 2026-12 kept an encrypted copy of the file here. Those copies can still be read and deleted; no new one is written. */
+  var opfsDir;
+  function opfs(){if(!HAS_OPFS)return Promise.resolve(null);if(opfsDir!==undefined)return Promise.resolve(opfsDir);return navigator.storage.getDirectory().then(function(root){return root.getDirectoryHandle('ror');}).then(function(d){opfsDir=d;return d;}).catch(function(){opfsDir=null;return null;});}
   function writeFile(dir,name,u8){return dir.getFileHandle(name,{create:true}).then(function(h){return h.createWritable();}).then(function(w){return w.write(u8).then(function(){return w.close();});});}
   function readFile(dir,name){return dir.getFileHandle(name).then(function(h){return h.getFile();}).then(function(f){return f.arrayBuffer();}).then(function(b){return new Uint8Array(b);});}
   function removeFile(dir,name){return dir.removeEntry(name).catch(function(){});}
 
-  /* manifest: encrypted list of files + extracted values; cached decrypted in memory while unlocked */
-  var manifest=null;
+  /* the record list: encrypted {files, skipped}; cached decrypted in memory while unlocked. An older list is a bare array. */
+  var manifest=null,skipped=[];
+  /* what comes out of storage (or out of a restored backup) is checked before it is used: a record is a name, a few plain fields and numbers under known-safe keys */
+  function cleanRecord(x){
+    if(!x||typeof x!=='object'||typeof x.name!=='string'||!x.name)return null;
+    var vals={},src=x.values&&typeof x.values==='object'?x.values:{};
+    Object.keys(src).forEach(function(k){var v=src[k];if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(k)||(k in Object.prototype))return;if(typeof v==='number'?isFinite(v):(KO&&typeof v==='string'&&v.length<=40))vals[k]=v;});
+    var r={id:typeof x.id==='string'&&x.id?x.id:newId(),name:x.name.slice(0,255),size:+x.size>0?+x.size:0,source:typeof x.source==='string'?x.source:null,at:+x.at>0?+x.at:0,how:typeof x.how==='string'?x.how:'file',values:vals,inFolder:x.inFolder===true};
+    if(x.stored===true)r.stored=true;
+    return r;
+  }
   function loadManifest(){
     if(manifest)return Promise.resolve(manifest);
-    var raw=ls('ror-files');if(!raw){manifest=[];return Promise.resolve(manifest);}
-    if(!CRYPTO||!state.key){manifest=[];return Promise.resolve(manifest);}
-    return decBytes(I.unb64(raw)).then(function(pt){manifest=JSON.parse(new TextDecoder().decode(pt))||[];return manifest;}).catch(function(){manifest=[];return manifest;});
+    var raw=ls('ror-files');if(typeof raw!=='string'||!raw||!CRYPTO||!state.key){manifest=[];skipped=[];return Promise.resolve(manifest);}
+    return Promise.resolve().then(function(){return decBytes(I.unb64(raw));}).then(function(pt){
+      var d=JSON.parse(new TextDecoder().decode(pt)),list=Array.isArray(d)?d:(d&&Array.isArray(d.files)?d.files:[]),sk=d&&Array.isArray(d.skipped)?d.skipped:[];
+      manifest=list.map(cleanRecord).filter(Boolean);skipped=sk.filter(function(s){return typeof s==='string';});return manifest;
+    }).catch(function(){manifest=[];skipped=[];return manifest;});
   }
-  function saveManifest(){var data=new TextEncoder().encode(JSON.stringify(manifest||[]));if(!CRYPTO||!state.key){return Promise.resolve();}return encBytes(data).then(function(u8){ls('ror-files',I.b64(u8));return folderDir().then(function(d){if(d)return writeFile(d,'manifest.enc',u8);}).catch(function(){});});}
+  function saveManifest(){var data=new TextEncoder().encode(JSON.stringify({files:manifest||[],skipped:skipped}));if(!CRYPTO||!state.key){return Promise.resolve();}return encBytes(data).then(function(u8){ls('ror-files',I.b64(u8));});}
+  function newId(){return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 
-  /* ------------------------------------------------------------------ user folder (File System Access API) */
+  /* ------------------------------------------------------------------ the visitor's own folder (File System Access API) */
   function idb(){return new Promise(function(res,rej){var r=indexedDB.open('ror-fs',1);r.onupgradeneeded=function(){r.result.createObjectStore('h');};r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});}
   function idbGet(k){return idb().then(function(db){return new Promise(function(res){var tx=db.transaction('h','readonly');var q=tx.objectStore('h').get(k);q.onsuccess=function(){res(q.result||null);};q.onerror=function(){res(null);};});}).catch(function(){return null;});}
   function idbSet(k,v){return idb().then(function(db){return new Promise(function(res){var tx=db.transaction('h','readwrite');tx.objectStore('h').put(v,k);tx.oncomplete=function(){res();};tx.onerror=function(){res();};});}).catch(function(){});}
   var folderHandle=null,folderState='none'; /* none | prompt | granted */
-  function folderInit(){if(!HAS_FSA)return Promise.resolve();return idbGet('dir').then(function(h){if(!h)return;folderHandle=h;return h.queryPermission({mode:'readwrite'}).then(function(p){folderState=p==='granted'?'granted':'prompt';});});}
-  function folderDir(){if(folderHandle&&folderState==='granted')return folderHandle.getDirectoryHandle('ROR-vault',{create:true});return Promise.resolve(null);}
-  function folderLink(){return window.showDirectoryPicker({id:'ror-vault',mode:'readwrite'}).then(function(h){folderHandle=h;folderState='granted';return idbSet('dir',h);}).then(function(){toast(T.folderOk);});}
+  function folderInit(){if(!HAS_FSA||folderHandle)return Promise.resolve();return idbGet('dir').then(function(h){if(!h)return;folderHandle=h;return h.queryPermission({mode:'readwrite'}).then(function(p){folderState=p==='granted'?'granted':'prompt';});}).catch(function(){});}
+  function folderOn(){return !!(folderHandle&&folderState==='granted');}
+  /* a new link makes the records folder inside the place the visitor picked and keeps that folder; a folder linked earlier is used as it is */
+  function linkTo(parent){return parent.getDirectoryHandle(X.folderName,{create:true}).then(function(h){folderHandle=h;folderState='granted';return idbSet('dir',h);}).then(function(){toast(T.folderOk);});}
+  function folderLink(){return window.showDirectoryPicker({id:'ror-vault',mode:'readwrite'}).then(linkTo);}
   function folderRelink(){if(!folderHandle)return folderLink();return folderHandle.requestPermission({mode:'readwrite'}).then(function(p){folderState=p==='granted'?'granted':'prompt';if(folderState==='granted')toast(T.folderOk);});}
-  function folderScan(){ /* list top-level files not yet imported */
-    if(!folderHandle||folderState!=='granted')return Promise.resolve([]);
-    var out=[];var known={};(manifest||[]).forEach(function(m){known[m.name+'|'+m.size]=1;});
-    return (async function(){for await (const [name,h] of folderHandle.entries()){if(h.kind!=='file')continue;var ext=name.split('.').pop().toLowerCase();if(['pdf','xlsx','xls','csv','json','txt','xml','png','jpg','jpeg'].indexOf(ext)<0)continue;var f=await h.getFile();if(!known[f.name+'|'+f.size])out.push(f);}return out;})();
+  function isKnown(name,size){var key=name+'|'+size;if(skipped.indexOf(key)>-1)return true;return (manifest||[]).some(function(m){return m.name===name&&m.size===size;});}
+  function skipFile(name,size){return loadManifest().then(function(){var key=name+'|'+size;if(skipped.indexOf(key)<0)skipped.push(key);return saveManifest();});}
+  function folderScan(){ /* top-level files not yet read and not skipped */
+    if(!folderOn())return Promise.resolve([]);
+    return loadManifest().then(function(){return (async function(){var out=[];for await (const [name,h] of folderHandle.entries()){if(h.kind!=='file')continue;var ext=name.split('.').pop().toLowerCase();if(SCAN_EXT.indexOf(ext)<0)continue;var f=await h.getFile();if(!isKnown(f.name,f.size))out.push(f);}return out;})();});
+  }
+  /* a name that is free in the folder: an original already there is never overwritten */
+  function freeName(dir,name){
+    var dot=name.lastIndexOf('.'),base=dot>0?name.slice(0,dot):name,ext=dot>0?name.slice(dot):'';
+    function tryN(n){var cand=n===1?name:base+' ('+n+')'+ext;return dir.getFileHandle(cand).then(function(){return n<50?tryN(n+1):cand;},function(){return cand;});}
+    return tryN(1);
+  }
+  /* keep a record: the confirmed numbers and the file name. The file itself is copied only into the visitor's folder, as it is, and only when asked. */
+  function saveRecord(rec,file,copyToFolder){
+    var keep={id:rec.id,name:rec.name,size:rec.size||0,source:rec.source||null,at:rec.at,how:rec.how||'file',values:rec.values||{},inFolder:!!rec.inFolder};
+    if(rec.stored===true)keep.stored=true;
+    var copied=Promise.resolve();
+    if(copyToFolder&&file&&folderOn()&&!keep.inFolder)copied=file.arrayBuffer().then(function(buf){return freeName(folderHandle,file.name).then(function(n){return writeFile(folderHandle,n,new Uint8Array(buf)).then(function(){keep.name=n;keep.inFolder=true;});});}).catch(function(){});
+    return copied.then(loadManifest).then(function(){
+      if(rec.replaces)manifest=manifest.filter(function(x){return x.id!==rec.replaces;});
+      manifest.push(keep);return saveManifest();
+    }).then(function(){return keep;});
   }
 
-  /* ------------------------------------------------------------------ parsers (loaded on demand from cdnjs) */
-  function loadScript(src){return new Promise(function(res,rej){if(document.querySelector('script[src="'+src+'"]')){res();return;}var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+  /* ------------------------------------------------------------------ file readers
+     The PDF reader (pdf.js) is served from this site, like the picture reader: site/assets/pdf/SOURCES.md lists each file and its hash.
+     It is loaded only when a PDF is added. A CSV is read by csvRows below. Excel files are not read. */
+  var PDF={main:'/assets/pdf/pdf.min.js',worker:'/assets/pdf/pdf.worker.min.js'};
+  var EXCEL_EXT=['xlsx','xls'];
+  function loadModule(src){return new Promise(function(res,rej){if(document.querySelector('script[src="'+src+'"]')){res();return;}var s=document.createElement('script');s.type='module';s.src=src;s.onload=res;s.onerror=function(e){if(s.remove)s.remove();rej(e);};document.head.appendChild(s);});}   /* a tag that failed is taken off the page, so the next PDF tries again */
+  /* our choices: a larger file is not opened (it is read whole into memory), and only the first part of a long text is searched */
+  var LIMITS={pdf:50*1024*1024,sheet:10*1024*1024,text:2*1024*1024,chars:500000,rows:20000};
+  function limitFor(ext){return ext==='pdf'?LIMITS.pdf:ext==='csv'?LIMITS.sheet:LIMITS.text;}
+  /* only the text is taken, from the first 30 pages. Nothing is drawn, so the reader is told to load no fonts, no forms and no extra decoders. */
   function pdfText(u8){
-    return loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(function(){
-      var lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      return lib.getDocument({data:u8}).promise.then(function(doc){var ps=[];for(var i=1;i<=Math.min(doc.numPages,30);i++)ps.push(doc.getPage(i).then(function(p){return p.getTextContent();}).then(function(tc){return tc.items.map(function(it){return it.str;}).join(' ');}));return Promise.all(ps).then(function(a){return a.join('\n');});});
+    return loadModule(PDF.main).then(function(){
+      var lib=window.pdfjsLib;if(!lib)throw new Error('pdf-load');
+      lib.GlobalWorkerOptions.workerSrc=PDF.worker;
+      return lib.getDocument({data:u8,isEvalSupported:false,disableFontFace:true,enableXfa:false,useWasm:false,useWorkerFetch:false}).promise.then(function(doc){var ps=[];for(var i=1;i<=Math.min(doc.numPages,30);i++)ps.push(doc.getPage(i).then(function(p){return p.getTextContent();}).then(function(tc){return tc.items.map(function(it){return it.str+(it.hasEOL?'\n':' ');}).join('');}));return Promise.all(ps).then(function(a){if(doc.destroy)doc.destroy();return a.join('\n');});});
     });
   }
   function decodeText(u8){var t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(u8);}catch(e){try{t=new TextDecoder('euc-kr').decode(u8);}catch(e2){t=new TextDecoder().decode(u8);}}return t.replace(/^﻿/,'');}
-  function sheetRows(u8,isText){
-    return loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').then(function(){
-      var wb;if(isText){var txt=decodeText(u8);wb=window.XLSX.read(txt,{type:'string'});}else{wb=window.XLSX.read(u8,{type:'array'});}var rows=[];wb.SheetNames.forEach(function(n){var r=window.XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true});rows=rows.concat(r);});return rows;
-    });
+  /* a CSV is read here, by our own few lines: cells stay as the text the file holds (a date stays a date, "2,500.10" stays as written).
+     The separator is the one the first line uses most: comma, semicolon or tab. Quoted cells may hold separators, line breaks and "" for a quote. */
+  function csvRows(text){
+    var t=String(text||''),first=t.split(/\r\n|\n|\r/,1)[0]||'',sep=',',most=0;
+    first=first.replace(/"[^"]*"/g,'');   /* separators inside quoted cells do not count */
+    [',',';','\t'].forEach(function(c){var n=first.split(c).length-1;if(n>most){most=n;sep=c;}});
+    var rows=[],row=[],cell='',quoted=false,i=0,ch;
+    function endRow(){row.push(cell);cell='';if(row.length>1||row[0]!=='')rows.push(row);row=[];}
+    for(;i<t.length&&rows.length<LIMITS.rows;i++){
+      ch=t.charAt(i);
+      if(quoted){if(ch!=='"')cell+=ch;else if(t.charAt(i+1)==='"'){cell+='"';i++;}else quoted=false;}
+      else if(ch==='"'&&cell==='')quoted=true;
+      else if(ch===sep){row.push(cell);cell='';}
+      else if(ch==='\n')endRow();
+      else if(ch==='\r'){if(t.charAt(i+1)!=='\n')endRow();}   /* CR LF ends the row at the LF; a CR alone (old Mac files) ends it here */
+      else cell+=ch;
+    }
+    if(rows.length<LIMITS.rows&&(cell!==''||row.length))endRow();
+    return rows;
   }
+  /* the Korean rules below are kept as they were; U.S. records are read by ror-read.js (see readAny) */
   function toNum(s){return parseFloat(String(s).replace(/[^\d.\-]/g,''))||0;}
   function man(krw){return Math.round(krw/10000);} /* KRW → 만원 */
   function extract(text,rows,src){
@@ -205,108 +269,240 @@
     return null;
   }
 
-  /* ------------------------------------------------------------------ import flow */
-  function importFiles(files){
+  /* ------------------------------------------------------------------ import flow: the three ways in (a file, pasted text, a picture) */
+  /* one way to read whatever came in. → {found:[{field,value,from,check}], hints:[{kind,words}]} */
+  function readAny(res,src,how){
+    if(!KO&&RR)return RR.read(res.text,res.rows,src?src.id:null,{today:new Date(),age:state.s1&&state.s1.age!=null?+state.s1.age:null,how:how});
+    var v=extract(res.text,res.rows,src);
+    return {found:Object.keys(v).map(function(k){return {field:k,value:v[k],from:'',check:how==='image'?'image':null};}),hints:[]};
+  }
+  function guessAny(name,text){return !KO&&RR?RR.guess(name,text):guessSource(name,text);}
+  function sourceOf(id){return CAT.sources.filter(function(s){return s.id===id;})[0]||null;}
+
+  function importFiles(files,opt){
     needKey(function(){
-      loadManifest().then(function(){var q=Array.prototype.slice.call(files);(function nextFile(){var f=q.shift();if(!f){openVault();return;}importOne(f,nextFile);})();});
+      loadManifest().then(function(){var q=Array.prototype.slice.call(files);(function nextFile(){var f=q.shift();if(!f){openVault();return;}importOne(f,nextFile,opt);})();});
     });
   }
-  function importOne(file,done){
+  function heading(icon,name){var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-'+icon+'" aria-hidden="true"></i> '+T.title));body.appendChild(txt('h3','ob-q',name));return body;}
+  function importOne(file,done,opt){
     var ext=file.name.split('.').pop().toLowerCase();
+    if(IMG_EXT.indexOf(ext)>-1){askImage(file,done,opt);return;}
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-folder" aria-hidden="true"></i> '+T.title));
-      body.appendChild(el('h3','ob-q',I.esc(file.name)));
-      var status=el('p','ob-h',T.reading);body.appendChild(status);m.appendChild(body);
-      file.arrayBuffer().then(function(buf){
+      var body=heading('folder',file.name);body.appendChild(el('p','ob-h',T.reading));m.appendChild(body);
+      /* an Excel file is not opened at all; a file over the limit is not read into memory */
+      var skip=EXCEL_EXT.indexOf(ext)>-1?{text:'',rows:null,excel:true}:file.size>limitFor(ext)?{text:'',rows:null,tooBig:true}:null;
+      (skip?Promise.resolve(null):file.arrayBuffer()).then(function(buf){
+        if(!buf)return skip;
         var u8=new Uint8Array(buf);var p;
-        if(ext==='pdf')p=pdfText(u8).then(function(t){return {text:t,rows:null};});
-        else if(['xlsx','xls','csv'].indexOf(ext)>-1)p=sheetRows(u8,ext==='csv').then(function(r){return {text:r.map(function(x){return (x||[]).join(' ');}).join('\n'),rows:r};});
+        if(ext==='pdf')p=pdfText(u8).then(function(t){return {text:t,rows:null,noText:t.replace(/\s/g,'').length<MIN_PDF_TEXT};});
+        else if(ext==='csv')p=Promise.resolve(csvRows(decodeText(u8))).then(function(r){return {text:r.map(function(x){return (x||[]).join(' ');}).join('\n'),rows:r};});
         else if(['json','txt','xml'].indexOf(ext)>-1)p=Promise.resolve({text:decodeText(u8),rows:null});
         else p=Promise.resolve({text:'',rows:null,unsupported:true});
-        p.catch(function(){return {text:'',rows:null,libFail:true};}).then(function(res){
-          var gid=guessSource(file.name,res.text);var src=CAT.sources.filter(function(s){return s.id===gid;})[0]||null;
-          var vals=extract(res.text,res.rows,src);
-          renderConfirm(m,file,u8,res,src,vals,done);
-        });
+        return p.catch(function(){return {text:'',rows:null,libFail:true};});
+      }).catch(function(){return {text:'',rows:null,libFail:true};}).then(function(res){
+        if(res.text&&res.text.length>LIMITS.chars)res.text=res.text.slice(0,LIMITS.chars);
+        showConfirm(m,{name:file.name,size:file.size,how:'file',file:file},res,done,opt);
       });
     });
   }
-  function renderConfirm(m,file,u8,res,src,vals,done){
-    var body=m.querySelector('.ob-body');body.innerHTML='';
-    body.appendChild(el('div','ob-eb','<i class="ph ph-folder" aria-hidden="true"></i> '+T.title));body.appendChild(el('h3','ob-q',I.esc(file.name)));
-    body.appendChild(el('div','ob-lbl',T.src));
-    var opts=CAT.sources.map(function(s){return [s.id,s.name+' · '+s.doc];});
-    var sel=I.mkSel(opts,src?src.id:'',function(v){src=CAT.sources.filter(function(s){return s.id===v;})[0]||null;vals=extract(res.text,res.rows,src);drawFields();},T.pick);
-    body.appendChild(sel);
-    var note=el('p','ob-h','');body.appendChild(note);
-    var grid=el('div','fv-fields');body.appendChild(grid);
-    var inputs={};
-    function drawFields(){grid.innerHTML='';inputs={};var keys=src&&src.feeds.length?src.feeds:Object.keys(CAT.fields);var any=Object.keys(vals).length>0;note.textContent=res.unsupported?T.unsupported:res.libFail?T.libFail:(any?T.detected:T.none);
-      keys.forEach(function(k){var fd=el('div','ob-field');fd.appendChild(el('div','ob-lbl',CAT.fields[k]||k));var n=I.mkNum('',vals[k]!=null?vals[k]:'',function(v){var x=I.num(v);inputs[k]._v=x;});n._v=vals[k]!=null?vals[k]:null;inputs[k]=n;fd.appendChild(n);grid.appendChild(fd);});}
-    drawFields();
-    var ft=el('div','ob-ft');
-    var sk=el('button','ob-b gh',KO?'건너뛰기':'Skip');sk.type='button';sk.onclick=function(){close();done&&done();};
-    var sv=el('button','ob-b pri',T.save);sv.type='button';sv.onclick=function(){sv.disabled=true;
-      var out={};Object.keys(inputs).forEach(function(k){var v=inputs[k]._v;if(v!=null&&v!=='')out[k]=v;});
-      var id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      var rec={id:id,name:file.name,size:file.size,type:file.type||file.name.split('.').pop(),source:src?src.id:null,at:Date.now(),values:out,stored:false};
-      (CRYPTO&&state.key?encBytes(u8):Promise.resolve(null)).then(function(enc){
-        if(!enc)return;
-        return opfs().then(function(d){if(d)return writeFile(d,id+'.enc',enc).then(function(){rec.stored=true;});}).then(function(){return folderDir().then(function(fd){if(fd)return writeFile(fd,id+'.enc',enc);});}).catch(function(){});
-      }).then(function(){
-        manifest.push(rec);return saveManifest();
-      }).then(function(){
-        applyValues(out);toast(T.saved);close();done&&done();
+  /* a picture is read only when the visitor says so: the first time, the reader (about 7 MB, from this site) has to be downloaded */
+  function askImage(file,done,opt){
+    open(function(m){
+      var body=heading('image',file.name);
+      body.appendChild(el('p','ob-h',X.imgLead+(ls('ror-ocr-ok')?'':' '+X.imgFirst)));
+      var ft=el('div','ob-ft');
+      var sk=el('button','ob-b gh',X.skip);sk.type='button';sk.onclick=function(){var after=opt&&opt.fromFolder?skipFile(file.name,file.size):Promise.resolve();return after.then(function(){close();if(done)done();});};
+      var go=el('button','ob-b pri',X.imgAsk);go.type='button';go.onclick=function(){
+        go.disabled=true;sk.disabled=true;ls('ror-ocr-ok',1);go.textContent=X.imgReading;
+        var reading=window.ROROcr?window.ROROcr.toText(file):Promise.reject(new Error('ocr-load'));
+        return reading.then(function(t){return {text:String(t||''),rows:null};},function(){return {text:'',rows:null,ocrFail:true};}).then(function(res){
+          showConfirm(m,{name:file.name,size:file.size,how:'image',file:file},res,done,opt);
+        });
+      };
+      ft.appendChild(sk);ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
+    });
+  }
+  function addImage(blob,name){
+    needKey(function(){loadManifest().then(function(){var f=blob&&blob.name?blob:new File([blob],name||'screenshot.png');askImage(f,openVault,null);});});
+  }
+  function addText(text){
+    var t=String(text||'').slice(0,LIMITS.chars);if(!t.trim())return;
+    needKey(function(){loadManifest().then(function(){open(function(m){m.appendChild(heading('clipboard-text',X.pasteName));showConfirm(m,{name:X.pasteName,size:t.length,how:'paste',file:null},{text:t,rows:null},openVault,null);});});});
+  }
+  function openPaste(){
+    needKey(function(){open(function(m){
+      var body=heading('clipboard-text',X.paste);body.appendChild(el('p','ob-h',X.pasteLead));
+      var ta=document.createElement('textarea');ta.className='fv-paste';ta.placeholder=X.pastePh;ta.setAttribute('aria-label',X.paste);body.appendChild(ta);
+      var ft=el('div','ob-ft');var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=openVault;
+      var go=el('button','ob-b pri',X.pasteGo);go.type='button';go.onclick=function(){if(String(ta.value||'').trim())addText(ta.value);};
+      ft.appendChild(bk);ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
+    });});
+  }
+  function pickFiles(images){var inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept=images?'image/png,image/jpeg,image/webp':'.pdf,.csv,.json,.txt,.xml,.png,.jpg,.jpeg,.webp';inp.onchange=function(){if(inp.files.length)importFiles(inp.files);};inp.click();}
+  /* with the vault on screen, Ctrl+V of a screenshot or of copied text is read too */
+  document.addEventListener('paste',function(e){
+    if(!document.querySelector('.fv-vault'))return;
+    var cd=e.clipboardData;if(!cd)return;
+    var items=cd.items||[],i;
+    for(i=0;i<items.length;i++){if(items[i].kind==='file'&&/^image\//.test(items[i].type||'')){var f=items[i].getAsFile();if(f){e.preventDefault();addImage(f,'screenshot.png');return;}}}
+    var tag=e.target&&e.target.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+    var t=cd.getData?cd.getData('text'):'';if(t&&String(t).trim()){e.preventDefault();addText(t);}
+  });
+
+  /* ------------------------------------------------------------------ the confirm screen
+     The model holds what was read and what the visitor did with it; the screen draws the model. Only values() reaches Stage 2. */
+  function fieldDef(k){var d=null;((I.T&&I.T.s2Groups)||[]).forEach(function(g){g.f.forEach(function(f){if(f[0]===k)d=f;});});return d;}
+  function visible(k){var d=fieldDef(k),E=window.RORLabs.engine;return !(d&&d[4]&&E&&E.s2Tables&&E.s2Tables.indexOf(d[4])<0);}   /* the Stage 2 form does not ask it: neither do we */
+  function choices(k){
+    var d=fieldDef(k);if(KO||!d)return null;
+    if(d[2]==='cov'){if(!state.s1)return 'wait';return I.T.s2Cov[((+state.s1.age)||40)>=65?'old':'young'];}   /* the coverage choices depend on age */
+    if(d[2]==='sel')return d[3].map(function(o,j){return Array.isArray(o)?o:[j,o];});
+    return null;
+  }
+  function labelOf(k,v){var c=choices(k);if(!c||c==='wait')return v;var hit=c.filter(function(o){return String(o[0])===String(v);})[0];return hit?hit[1]:v;}
+  var lastModel=null;
+  function makeModel(input,res,srcId,done,opt){
+    var M={input:input,rows:[],hints:[],src:sourceOf(srcId),typed:{},modes:{}};
+    function build(){
+      var result=readAny(res,M.src,input.how),found={},words=null;
+      result.found.forEach(function(f){found[f.field]=f;});
+      (result.hints||[]).forEach(function(h){if(h.kind==='chronic')words=h.words;});
+      M.hints=result.hints||[];
+      var keys=(M.src&&M.src.feeds.length?M.src.feeds:Object.keys(CAT.fields)).filter(visible);
+      M.rows=keys.map(function(k){
+        var f=found[k]||null,now=state.s2?state.s2[k]:null,c=choices(k);
+        if(now===true)now=1;if(now===false)now=0;if(now==='')now=null;
+        var r={field:k,label:CAT.fields[k]||k,kind:c==='wait'?'wait':c?'sel':'num',opts:c&&c!=='wait'?c:null,value:f&&c!=='wait'?f.value:'',from:f?f.from:'',check:f?f.check:null,touched:false,
+          now:now==null?null:now,canAdd:!!(ADDABLE[k]&&typeof now==='number'&&now>0),mode:'replace',words:null};
+        if(k==='chronic2'){r.value='';r.check=null;r.from='';r.words=words||[];}                       /* never chosen for the visitor */
+        if(M.typed[k]!==undefined){r.value=M.typed[k];r.touched=true;}
+        if(r.canAdd&&M.modes[k])r.mode=M.modes[k];
+        return r;
       });
+    }
+    function rowOf(k){return M.rows.filter(function(r){return r.field===k;})[0]||null;}
+    M.setSource=function(id){M.src=sourceOf(id);build();};
+    M.touch=function(k,v){M.typed[k]=v;var r=rowOf(k);if(r){r.value=v;r.touched=true;}};
+    M.setMode=function(k,mode){var r=rowOf(k);if(r&&r.canAdd){r.mode=mode==='add'?'add':'replace';M.modes[k]=r.mode;}};
+    /* what goes to Stage 2: filled rows only, and a guess only once the visitor has confirmed or changed it */
+    M.values=function(){
+      var out={};
+      M.rows.forEach(function(r){
+        if(r.kind==='wait'||r.value===''||r.value==null)return;
+        if(r.check==='guess'&&!r.touched)return;
+        var v=+r.value;if(!isFinite(v)||v<0)return;                             /* no Stage 2 answer is below zero */
+        out[r.field]=r.mode==='add'&&r.canAdd?r.now+v:v;
+      });
+      return out;
     };
+    M.save=function(copyToFolder){
+      var vals=M.values(),old=opt&&opt.replace?opt.replace:null,legacy=!!(old&&old.stored);
+      var rec={id:legacy?old.id:newId(),name:input.name,size:input.size,source:M.src?M.src.id:null,at:Date.now(),how:input.how,values:vals,
+        inFolder:!!(opt&&opt.fromFolder)||!!(old&&old.inFolder),stored:legacy?true:undefined,replaces:old?old.id:null};
+      return saveRecord(rec,input.file,!!copyToFolder).then(function(){applyValues(vals);toast(T.saved);close();if(done)done();});
+    };
+    build();lastModel=M;return M;
+  }
+  function rowNode(r,M){
+    var fd=el('div','ob-field fv-row');fd.appendChild(txt('div','ob-lbl',r.label));
+    if(r.kind==='wait'){fd.appendChild(txt('small','',X.wait));return fd;}
+    if(r.kind==='sel')fd.appendChild(I.mkSel(r.opts,r.value,function(v){M.touch(r.field,v===''?'':+v);},X.select));
+    else{var n=I.mkNum('',r.value,function(v){var x=I.num(v);M.touch(r.field,x==null?'':x);});n.min='0';n.setAttribute('aria-label',r.label);fd.appendChild(n);}
+    if(r.words)fd.appendChild(txt('small','',r.words.length?X.hint(r.words.join(', ')):X.hintNone));
+    if(r.from)fd.appendChild(txt('small','',X.readFrom+' '+r.from));
+    if(r.check==='image')fd.appendChild(txt('small','chk',X.chkImage));
+    if(r.check==='guess'&&!r.touched){
+      var g=txt('small','chk',X.chkGuess);fd.appendChild(g);
+      var ok=el('button','ob-b gh sm',X.yes);ok.type='button';ok.onclick=function(){M.touch(r.field,r.value);ok.disabled=true;g.className='';};fd.appendChild(ok);
+    }
+    if(r.now!=null)fd.appendChild(txt('small','',X.now(labelOf(r.field,r.now))));
+    if(r.canAdd){var md=I.mkSel([['replace',X.replace],['add',X.addTo]],r.mode,function(v){M.setMode(r.field,v);});md.className+=' md';md.setAttribute('aria-label',X.replace+' / '+X.addTo);fd.appendChild(md);}
+    return fd;
+  }
+  function showConfirm(m,input,res,done,opt){
+    var M=makeModel(input,res,(opt&&opt.replace&&opt.replace.source)||guessAny(input.name,res.text),done,opt);
+    var body=m.querySelector('.ob-body');body.innerHTML='';
+    body.appendChild(el('div','ob-eb','<i class="ph ph-folder" aria-hidden="true"></i> '+T.title));body.appendChild(txt('h3','ob-q',input.name));
+    body.appendChild(el('div','ob-lbl',T.src));
+    var grid=el('div','fv-fields'),note=el('p','ob-h','');
+    function draw(){
+      grid.innerHTML='';
+      var any=M.rows.some(function(r){return r.value!==''&&r.value!=null;});
+      note.textContent=res.excel?X.excel:res.tooBig?(X.tooBig||T.unsupported):res.ocrFail?X.imgFail:res.noText?X.pdfNoText:res.unsupported?T.unsupported:res.libFail?T.libFail:(any?T.detected:T.none);
+      M.rows.forEach(function(r){grid.appendChild(rowNode(r,M));});
+    }
+    body.appendChild(I.mkSel(CAT.sources.map(function(s){return [s.id,s.name+' · '+s.doc];}),M.src?M.src.id:'',function(v){M.setSource(v);draw();},T.pick));
+    body.appendChild(note);body.appendChild(grid);draw();
+    var copy=null;
+    if(folderOn()&&input.file&&!res.excel&&!res.tooBig&&!(opt&&opt.fromFolder)&&!(opt&&opt.replace)){   /* a file we did not open is not copied either */
+      var lb=el('label','fv-copy');copy=document.createElement('input');copy.type='checkbox';copy.checked=false;lb.appendChild(copy);lb.appendChild(txt('span','',X.copyAsk));body.appendChild(lb);
+    }
+    var ft=el('div','ob-ft');
+    var sk=el('button','ob-b gh',X.skip);sk.type='button';sk.onclick=function(){var after=opt&&opt.fromFolder?skipFile(input.name,input.size):Promise.resolve();return after.then(function(){close();if(done)done();});};
+    var sv=el('button','ob-b pri',T.save);sv.type='button';sv.onclick=function(){sv.disabled=true;return M.save(!!(copy&&copy.checked)).catch(function(){sv.disabled=false;toast('!');});};
     ft.appendChild(sk);ft.appendChild(sv);body.appendChild(ft);
   }
+  /* confirmed values join the Stage 2 answers already there */
   function applyValues(vals){
+    if(!vals||!Object.keys(vals).length)return;
     var s2=state.s2?JSON.parse(JSON.stringify(state.s2)):{};
-    Object.keys(vals).forEach(function(k){var v=vals[k];if(['healthIns','carIns','employmentInsured','propertyOwned'].indexOf(k)>-1)v=!!(+v);s2[k]=v;});
+    Object.keys(vals).forEach(function(k){var v=vals[k];if(KO&&['healthIns','carIns','employmentInsured','propertyOwned'].indexOf(k)>-1)v=!!(+v);s2[k]=v;});
     I.setS2(s2);
-    if(state.s1)I.persist();
-    else if(state.key){/* stage 1 not done yet: still keep s2 in the vault */I.persist();}
+    if(state.s1||state.key)I.persist();
   }
 
   /* ------------------------------------------------------------------ vault screen */
   function openVault(){
     needKey(function(){
-      Promise.all([loadManifest(),folderInit(),opfs(),navigator.storage&&navigator.storage.persisted?navigator.storage.persisted():Promise.resolve(false)]).then(function(r){renderVault(r[2],r[3]);});
+      Promise.all([loadManifest(),folderInit(),opfs()]).then(function(r){renderVault(r[2]);});
     });
   }
-  function renderVault(dir,persisted){
+  function reread(rec,dir){
+    var got=rec.stored&&dir?readFile(dir,rec.id+'.enc').then(decBytes).then(function(u8){return new File([u8],rec.name);})
+      :folderHandle.getFileHandle(rec.name).then(function(h){return h.getFile();});
+    return got.then(function(f){importOne(f,openVault,{replace:rec});}).catch(function(){toast('!');});
+  }
+  function forget(rec,dir){
+    manifest=manifest.filter(function(x){return x.id!==rec.id;});
+    if(rec.stored&&dir)removeFile(dir,rec.id+'.enc');                                                   /* the copy this site made, in the browser */
+    if(rec.stored&&folderOn())folderHandle.getDirectoryHandle('ROR-vault').then(function(d){return removeFile(d,rec.id+'.enc');}).catch(function(){});   /* and the encrypted copy it once put in the folder. Originals are never removed. */
+    return saveManifest().then(openVault);
+  }
+  function renderVault(dir){
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-folder" aria-hidden="true"></i> '+T.title));body.appendChild(el('p','ob-h',T.lead));
+      var body=el('div','ob-body fv-vault');body.appendChild(el('div','ob-eb','<i class="ph ph-folder" aria-hidden="true"></i> '+T.title));body.appendChild(el('p','ob-h',T.lead));
       var stt=el('div','fv-st');
-      stt.appendChild(el('div','','<span>'+T.opfs+'</span><b class="'+(dir?'ok':'warn')+'">'+(dir?(KO?'사용 중 (기본)':'in use (default)'):T.opfsOff)+'</b>'));
-      var pr=el('div','','<span>'+T.persist+'</span><b class="'+(persisted?'ok':'warn')+'">'+(persisted?T.persistOn:T.persistOff)+'</b>');stt.appendChild(pr);
-      if(!persisted&&navigator.storage&&navigator.storage.persist){var pb=el('button','ob-b gh sm',KO?'영구 보관 켜기':'Turn on');pb.type='button';pb.onclick=function(){navigator.storage.persist().then(function(ok){if(ok){pr.querySelector('b').textContent=T.persistOn;pr.querySelector('b').className='ok';pb.remove();}});};pr.appendChild(pb);}
-      var fo=el('div','','<span>'+T.folder+'</span><b class="'+(folderState==='granted'?'ok':'warn')+'">'+(HAS_FSA?(folderState==='granted'?(folderHandle.name||'<i class="ph ph-check" aria-hidden="true"></i>'):folderState==='prompt'?(KO?'권한 필요':'needs permission'):T.folderNone):T.folderNA)+'</b>');stt.appendChild(fo);
+      var fo=el('div','','<span>'+T.folder+'</span>');fo.appendChild(txt('b',folderOn()?'ok':'warn',HAS_FSA?(folderOn()?(folderHandle.name||X.folderName):folderState==='prompt'?X.needPerm:T.folderNone):T.folderNA));stt.appendChild(fo);
       if(HAS_FSA){var fb=el('div','');fb.style.justifyContent='flex-end';fb.style.gap='6px';
-        var lb=el('button','ob-b gh sm',folderState==='granted'?(KO?'다른 폴더':'Change'):folderState==='prompt'?T.folderRelink:T.folderLink);lb.type='button';lb.onclick=function(){(folderState==='prompt'?folderRelink():folderLink()).then(function(){openVault();}).catch(function(){});};fb.appendChild(lb);
-        if(folderState==='granted'){var sb=el('button','ob-b gh sm',T.folderScan);sb.type='button';sb.onclick=function(){folderScan().then(function(fs){if(!fs.length){toast(T.scanNone);return;}toast(T.scanFound(fs.length));importFiles(fs);});};fb.appendChild(sb);}
+        var lb=el('button','ob-b gh sm',folderOn()?X.change:folderState==='prompt'?T.folderRelink:T.folderLink);lb.type='button';lb.onclick=function(){(folderState==='prompt'?folderRelink():folderLink()).then(function(){openVault();}).catch(function(){});};fb.appendChild(lb);
+        if(folderOn()){var sb=el('button','ob-b gh sm',T.folderScan);sb.type='button';sb.onclick=scanNow;fb.appendChild(sb);}
         stt.appendChild(fb);}
+      stt.appendChild(el('p','',HAS_FSA&&!folderOn()?X.folderHow:X.keepNote));
+      var olderN=manifest.filter(function(r){return r.stored;}).length;if(olderN)stt.appendChild(el('p','',X.older(olderN)));
       body.appendChild(stt);
       var list=el('div','fv-list');
       if(!manifest.length)list.appendChild(el('div','ob-note',T.empty));
       manifest.slice().reverse().forEach(function(rec){
-        var src=CAT.sources.filter(function(s){return s.id===rec.source;})[0];
-        var it=el('div','fv-item');it.appendChild(el('div','','<b>'+I.esc(rec.name)+'</b><small>'+(src?src.name+' · '+src.doc:(KO?'출처 미지정':'no source'))+' · '+new Date(rec.at).toLocaleDateString()+(rec.stored?'':' · '+(KO?'값만 저장됨':'values only'))+'</small>'));
+        var src=sourceOf(rec.source);
+        var it=el('div','fv-item'),head=el('div','');head.appendChild(txt('b','',rec.name));head.appendChild(txt('small','',(src?src.name+' · '+src.doc:X.noSrc)+' · '+new Date(rec.at).toLocaleDateString()));it.appendChild(head);
         var acts=el('div','acts');
-        if(rec.stored&&dir){var rp=el('button','',T.reparse);rp.type='button';rp.onclick=function(){readFile(dir,rec.id+'.enc').then(decBytes).then(function(u8){var f=new File([u8],rec.name);importOne(f,function(){manifest=manifest.filter(function(x){return x.id!==rec.id;});removeFile(dir,rec.id+'.enc');saveManifest().then(openVault);});}).catch(function(){toast('!');});};acts.appendChild(rp);}
-        var dl=el('button','',T.del);dl.type='button';dl.onclick=function(){manifest=manifest.filter(function(x){return x.id!==rec.id;});if(dir)removeFile(dir,rec.id+'.enc');folderDir().then(function(fd){if(fd)removeFile(fd,rec.id+'.enc');});saveManifest().then(openVault);};acts.appendChild(dl);
+        if((rec.stored&&dir)||(rec.inFolder&&folderOn())){var rp=el('button','',T.reparse);rp.type='button';rp.onclick=function(){return reread(rec,dir);};acts.appendChild(rp);}
+        var dl=el('button','',T.del);dl.type='button';dl.onclick=function(){return forget(rec,dir);};acts.appendChild(dl);
         it.appendChild(acts);
-        var ch=el('div','fv-chips');Object.keys(rec.values||{}).forEach(function(k){ch.appendChild(el('span','',(CAT.fields[k]||k).replace(/\s*\(.*\)$/,'')+' '+rec.values[k]));});it.appendChild(ch);
+        var ch=el('div','fv-chips');Object.keys(rec.values||{}).forEach(function(k){ch.appendChild(txt('span','',(Object.prototype.hasOwnProperty.call(CAT.fields,k)?CAT.fields[k]:k).replace(/\s*\(.*\)$/,'')+' '+labelOf(k,rec.values[k])));});it.appendChild(ch);
         list.appendChild(it);
       });
       body.appendChild(list);
+      if(manifest.length)body.appendChild(el('p','ob-h',X.delNote));
       var ft=el('div','ob-ft');
       var gd=el('button','ob-b gh',T.guide);gd.type='button';gd.onclick=openGuide;ft.appendChild(gd);
       var right=el('div','');right.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end';
-      var ct=el('button','ob-b pri',T.cert);ct.type='button';ct.onclick=openCert;right.appendChild(ct);
+      var ct=el('button','ob-b nv',T.cert);ct.type='button';ct.onclick=openCert;right.appendChild(ct);
       if(manifest.length||(state.s2&&Object.keys(state.s2).length)){var pv=el('button','ob-b nv',T.prev);pv.type='button';pv.onclick=function(){usePrevious(m,pv);};right.appendChild(pv);}
-      var add=el('button','ob-b gh',T.add);add.type='button';add.onclick=pickFiles;right.appendChild(add);
+      var add=el('button','ob-b pri',T.add);add.type='button';add.onclick=function(){pickFiles(false);};right.appendChild(add);
+      var ps=el('button','ob-b gh',X.paste);ps.type='button';ps.onclick=openPaste;right.appendChild(ps);
+      var sh=el('button','ob-b gh',X.shot);sh.type='button';sh.onclick=function(){pickFiles(true);};right.appendChild(sh);
       ft.appendChild(right);body.appendChild(ft);m.appendChild(body);
     });
   }
@@ -318,45 +514,43 @@
     nps:'https://csa.nps.or.kr/',employment24:'https://www.work24.go.kr/',gov24_property:'https://www.gov.kr/',car365:'https://www.car365.go.kr/',police_accident:'https://minwon.police.go.kr/',
     kcb_nice:'https://www.allcredit.co.kr/',credit4u:'https://www.credit4u.or.kr/',accountinfo:'https://www.payinfo.or.kr/',insurance:'https://cont.insure.or.kr/',pension_portal:'https://100lifeplan.fss.or.kr/',carhistory:'https://www.carhistory.or.kr/'};
   var certOpened=false;
-  function pickFiles(){var inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.pdf,.xlsx,.xls,.csv,.json,.txt,.xml,.png,.jpg,.jpeg,.zip';inp.onchange=function(){if(inp.files.length)importFiles(inp.files);};inp.click();}
-  function scanNow(){folderScan().then(function(fs){if(!fs.length){toast(T.scanNone);return;}toast(T.scanFound(fs.length));importFiles(fs);});}
+  function scanNow(){folderScan().then(function(fs){if(!fs.length){toast(T.scanNone);return;}toast(T.scanFound(fs.length));importFiles(fs,{fromFolder:true});}).catch(function(){toast(T.scanNone);});}
+  function linkOf(s){return KO?URLS[s.id]:s.url;}   /* official pages only */
   function openCert(){
     needKey(function(){loadManifest().then(function(){open(function(m){
       var body=el('div','ob-body fv-guide');body.appendChild(el('div','ob-eb','<i class="ph ph-lock-key" aria-hidden="true"></i> '+T.cert));body.appendChild(el('p','ob-h',T.certLead));
       var after=el('div','ob-note ok',T.certAfter);after.hidden=!certOpened;
       CAT.groups.forEach(function(g){body.appendChild(el('h4','',g[1]));CAT.sources.filter(function(s){return s.g===g[0];}).forEach(function(s){
         var row=el('div','fv-src fv-cert');row.appendChild(el('div','','<b>'+s.name+' · '+s.doc+'</b><div class="how">'+s.how+'</div>'));
-        var u=KO?URLS[s.id]:null;   /* the links are Korean providers: the English list has none yet */var b=el('button','ob-b '+(u?'nv':'gh')+' sm',u?T.certOpen:T.certApp);b.type='button';
-        b.onclick=function(){if(u)window.open(u,'_blank','noopener');certOpened=true;b.textContent=T.certOpened;b.className='ob-b gh sm';after.hidden=false;};
+        var u=linkOf(s);var b=el('button','ob-b '+(u?'nv':'gh')+' sm',u?T.certOpen:T.certApp);b.type='button';
+        b.onclick=function(){if(u)window.open(u,'_blank','noopener,noreferrer');certOpened=true;b.textContent=T.certOpened;b.className='ob-b gh sm';after.hidden=false;};
         row.appendChild(b);body.appendChild(row);});});
       body.appendChild(after);
       var ft=el('div','ob-ft');var bk=el('button','ob-b gh',T.back);bk.type='button';bk.onclick=openVault;ft.appendChild(bk);
-      if(HAS_FSA&&folderState==='granted'){var sc=el('button','ob-b nv',T.certScan);sc.type='button';sc.onclick=scanNow;ft.appendChild(sc);}
-      var add=el('button','ob-b pri',T.add);add.type='button';add.onclick=pickFiles;ft.appendChild(add);
+      if(HAS_FSA&&folderOn()){var sc=el('button','ob-b nv',T.certScan);sc.type='button';sc.onclick=scanNow;ft.appendChild(sc);}
+      var add=el('button','ob-b pri',T.add);add.type='button';add.onclick=function(){pickFiles(false);};ft.appendChild(add);
       body.appendChild(ft);m.appendChild(body);
     });});});
   }
-  /* coming back from the provider tab: on desktop with a linked folder, pick up what was just downloaded */
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&certOpened&&folderState==='granted'&&document.querySelector('.ob-ov'))folderScan().then(function(fs){if(fs.length){toast(T.scanFound(fs.length));importFiles(fs);}});});
-  /* "use previous records": merge every saved record (newest wins per field) and score it */
+  /* coming back from the provider tab: on a device with a linked folder, pick up what was just downloaded.
+     Only from the vault or the provider list: a confirm screen the visitor is filling in is never replaced. */
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&certOpened&&folderOn()&&(document.querySelector('.fv-vault')||document.querySelector('.fv-guide')))folderScan().then(function(fs){if(fs.length){toast(T.scanFound(fs.length));importFiles(fs,{fromFolder:true});}}).catch(function(){});});
+  /* "use previous records": score what has been confirmed so far. Each record was merged into Stage 2 when it was applied. */
   function usePrevious(m,btn){
-    loadManifest().then(function(){
-      var merged={};(manifest||[]).slice().sort(function(a,b){return a.at-b.at;}).forEach(function(r){Object.keys(r.values||{}).forEach(function(k){merged[k]=r.values[k];});});
-      var n=(manifest||[]).length;
-      if(!n&&!(state.s2&&Object.keys(state.s2).length)){toast(T.prevNone);return;}
-      if(n)applyValues(merged);
-      if(!state.s1){toast(T.prevNeed1);return;}
-      if(n)toast(T.prevApplied(n));
-      I.computeStage2(m,btn);
-    });
+    if(!(state.s2&&Object.keys(state.s2).length)){toast(T.prevNone);return;}
+    if(!state.s1){toast(T.prevNeed1);return;}
+    I.computeStage2(m,btn);
   }
   function openGuide(){
     open(function(m){
       var body=el('div','ob-body fv-guide');body.appendChild(el('div','ob-eb','<i class="ph ph-folder" aria-hidden="true"></i> '+T.guide));
-      CAT.groups.forEach(function(g){body.appendChild(el('h4','',g[1]));CAT.sources.filter(function(s){return s.g===g[0];}).forEach(function(s){body.appendChild(el('div','fv-src','<b>'+s.name+' · '+s.doc+'</b><div class="how">'+s.how+'</div><div class="meta">'+T.typesLbl+': '+s.types.join(', ').toUpperCase()+(s.feeds.length?' · '+T.feedsLbl+': '+s.feeds.map(function(k){return (CAT.fields[k]||k).replace(/\s*\(.*\)$/,'');}).join(', '):'')+'</div>'));});});
+      CAT.groups.forEach(function(g){body.appendChild(el('h4','',g[1]));CAT.sources.filter(function(s){return s.g===g[0];}).forEach(function(s){var u=KO?null:s.url;body.appendChild(el('div','fv-src','<b>'+s.name+' · '+s.doc+'</b><div class="how">'+s.how+'</div><div class="meta">'+T.typesLbl+': '+s.types.join(', ').toUpperCase()+(s.feeds.length?' · '+T.feedsLbl+': '+s.feeds.map(function(k){return (Object.prototype.hasOwnProperty.call(CAT.fields,k)?CAT.fields[k]:k).replace(/\s*\(.*\)$/,'');}).join(', '):'')+(u?' · <a href="'+u+'" target="_blank" rel="noopener noreferrer">'+X.link+'</a>':'')+'</div>'));});});
       var ft=el('div','ob-ft');ft.style.justifyContent='center';var bk=el('button','ob-b gh',KO?'보관함으로':'Back to vault');bk.type='button';bk.onclick=openVault;ft.appendChild(bk);body.appendChild(ft);m.appendChild(body);
     });
   }
 
-  window.RORFiles={open:openVault,cert:openCert,importFiles:importFiles,guide:openGuide,sources:CAT.sources,extract:extract,guessSource:guessSource,manifest:function(){return manifest;}};
+  window.RORFiles={open:openVault,cert:openCert,importFiles:importFiles,addText:addText,addImage:addImage,guide:openGuide,sources:CAT.sources,extract:extract,guessSource:guessSource,manifest:function(){return manifest;},reset:function(){manifest=null;skipped=[];},   /* after a restore or a lock the list is read from storage again */
+    /* the inner pieces, for the tests in tools/us/files-page.test.js */
+    _test:{saveRecord:saveRecord,skipFile:skipFile,isKnown:isKnown,scan:folderScan,linkFolder:linkTo,rowNode:rowNode,limits:LIMITS,csvRows:csvRows,pdfPaths:PDF,last:function(){return lastModel;},
+      model:function(input,res,srcId){return makeModel(input,res,srcId,null,null);}}};
 })();
