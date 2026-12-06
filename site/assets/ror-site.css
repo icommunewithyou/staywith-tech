@@ -429,7 +429,7 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 .hero .cta .btn{padding:0;border:0;background:none;gap:4px;font-size:15px}
 .hero .cta .btn .t{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:var(--radius-pill);background:var(--ink);color:var(--surface)}
 .hero .cta .btn .a{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--surface);font-size:18px}
-.hero .cta .btn-ghost .t,.hero .cta .btn-ghost .a{background:var(--glass);color:var(--ink);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hero .cta .btn-ghost .t,.hero .cta .btn-ghost .a{background:var(--blue);color:var(--surface)}
 .hero .cta .btn:active{transform:translateY(1px) scale(.98)}
 .tunnel{position:absolute;inset:0;z-index:1;perspective:var(--pp,700px);perspective-origin:50% var(--vy,50%);overflow:hidden;touch-action:pan-y;cursor:grab}
 .tunnel.drag{cursor:grabbing}
@@ -672,3 +672,8 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 @media (max-width:720px) and (prefers-color-scheme: dark){
   :root:not([data-theme="light"]).nav-up .nav{background:rgba(32,30,30,.72)}
 }
+/* one height for every box people type into or pick from (2026-12-06): 44 px, the size of the ID row and the smallest
+   comfortable touch target. :root lifts these over the per-form rules (.signup .su-i, .ob-pw .ob-num, the styles the
+   scripts add); multi-line boxes (textarea) keep growing with their text. */
+:root input:is(:not([type]),[type=text],[type=password],[type=number],[type=email],[type=search],[type=tel],[type=url]),:root select{height:44px;padding-top:0;padding-bottom:0}
+:root .ac-id{min-height:44px;align-items:center;padding-top:0;padding-bottom:0}
