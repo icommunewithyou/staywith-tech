@@ -294,3 +294,11 @@
 - 올린 뒤: 공개 주소의 8개 파일 해시가 커밋과 일치, 모두 200, `/` 에 CSP 머리글 있음. 브라우저로 열어 `?v=20261206i` 로 불러오는 것과 콘솔 오류 없음 확인.
 - 폴더 연결: 크롬에서 사이트 주인이 직접 눌러 연결되는 것을 확인함(12월 6일). 자동 클릭으로는 폴더 창이 바로 닫혀서 자동 도구로 본 것은 아님.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261206i.tgz`.
+
+## 배포 기록 (2026-12-06, 세 번째) — 첫 화면 두 번째 버튼을 파란색으로(20261206l)
+- 내용: "Add my own records to the number" 버튼과 옆 화살표를 사이트의 파란색으로 채움(밝은 화면은 `#3F39FC` 바탕에 흰 글자, 어두운 화면은 `#8C9BFF` 바탕에 어두운 글자). 커밋 `f632fd3`. 대비 시험 `tools/us/hero-cta.test.js`.
+- 올린 파일 7개: `site_en/assets/ror-site.css`, `index.html`, `biz-admin.html`, `business.html`, `feed-admin.html`, `ideas-admin.html`, `sw.js`(저장 이름 `staywith-v28`). API·Caddyfile 변경 없음, 컨테이너 재시작 없음.
+- 올리기 전: 서버는 커밋 `032b426`(20261206j) 상태와 같았음(줄 끝만 다른 svg 4개와 manifest.json 제외). 고치기 전 사본: `/root/backup/staywith-pre-20261206l.tgz`(600).
+- **올리지 않은 것**: 커밋 `1871371`(휴대폰에서 카드가 돌아가게 한 수정, 20261206k)의 `site_en/assets/ror-hero.js` 는 이 배포에 넣지 않았다. 서버의 `ror-hero.js` 는 20261206j 때 것 그대로다. 나중에 그 파일을 올릴 때는 화면 버전과 저장 이름을 한 번 더 올려야 한다(브라우저가 `?v=20261206l` 로 예전 파일을 이미 받아 두었기 때문).
+- 올린 뒤: 공개 주소의 7개 파일 해시가 커밋과 일치, 모두 200, CSP 머리글이 저장소 값과 같음. 브라우저로 열어 버튼이 파란 바탕에 흰 글자인 것과 콘솔 오류 없음 확인.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261206l.tgz`.
