@@ -116,8 +116,8 @@ test('every question has a button, and pressing one shows the question and its a
   const said = p.chat().children;
   assert.strictEqual(said[1].className, 'ob-u');
   assert.strictEqual(said[1].textContent, '무엇을 바꾸면 가장 많이 줄어요?');
-  assert.match(said[2].textContent, /선물·옵션·코인.*₩240,000.*132 → 120/);
-  assert.match(said[2].textContent, /약속은 아니에요/);
+  assert.match(said[2].textContent, /선물·옵션·코인.*132 → 120.*₩240,000/);
+  assert.match(said[2].textContent, /약속이 아니고, 금융·의료 조언도 아니에요/);
 });
 
 test('a typed question is answered by its words, and one that matches nothing gets the list, not a guess', () => {

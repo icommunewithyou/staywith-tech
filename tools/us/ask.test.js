@@ -152,12 +152,13 @@ test('where: the three biggest areas with their amounts', () => {
 
 test('change: the two what-ifs that save most, with the index before and after, and a plain caveat', () => {
   const c = ctx(), lines = A.answer('change', c);
-  assert.strictEqual(lines.length, 3);
+  assert.strictEqual(lines.length, 4);
   /* the rerun's base is 5,050,000 at index 126.25; the page shows 4,000,000 at 100, so the amounts are in that proportion */
   assert.match(lines[0], /₩396,040/);
   assert.match(lines[0], /100 → 90/);
   assert.match(lines[1], /보증보험.*₩237,624/);
-  assert.strictEqual(lines[2], c.W.notPromise);
+  assert.strictEqual(lines[2], c.W.lossOnly, 'an investment what-if is followed by what the model does not count');
+  assert.strictEqual(lines[3], c.W.notPromise);
   assert.match(c.W.notPromise, /약속/);
 });
 
@@ -286,4 +287,34 @@ test('Korean particles follow the word', () => {
   assert.match(k.q.why('교통'), /교통이 /);
   assert.match(k.q.why('건강'), /건강이 /);
   assert.match(k.q.why('사고'), /사고가 /);
+});
+
+/* ---- the same frame as the "What would change your number" cards */
+test('a what-if is worded as what the model sees, never as money saved', () => {
+  const e = A.wordsFor('en'), k = A.wordsFor('ko');
+  assert.strictEqual(e.ifLine('Having auto insurance:', '$1,395', 126, 95), 'Having auto insurance: in our model, index 126 → 95 (about $1,395 lower expected loss per year).');
+  assert.strictEqual(k.ifLine('자동차보험에 들면', '₩10', 126, 95), '자동차보험에 들면 모델에서는 지수 126 → 95 (예상 손실이 한 해 약 ₩10 낮아요).');
+  assert.ok(!/less a year|줄어요/.test(e.ifLine('a', 'b', 1, 2) + k.ifLine('a', 'b', 1, 2)));
+  assert.match(e.notPromise, /not financial or medical advice/); assert.match(k.notPromise, /금융·의료 조언도 아니에요/);
+  assert.match(e.lossOnly, /only what investments could lose, not what they could earn/); assert.match(k.lossOnly, /잃을 수 있는 금액만/);
+  assert.ok(!/private/i.test(e.ifs.usCoverage) && !/민간/.test(k.ifs.usCoverage));
+});
+test('the loss-only sentence appears only when an investment what-if is listed', () => {
+  const usRun = (s1, s2) => { const el = 5000 + (s2 && +s2.carCover === 1 ? 400 : 0); return { el, idx: el / 50 }; };
+  const c = ctx({ s1: { country: 'US', assets: { dep: 1 } }, s2: { carCover: 1 }, run: usRun });
+  const lines = A.answer('change', c);
+  assert.strictEqual(lines.length, 2); assert.ok(!lines.includes(c.W.lossOnly)); assert.strictEqual(lines[1], c.W.notPromise);
+});
+test('U.S. health coverage: the smaller of the private and public drops, as on the cards', () => {
+  const us = { country: 'US', assets: { dep: 1 } };
+  const extra = { 0: 0, 1: 100, 2: 250 };
+  const usRun = (s1, s2) => { const el = 5000 + (s2 ? extra[+s2.coverage] || 0 : 0); return { el, idx: el / 50 }; };
+  assert.deepStrictEqual(A.whatIfs(us, { coverage: 2 }, usRun).map(w => [w.id, w.saving]), [['usCoverage', 150]]);
+  const flat = (s1, s2) => { const el = 5000 + (s2 && +s2.coverage === 0 ? 0 : 250); return { el, idx: el / 50 }; };
+  assert.deepStrictEqual(A.whatIfs(us, { coverage: 2 }, flat).map(w => [w.id, w.saving]), [['usCoverage', 250]], 'public gives no drop, so private is the only one');
+});
+test('U.S. health coverage is not offered at 65 or over, where the answer means something else', () => {
+  const usRun = (s1, s2) => { const el = 5000 + (s2 && +s2.coverage === 2 ? 250 : 0); return { el, idx: el / 50 }; };
+  assert.deepStrictEqual(A.whatIfs({ country: 'US', age: 65, assets: { dep: 1 } }, { coverage: 2 }, usRun), []);
+  assert.strictEqual(A.whatIfs({ country: 'US', age: 64, assets: { dep: 1 } }, { coverage: 2 }, usRun).length, 1);
 });

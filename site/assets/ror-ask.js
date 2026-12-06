@@ -12,7 +12,11 @@
   /* a saving smaller than this share of the yearly cost is rounding, not a finding */
   var MIN_SAVING_SHARE = 0.001;
   /* U.S. second-stage choices, as the U.S. engine reads them */
-  var US_COVER_PRIVATE = 0, US_COVER_NONE = 2, US_CAR_INSURED = 0, US_CAR_NONE = 1;
+  var US_COVER_PRIVATE = 0, US_COVER_PUBLIC = 1, US_COVER_NONE = 2, US_CAR_INSURED = 0, US_CAR_NONE = 1;
+  /* from 65 the coverage question is about Medicare, so the under-65 what-if does not apply (the cards use the same age) */
+  var US_COVER_MAX_AGE = 64;
+  /* what-ifs about investments: the model counts what they could lose, never what they could earn, and the answer says so */
+  var INVESTMENT_IFS = ['risky', 'stock'];
 
   function positive(v) { return typeof v === 'number' && isFinite(v) && v > 0; }
   function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
@@ -65,9 +69,17 @@
     }],
     ['healthIns', function (s1, s2) { if (s1.country === 'US' || !s2 || s2.healthIns) return null; s2.healthIns = true; return [s1, s2]; }],
     ['carIns', function (s1, s2) { if (s1.country === 'US' || !s2 || s2.carIns) return null; s2.carIns = true; return [s1, s2]; }],
-    ['usCoverage', function (s1, s2) { if (s1.country !== 'US' || !s2 || !chose(s2.coverage, US_COVER_NONE)) return null; s2.coverage = US_COVER_PRIVATE; return [s1, s2]; }],
+    ['usCoverage', function (s1, s2) { return usCover(s1, s2, US_COVER_PRIVATE); }],
+    ['usCoverage', function (s1, s2) { return usCover(s1, s2, US_COVER_PUBLIC); }],
     ['usCarIns', function (s1, s2) { if (s1.country !== 'US' || !s2 || !chose(s2.carCover, US_CAR_NONE)) return null; s2.carCover = US_CAR_INSURED; return [s1, s2]; }]
   ];
+  function usCover(s1, s2, kind) { if (s1.country !== 'US' || +s1.age > US_COVER_MAX_AGE || !s2 || !chose(s2.coverage, US_COVER_NONE)) return null; s2.coverage = kind; return [s1, s2]; }
+  /* two what-ifs may share an id (private or public health coverage): the smaller drop is the one shown, as on the cards */
+  function smallestPerId(list) {
+    var byId = {};
+    list.forEach(function (w) { if (!byId[w.id] || w.saving < byId[w.id].saving) byId[w.id] = w; });
+    return Object.keys(byId).map(function (id) { return byId[id]; });
+  }
   /* run(s1, s2) is the engine. Gives [{ id, saving, base, from, idx }], biggest saving first; only changes that lower
      both the cost and the index by more than rounding. */
   function whatIfs(s1, s2, run) {
@@ -84,7 +96,7 @@
       if (finite(base.idx) && finite(alt.idx) && !(alt.idx < base.idx)) return;
       out.push({ id: w[0], saving: saving, base: base.el, from: base.idx, idx: alt.idx });
     });
-    return out.sort(function (a, b) { return b.saving - a.saving; });
+    return smallestPerId(out).sort(function (a, b) { return b.saving - a.saving; });
   }
 
   /* ---------------- which question a sentence means. Order matters: the narrower meanings are tried first. */
@@ -155,10 +167,11 @@
       ifs: {
         risky: '선물·옵션·코인을 예금으로 옮기면', stock: '주식의 절반을 예금으로 옮기면', deposit: '보증금에 보증보험을 들면',
         hours: '일하는 시간이 한 단계 줄면', healthIns: '실손·건강보험에 들면', carIns: '자동차·운전자보험에 들면',
-        usCoverage: '민간 건강보험에 들면', usCarIns: '자동차보험에 들면'
+        usCoverage: '건강보험에 들면', usCarIns: '자동차보험에 들면'
       },
-      ifLine: function (what, m, a, b) { return what + ' 1년에 약 ' + m + ' 줄어요 (지수 ' + a + ' → ' + b + ').'; },
-      notPromise: '답 하나를 바꿔서 다시 계산한 값이에요. 실제로 그만큼 줄어든다는 약속은 아니에요.',
+      ifLine: function (what, m, a, b) { return what + ' 모델에서는 지수 ' + a + ' → ' + b + ' (예상 손실이 한 해 약 ' + m + ' 낮아요).'; },
+      notPromise: '답 하나를 바꿔서 다시 계산한 값이에요. 실제로 그만큼 줄어든다는 약속이 아니고, 금융·의료 조언도 아니에요.',
+      lossOnly: '모델은 투자에서 잃을 수 있는 금액만 세고, 벌 수 있는 금액은 세지 않아요.',
       noChange: '지금 답에서는 하나를 바꿨을 때 숫자가 줄어드는 항목이 없어요. 투자나 보험처럼 바꿀 수 있는 답을 하나씩 바꿔서 계산해 봐요.',
       best: function (a, m) { return '가장 작은 분야는 ' + josa(a, '이에요', '예요') + '. 1년에 약 ' + m + ' 나가는 것으로 계산돼요.'; },
       future: function (year, idx, lo, hi, m, now) { return '지금처럼 지내면 ' + year + '년 지수는 약 ' + idx + ' (범위 ' + lo + '~' + hi + '), 1년 예상 손해는 약 ' + m + '이에요. 지금 지수는 ' + now + '이에요.'; },
@@ -196,10 +209,11 @@
       ifs: {
         risky: 'Moving futures, options and crypto into savings:', stock: 'Moving half of your stocks into savings:', deposit: 'Insuring your rental deposit:',
         hours: 'Working one band fewer hours:', healthIns: 'Taking out health cover:', carIns: 'Taking out car cover:',
-        usCoverage: 'Having private health insurance:', usCarIns: 'Having auto insurance:'
+        usCoverage: 'Having health coverage:', usCarIns: 'Having auto insurance:'
       },
-      ifLine: function (what, m, a, b) { return what + ' about ' + m + ' less a year (index ' + a + ' to ' + b + ').'; },
-      notPromise: 'This is the calculation run again with one answer changed. It is not a promise of what will happen.',
+      ifLine: function (what, m, a, b) { return what + ' in our model, index ' + a + ' → ' + b + ' (about ' + m + ' lower expected loss per year).'; },
+      notPromise: 'This is the calculation run again with one answer changed. It is not a promise of what will happen, and it is not financial or medical advice.',
+      lossOnly: 'The model counts only what investments could lose, not what they could earn.',
       noChange: 'None of your answers lowers the number when changed. This tries the answers you could change, such as investments and insurance, one at a time.',
       best: function (a, m) { return 'Your smallest area is ' + a + ': about ' + m + ' a year by this calculation.'; },
       future: function (year, idx, lo, hi, m, now) { return 'Carry on as you are and the index in ' + year + ' is about ' + idx + ' (range ' + lo + ' to ' + hi + '), about ' + m + ' a year. Today it is ' + now + '.'; },
@@ -244,7 +258,7 @@
       return list.map(function (w) {
         var from = positive(c.r.idx) ? c.r.idx : w.from, to = positive(w.from) ? from * w.idx / w.from : w.idx;
         return c.W.ifLine(c.W.ifs[w.id], c.money(w.saving * scale), Math.round(from), Math.round(to));
-      }).concat([c.W.notPromise]);
+      }).concat(list.some(function (w) { return INVESTMENT_IFS.indexOf(w.id) > -1; }) ? [c.W.lossOnly] : []).concat([c.W.notPromise]);
     },
     best: function (c) {
       var order = ranked(c.r), k = order[order.length - 1];
