@@ -310,3 +310,12 @@
 - 올린 뒤: 공개 주소의 7개 파일과 `assets/ror-site.css` 해시가 커밋과 일치, 모두 200, CSP 머리글이 저장소 값과 같음, `/api/health` 200. 브라우저를 휴대폰 폭(375)으로 열어 `?v=20261206m` 로 불러오는 것, 카드 10개 중 9개가 2초 사이에 움직인 것, 콘솔 오류 없음 확인. 실제 휴대폰 기기로는 보지 않음.
 - 참고: 세 번째 배포의 커밋 `f632fd3` 에는 버튼 색 말고도 입력 칸 높이를 44px 로 맞춘 CSS(`:root input…{height:44px}`, `.ac-id{min-height:44px}`)가 같이 들어가 그때 함께 올라갔다. 다른 작업이 고치던 내용이 같은 파일에 있었기 때문이며, 시험은 `tools/us/input-height.test.js`(커밋 `33659ca`).
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261206m.tgz`.
+
+## 배포 기록 (2026-12-07) — 잠근 사본 맡겨 두기(20261207a)
+- 내용: 기기가 휴대폰 하나뿐인 사람이 휴대폰을 바꿔도 답을 되찾게 하는 기능(커밋 `d77b786`). 직접 켠 사람만 해당. 브라우저가 백업 내용을 비밀구절 열쇠로 잠가 보내고, 서버는 `data_en/keep/` 에 계정마다 파일 하나로 두며 열 수 없음. 새 기기는 아이디와 비밀구절로 만든 확인값으로 사본을 받아 연 뒤에 계정에 더해짐. 켜려면 비밀구절 10자 이상. 화면 버전 20261207a, 저장 이름 `staywith-v31`.
+- 올린 파일 15개: `api/account.js`, `api/keep.js`(새 파일), `api/server.js`, `site_en/assets/` 의 `ror-account.js`·`ror-keep.js`(새 파일)·`ror-link.js`·`ror-onboard.js`, `index.html`, `privacy.html`, `health-data.html`, `biz-admin.html`, `business.html`, `feed-admin.html`, `ideas-admin.html`, `sw.js`. `ror_api_en` 재시작. Caddyfile 변경 없음.
+- 올리기 전: 서버의 기존 파일 13개가 커밋 `96b0744` 와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261207a.tgz`(600).
+- 올린 뒤: 공개 주소의 화면 파일 12개 해시가 커밋과 일치, `/api/health` 200, `/api/account/keep/open` 이 없는 아이디에 403, `/api/account/keep` 이 계정 없는 요청에 `auth` 로 답함. 실제 사이트에서 `?v=20261207a`, 가입 화면의 "Keep a locked copy" 칸, 콘솔 오류 없음 확인. 실제 사이트에서는 계정을 만들지 않았으므로 맡기기·되찾기는 이 PC의 미리보기에서만 확인함.
+- 방침: 개인정보처리방침과 건강 정보 방침에 잠근 사본을 적음(12월 7일 추가). 변호사 검토 없음.
+- 남은 문제: 한 아이디에 틀린 시도가 한 시간에 30번 쌓이면 주인도 기다려야 함. 접속 주소 한도는 `X-Forwarded-For` 첫 값에 의존(전부터 있던 문제).
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207a.tgz && rm api/keep.js site_en/assets/ror-keep.js && docker restart ror_api_en`. 이미 맡겨진 사본은 `data_en/keep/` 에 남으니 따로 판단.
