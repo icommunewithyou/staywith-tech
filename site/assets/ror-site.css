@@ -610,6 +610,7 @@ section.block{padding:112px 0}
 .signup .su-mk input{width:20px;height:20px;accent-color:var(--navy)}
 .signup .su-link{justify-self:start;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:14px;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .signup .su-link:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:6px}
+.signup .su-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:0 22px}
 .signup .su-i,.signup .su-f .btn{min-height:44px}
 @media (max-width:560px){.signup{margin-bottom:12px;padding:12px 14px;gap:8px}.signup .su-f{grid-template-columns:1fr 1fr}.signup .su-f .btn{grid-column:1/-1}
   /* phone: the sign-up form and the explainer together reached up over the index circle; the circle already shows the same three figures */
@@ -686,3 +687,4 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .signup .su-f{grid-template-columns:1fr}
 .signup .su-f .su-go{grid-column:1/-1;width:100%;justify-content:center;min-height:48px;border-radius:12px;font-size:16px}
 .signup .su-link{justify-self:center}
+.signup .su-links{justify-content:center}

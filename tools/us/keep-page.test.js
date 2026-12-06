@@ -395,3 +395,12 @@ test('when the copy cannot be saved on the new phone after it joined, the phone 
   assert.strictEqual(await fresh.win.RORKeep.restore(ID, PASS), true);
   assert.strictEqual(srv.account.devices({ id: ID, token: tok('a') }).devices.length, 2);
 });
+test('the account box shows “use on another device” and the locked copy side by side, and says the copy is for a change of device', () => {
+  const css = read('assets/ror-site.css');
+  assert.ok(accountScript.includes("var links=el('div','su-links');"), 'one row holds both links');
+  assert.ok(/links\.appendChild\(linkButton\('su-link',T\.other/.test(accountScript));
+  assert.ok(/if\(window\.RORKeep\)links\.appendChild\(linkButton\('su-link'/.test(accountScript));
+  assert.ok(/\.signup \.su-links\{[^}]*display:flex[^}]*flex-wrap:wrap/.test(css), 'side by side, wrapping on a narrow phone');
+  assert.ok(/keepOff:'[^']*\(기기 변경\)[^']*', keepOn:'[^']*\(기기 변경\)/.test(accountScript));
+  assert.ok(/keepOff:'[^']*\(new device\)[^']*', keepOn:'[^']*\(new device\)/.test(accountScript));
+});
