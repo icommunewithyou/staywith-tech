@@ -319,3 +319,10 @@
 - 방침: 개인정보처리방침과 건강 정보 방침에 잠근 사본을 적음(12월 7일 추가). 변호사 검토 없음.
 - 남은 문제: 한 아이디에 틀린 시도가 한 시간에 30번 쌓이면 주인도 기다려야 함. 접속 주소 한도는 `X-Forwarded-For` 첫 값에 의존(전부터 있던 문제).
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207a.tgz && rm api/keep.js site_en/assets/ror-keep.js && docker restart ror_api_en`. 이미 맡겨진 사본은 `data_en/keep/` 에 남으니 따로 판단.
+
+## 배포 기록 (2026-12-07, 두 번째) — 계정 상자의 두 링크를 한 줄로(20261207b)
+- 내용: 계정 상자의 "Use on another device" 와 "Keep a locked copy" 를 한 줄에 나란히 두고, 뒤쪽에 "(new device)" 를 붙임(커밋 `a0bd681`). 화면 버전 20261207b, 저장 이름 `staywith-v32`.
+- 올린 파일 8개: `site_en/assets/ror-account.js`, `ror-site.css`, `index.html`, `biz-admin.html`, `business.html`, `feed-admin.html`, `ideas-admin.html`, `sw.js`. API·Caddyfile 변경 없음, 컨테이너 재시작 없음.
+- 올리기 전: 서버 파일 8개가 커밋 `5c824f9` 와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261207b.tgz`(600).
+- 올린 뒤: 공개 주소의 8개 파일 해시가 커밋과 일치, `/api/health` 200, 실제 사이트에서 `?v=20261207b` 와 새 CSS 규칙, 콘솔 오류 없음 확인. 로그인한 계정 상자는 실제 사이트에서 보지 않음(계정을 만들지 않음). 한국어 사이트의 미리보기에서만 확인함.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207b.tgz`.
