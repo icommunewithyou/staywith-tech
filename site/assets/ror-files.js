@@ -45,7 +45,7 @@
     ],
     fields:{credit:'신용점수',annualIncome:'연소득 (만 원)',jobType:'직장 형태',tenure:'재직 기간 (년)',deposits:'예·적금 잔액 (만 원)',invest:'금융투자 평가액 (만 원)',derivCoin:'옵션·선물·코인 (만 원)',loanBalance:'대출 잔액 (만 원)',monthlyRepay:'월 상환액 (만 원)',visits:'최근 1년 진료 횟수',chronic:'만성질환 (0·1·2+)',healthIns:'실손·건강보험 (0/1)',carIns:'자동차·운전자보험 (0/1)',pensionMonthly:'예상 월 연금 (만 원)',employmentInsured:'고용보험 (0/1)',drivingScore:'운전점수',accidents:'사고 건수',steps:'하루 걸음 수',screenHours:'하루 사용 시간',propertyOwned:'거주 주택 소유 (0/1)'},
     t:{title:'내 파일 보관함',lead:'기관에서 인증서로 내려받은 내 파일을 여기에 넣으면 기기 안에서 읽어 점수에 씁니다. 파일과 값은 기기 밖으로 나가지 않고, 서버로는 점수만 가요.',
-       cert:'인증서로 가져오기',certLead:'기관 페이지가 새 탭으로 열려요. 거기서 본인 인증서나 간편인증으로 로그인해 파일을 내려받으면, 이 기기 안에서만 읽어 점수에 씁니다.',certOpen:'새 탭에서 열기',certApp:'앱에서 받기',certOpened:'열었어요',certAfter:'내려받은 파일을 아래 「파일 직접 넣기」로 넣어 주세요. 폴더를 연결해 둔 데스크톱은 돌아오면 자동으로 확인해요.',certScan:'받은 파일 확인',
+       cert:'기관에서 내려받기',certLead:'기관 페이지가 새 탭으로 열려요. 거기서 본인 인증서나 간편인증으로 로그인해 파일을 내려받으면, 이 기기 안에서만 읽어 점수에 씁니다.',certOpen:'새 탭에서 열기',certApp:'앱에서 받기',certOpened:'열었어요',certAfter:'내려받은 파일을 아래 「파일 직접 넣기」로 넣어 주세요. 폴더를 연결해 둔 데스크톱은 돌아오면 자동으로 확인해요.',certScan:'받은 파일 확인',
        prev:'이전 기록 이용하기',prevNone:'아직 저장된 기록이 없어요',prevNeed1:'먼저 1단계 질문 8개에 답해 주세요',prevApplied:function(n){return '기록 '+n+'개의 값을 반영했어요';},back:'보관함으로',
        storage:'보관 위치',opfs:'브라우저 전용 저장 공간',opfsOff:'이 브라우저는 전용 저장 공간이 없어 값만 저장돼요',persist:'영구 보관',persistOn:'켜짐',persistOff:'브라우저가 정리할 수 있음',
        folder:'내가 지정한 폴더',folderNone:'연결 안 됨',folderLink:'폴더 연결',folderRelink:'폴더 다시 연결',folderScan:'새 파일 스캔',folderNA:'이 브라우저에서는 폴더 연결이 안 돼요 (데스크톱 크롬·엣지 지원)',folderOk:'폴더에 연결했어요',
@@ -79,7 +79,7 @@
     /* the fields the U.S. score reads as numbers; choices (employer, coverage, insurance) are picked on the Stage 2 form */
     fields:{credit:'Credit score',annualIncome:'Annual income',tenure:'Years at current job',deposits:'Bank balances',invest:'Investments',derivCoin:'Options / futures / crypto',accidents:'Crashes, past 3 years'},
     t:{title:'My file vault',lead:'Drop in the records you downloaded from each provider with your own login. They’re read on your device and used for your score. Files and values never leave your device. Only the score reaches our server.',
-       cert:'Get records with my login',certLead:'The provider’s page opens in a new tab. Sign in there with your own login and download the record. It’s only read on this device.',certOpen:'Open in new tab',certApp:'Use the app',certOpened:'Opened',certAfter:'Now add the downloaded file with “Add files manually.” On a desktop with a linked folder, it’s picked up automatically when you come back.',certScan:'Check for downloads',
+       cert:'Download from the provider',certLead:'The provider’s page opens in a new tab. Sign in there with your own login and download the record. It’s only read on this device.',certOpen:'Open in new tab',certApp:'Use the app',certOpened:'Opened',certAfter:'Now add the downloaded file with “Add files manually.” On a desktop with a linked folder, it’s picked up automatically when you come back.',certScan:'Check for downloads',
        prev:'Use previous records',prevNone:'No saved records yet',prevNeed1:'Answer the 8 stage-1 questions first',prevApplied:function(n){return 'Applied values from '+n+' record(s)';},back:'Back to vault',
        storage:'Where it’s stored',opfs:'Browser private storage',opfsOff:'This browser has no private file storage, so only values are saved',persist:'Persistent',persistOn:'on',persistOff:'browser may clear it',
        folder:'Your chosen folder',folderNone:'not linked',folderLink:'Link a folder',folderRelink:'Relink folder',folderScan:'Scan for new files',folderNA:'Folder linking works on desktop Chrome/Edge only',folderOk:'Folder linked',
@@ -311,7 +311,7 @@
     });
   }
 
-  /* ------------------------------------------------------------------ "fetch with my login": the provider page opens in a new tab,
+  /* ------------------------------------------------------------------ "download from the provider": the provider page opens in a new tab,
      the user signs in there with their own certificate / simple-auth and downloads the record. Nothing runs on our server:
      the browser cannot log in to another site for the user, so the device-side path is open → download → read here. */
   var URLS={hometax_income:'https://www.hometax.go.kr/',hometax_biz:'https://www.hometax.go.kr/',nhis_visits:'https://www.nhis.or.kr/',nhis_check:'https://hi.nhis.or.kr/',nhis_qual:'https://www.nhis.or.kr/',

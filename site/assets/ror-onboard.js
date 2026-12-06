@@ -43,7 +43,7 @@
     apply:'내 화면에 반영', share:'공유 카드 만들기', retry:'다시 답하기', goStage2:'2단계 · 찐위험 보기',
     s2Title:'2단계 · 나의 모든 정보로 찐위험', s2Lead:'금융·투자·세금·건강 정보를 더하면 내 사정이 숫자에 더 반영돼요. 오차 범위가 꼭 좁아지는 것은 아니에요. 기관 앱에서 내려받은 파일을 넣거나, 확인한 값을 직접 적으면 돼요.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> 불러온 정보는 내 기기에만 저장돼요. 파일과 값은 기기 밖으로 나가지 않고, 점수 계산도 기기 안에서 해요.', s2FormLead:'각 기관 앱에서 확인한 값을 넣어 주세요. 입력한 값은 내 기기에만 저장돼요.',
     s2Sources:[['credit','신용점수·대출·보증','KCB · NICE · 크레딧포유'],['tax','소득·직장','국세청 홈택스'],['bank','예금·대출·금융투자·카드','은행·증권·카드 (어카운트인포)'],['nhis','진료·건강검진·투약','건강보험공단 · 나의건강기록'],['ins','보험·연금','내보험다보여 · 통합연금포털 · 국민연금'],['mobility','운전·차량·사고','티맵 · 카히스토리 · 자동차365'],['life','생활 기록','걸음 수 · 스크린타임 · 통신사']],
-    s2Files:'인증서로 가져오기 · 내 파일 보관함', s2Device:'계산: 내 기기에서 (파일과 값은 기기 밖으로 나가지 않아요)',
+    s2Files:'기관에서 내려받기 · 내 파일 보관함', s2Device:'계산: 내 기기에서 (파일과 값은 기기 밖으로 나가지 않아요)',
     s2Manual:'직접 입력으로 계속', s2Saved:'이 기기에 저장된 값으로 계산', s2Need1:'먼저 1단계 질문 8개에 답해 주세요. 2단계는 그 위에 정보를 더해요.', s2Start1:'1단계 시작',
     s2Groups:[
       {k:'credit',t:'신용점수',f:[['credit','신용점수 (0~1000)','num','예: 820']]},
@@ -63,7 +63,7 @@
     shareTitle:'공유 카드', shareHint:'점수와 오차 범위, 영역 이름만 들어갑니다. 입력값은 카드에 들어갈 수 없어요.',
     amt:'예상 손해 금액도 넣기', export:'카드 이미지로 저장', studio:'스튜디오에서 더 꾸미기', exported:'저장했어요. 카드 이미지는 내 기기에만 있습니다.',
     curr:function(n){return '₩'+sig3(n).toLocaleString('ko-KR');},
-    month:'2026년 9월', cardTop:'위험 지수', cardSub:'100 = 연소득의 8.3% · 낮을수록 안전', cardFoot:'내 기기에서 계산했어요', strongest:'가장 안전', working:'손보는 중', thisMonth:'이번 달',
+    month:(function(){var d=new Date();return d.getFullYear()+'년 '+(d.getMonth()+1)+'월';})(), cardTop:'위험 지수', cardSub:'100 = 연소득의 8.3% · 낮을수록 안전', cardFoot:'내 기기에서 계산했어요', strongest:'가장 안전', working:'손보는 중', rankTile:'안전 순위',
     mods:{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'},
     acts:{M3:['운전 시간 20% 줄이기',[18,31]],M4:['비상자금 3개월치 만들기',[12,20]],M1:['올해 건강검진 예약',[6,11]],M2:['낙상·작업 안전 점검',[8,14]],M8:['주 1회 관계에 시간 쓰기',[5,9]],M6:['계정 2단계 인증·문단속',[4,8]],M5:['화재경보기·누수 점검',[3,6]],M7:['재해 대비 키트·보험 확인',[3,6]],M9:['계약서·약관 다시 읽기',[2,5]]},
     actSave:'연 ', actPer:' 줄어요',
@@ -136,7 +136,7 @@
       usCredit:function(x){return 'Credit score '+x.score;},
       assets2:function(x){return 'Your balances · '+x.months+' months of expenses';},invest2:function(){return 'Your investments · expected yearly loss';}},
     s2SrcOf:{usChronic:'Agency for Healthcare Research and Quality',usCoverage:'Agency for Healthcare Research and Quality',usWorkClass:'U.S. Bureau of Labor Statistics',usUI:'U.S. Department of Labor',usTenure:'National Bureau of Economic Research',usPriorCrash:'California Department of Motor Vehicles',usCarIns:'National Highway Traffic Safety Administration · Insurance Research Council',usCredit:'Federal Reserve Board'},
-    s2Files:'Import with my login · my file vault', s2Device:'Calculated on your device (files and numbers never leave it)',
+    s2Files:'Download from the provider · my file vault', s2Device:'Calculated on your device (files and numbers never leave it)',
     s2Manual:'Enter it manually instead', s2Saved:'Use the numbers saved on this device', s2Need1:'Answer the 8 Stage 1 questions first. Stage 2 builds on them.', s2Start1:'Start Stage 1',
     s2Groups:[
       {k:'credit',t:'Credit',f:[['credit','Credit score (300–850)','num','e.g., 720','credit']]},
@@ -154,7 +154,7 @@
     shareTitle:'Share card', shareHint:'Index, grade and area names only. Your entries can never appear on a card.',
     amt:'Include expected loss', export:'Save card as image', studio:'Open the studio', exported:'Saved. The image exists only on your device.',
     curr:function(n){return '$'+Math.round(n).toLocaleString('en-US');},
-    month:'Sep 2026', cardTop:'Risk Index', cardSub:'100 = 8.3% of yearly income · lower is safer', cardFoot:'Calculated on my device', strongest:'Safest', working:'Working on', thisMonth:'This month',
+    month:(function(){var d=new Date();return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getFullYear();})(), cardTop:'Risk Index', cardSub:'100 = 8.3% of yearly income · lower is safer', cardFoot:'Calculated on my device', strongest:'Safest', working:'Working on', rankTile:'Safety rank',
     mods:{M1:'Health',M2:'Accidents',M3:'Driving',M4:'Money',M5:'Home',M6:'Crime',M7:'Disaster',M8:'Mind',M9:'Legal'},
     acts:{M3:['Cut driving time by 20%',[18,31]],M4:['Build a 3-month emergency fund',[12,20]],M1:['Schedule your annual physical',[6,11]],M2:['Check for fall and job-site hazards',[8,14]],M8:['Spend an hour a week with friends or family',[5,9]],M6:['Turn on two-factor sign-in and lock your doors',[4,8]],M5:['Test smoke alarms and check for leaks',[3,6]],M7:['Build an emergency kit and review your coverage',[3,6]],M9:['Review your contracts and policies',[2,5]]},
     actSave:'', actPer:' less a year',
@@ -706,7 +706,7 @@
     /* the ring is a burden meter: a full circle is index 200 (16.7% of yearly income), half is index 100 */
     var fill=Math.max(0,Math.min(100,r.idx/2));
     var ring=document.querySelector('.hero .ringmini');if(ring)ring.style.background='conic-gradient(var(--navy) 0 '+fill+'%,var(--gauge-track) '+fill+'% 100%)';
-    var row=document.querySelectorAll('#shareCard .row3 b');if(row.length>=2){row[0].textContent=T.mods[r.best];row[1].textContent=T.mods[r.top[0]];}
+    var row=document.querySelectorAll('#shareCard .row3 b');if(row.length>=2){row[0].textContent=T.mods[r.best];row[1].textContent=T.mods[r.top[0]];if(row[2])row[2].textContent=rankOf(r.idx).toLocaleString(KO?'ko-KR':'en-US')+(KO?'위':'');}
     applied=r;
     try{document.dispatchEvent(new CustomEvent('ror:score',{detail:{idx:r.idx,idxLo:r.idxLo,idxHi:r.idxHi,grade:r.grade,shares:r.shares,mi:r.mi,el:r.el,elMonths:r.elMonths,incPct:incPct(r),rank:rankOf(r.idx),stage:r.stage}}));}catch(e){}
   }
@@ -852,7 +852,7 @@
       ft.appendChild(ex);ft.appendChild(go);body.appendChild(ft);body.appendChild(msg);m.appendChild(body);
     });
   }
-  function buildCard(){var c=el('div','card-share');c.setAttribute('data-skin','aurora');c.innerHTML='<div class="orb"></div><div class="top"><span>'+T.cardTop+' · '+T.month+'</span><span>ROR Labs</span></div><div><div class="num-big">'+Math.round(example().idx)+'</div><div class="sub">'+T.grades[example().grade]+' · '+T.cardSub+'</div></div><div class="row3"><div>'+T.strongest+'<b>—</b></div><div>'+T.working+'<b>—</b></div><div>'+T.thisMonth+'<b>—</b></div></div><div class="bottom"><span>'+T.cardFoot+'</span></div>';return c;}
+  function buildCard(){var c=el('div','card-share');c.setAttribute('data-skin','aurora');c.innerHTML='<div class="orb"></div><div class="top"><span>'+T.cardTop+' · '+T.month+'</span><span>ROR Labs</span></div><div><div class="num-big">'+Math.round(example().idx)+'</div><div class="sub">'+T.grades[example().grade]+' · '+T.cardSub+'</div></div><div class="row3"><div>'+T.strongest+'<b>—</b></div><div>'+T.working+'<b>—</b></div><div>'+T.rankTile+'<b>—</b></div></div><div class="bottom"><span>'+T.cardFoot+'</span></div>';return c;}
   function exportCard(card,withAmt){
     var skin=card.getAttribute('data-skin')||'aurora';var numTxt=(card.querySelector('.num-big')||{}).textContent||'';var band=(card.querySelector('.sub')||{}).textContent||'';
     var labels=[].map.call(card.querySelectorAll('.row3 div'),function(d){var b=d.querySelector('b');return [d.firstChild?d.firstChild.textContent:'',b?b.textContent:''];});
@@ -871,6 +871,7 @@
   function roundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 
   /* ------------------------------------------------------------------ wiring */
+  (function(){var top=document.querySelector('#shareCard [data-card-top]');if(top)top.textContent=T.cardTop+' · '+T.month;})();
   function on(sel,fn){document.querySelectorAll(sel).forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();fn.call(a,e);});});}
   on('.hero .cta .btn-accent, [data-onboard]',gate(openOnboard));
   on('[data-stage2]',gate(openStage2));
