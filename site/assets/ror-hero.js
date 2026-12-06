@@ -41,7 +41,13 @@
     return Math.ceil(half);
   }
 
-  var api={heroFit:heroFit,cardAngle:cardAngle,cardOpacity:cardOpacity,stageHalf:stageHalf};
+  /* the ring is smaller on a phone, so the same degrees per second barely move the cards there (2-5 px/s against
+     5-23 on a PC). Speed and drag are set per radius so the cards cover about the same ground as on a 1400 px ring. */
+  var BASE_R=1400;
+  function spinSpeed(R){return 2.4*Math.max(1,Math.min(3,BASE_R/R));}   /* degrees per second, automatic turn */
+  function dragRate(R){return 120/R;}                                     /* degrees per pixel the finger or mouse moves */
+
+  var api={heroFit:heroFit,cardAngle:cardAngle,cardOpacity:cardOpacity,stageHalf:stageHalf,spinSpeed:spinSpeed,dragRate:dragRate};
   if(typeof module==='object'&&module.exports){module.exports=api;}
   if(typeof document==='undefined')return;
   root.RORHero=api;
@@ -161,7 +167,8 @@
   }
   /* the sign-up box appears, shrinks or goes away after the page loads */
   if('ResizeObserver' in root&&headEl&&footEl){var ro=new ResizeObserver(function(){band();});ro.observe(headEl);ro.observe(footEl);}
-  var spin=0,vel=0.04,running=false,raf=0,drag=null,moved=false,kbd=false;
+  /* spin in degrees; hover slows the automatic turn (mouse only); fling = extra degrees per second left by a swipe, fading out */
+  var spin=0,hover=false,fling=0,dir=1,last=0,running=false,raf=0,drag=null,moved=false,kbd=false;
   function draw(){
     cards.forEach(function(c,i){
       var th=cardAngle(i,cards.length,STEP,spin),o=cardOpacity(th);
@@ -170,9 +177,14 @@
       c.el.style.opacity=o;c.el.style.pointerEvents=o>.5?'auto':'none';
     });
   }
-  function loop(){
-    raf=0;if(!running)return;
-    if(!drag&&!kbd)spin+=vel;
+  /* time-based, so a 120 Hz phone does not turn twice as fast as a 60 Hz screen */
+  function loop(t){
+    raf=0;if(!running){last=0;return;}
+    var dt=last?Math.min(0.05,(t-last)/1000):0;last=t;
+    if(!drag&&!kbd){
+      spin+=(dir*spinSpeed(G.R)*(hover?0.25:1)+fling)*dt;
+      fling*=Math.exp(-2.5*dt);if(Math.abs(fling)<0.1)fling=0;
+    }
     draw();raf=requestAnimationFrame(loop);
   }
   var onScreen=true;
@@ -184,16 +196,29 @@
   document.addEventListener('visibilitychange',run);
   addEventListener('resize',fit);addEventListener('orientationchange',fit);
 
-  box.addEventListener('mouseenter',function(){vel=0.01;});
-  box.addEventListener('mouseleave',function(){vel=0.04;});
-  box.addEventListener('pointerdown',function(e){drag={x:e.clientX,s:spin};moved=false;});
+  /* hover slows the turn for a mouse only: a phone fires mouse events on a tap and never the matching leave */
+  box.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')hover=true;});
+  box.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')hover=false;});
+  /* dragging: the cards follow the finger (finger right, cards right = smaller angle), and a swipe keeps them going */
+  box.addEventListener('pointerdown',function(e){drag={x:e.clientX,s:spin,lx:e.clientX,lt:e.timeStamp,v:0};moved=false;fling=0;});
   addEventListener('pointermove',function(e){
-    if(!drag)return;var dx=e.clientX-drag.x;
+    if(!drag)return;var dx=e.clientX-drag.x,k=dragRate(G.R);
     if(Math.abs(dx)>5){moved=true;box.classList.add('drag');}
-    if(moved){spin=drag.s+dx*0.08;if(!running)draw();}
+    if(!moved)return;
+    spin=drag.s-dx*k;
+    var dt=(e.timeStamp-drag.lt)/1000;
+    if(dt>0){drag.v=drag.v*0.5-(e.clientX-drag.lx)*k/dt*0.5;drag.lx=e.clientX;drag.lt=e.timeStamp;}
+    if(!running)draw();
   });
   /* a vertical swipe scrolls the page and the browser sends pointercancel instead of pointerup */
-  function endDrag(){drag=null;box.classList.remove('drag');}
+  var FLING_MAX=180;   /* degrees per second */
+  function endDrag(e){
+    if(drag&&moved&&running&&e.type==='pointerup'&&e.timeStamp-drag.lt<100){
+      fling=Math.max(-FLING_MAX,Math.min(FLING_MAX,drag.v));
+      if(Math.abs(fling)>10)dir=fling<0?-1:1;   /* afterwards keep turning the way it was pushed */
+    }
+    drag=null;box.classList.remove('drag');
+  }
   addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
   cards.forEach(function(c,i){
     c.el.addEventListener('click',function(e){
