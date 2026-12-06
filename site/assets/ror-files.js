@@ -87,7 +87,7 @@
     pdfNoText:'No text found in this PDF. Try a screenshot of the page instead.',readFrom:'Read from:',chkImage:'Read from an image. Check each digit.',chkGuess:'Our best guess from the document. Please confirm.',yes:'Yes, that’s right',
     now:function(v){return 'Now '+v;},replace:'Replace',addTo:'Add to it',wait:'Answer Stage 1 first',select:'Select',hint:function(w){return 'Words found in this document that are on the list the statistic uses: '+w+'. Count the conditions you are being treated for and choose.';},hintNone:'Look at your record and choose.',
     skip:'Skip',copyAsk:'Also copy this file into your records folder',keepNote:'This site keeps only the numbers you confirm and the file name. Keep the original wherever you like on this device.',delNote:'Deleting a record takes it off this list. Numbers already applied stay in Stage 2 until you change them there. The original file in your folder is not deleted.',tooBig:'This file is too large to read here. Enter the values yourself, or add a screenshot of the page with the number.',excel:'Excel files can’t be read here. Save the sheet as CSV and add that file, or paste the text.',
-    older:function(n){return 'Older copies kept in this browser: '+n;},folderHow:'Pick a place (for example Documents). A “StayWith records” folder is made there. Save your downloads into it.',needPerm:'needs permission',change:'Change',noSrc:'no source',link:'Official site'
+    older:function(n){return 'Older copies kept in this browser: '+n;},folderHow:'Pick or make a folder for your records, for example a new folder inside Documents. Some browsers do not open Documents, Desktop or Downloads themselves. A “StayWith records” folder is made in the one you pick. Save your downloads into it.',folderFail:'Couldn’t link that folder. Pick another one, for example a new folder inside Documents.',pdfNone:'No values found in this PDF. If the numbers are in a picture, add a screenshot of the page instead.',needPerm:'needs permission',change:'Change',noSrc:'no source',link:'Official site'
   };
   var IMG_EXT=['png','jpg','jpeg','webp'], SCAN_EXT=['pdf','csv','json','txt','xml'].concat(IMG_EXT);
   var ADDABLE={deposits:1,invest:1,derivCoin:1,annualIncome:1};   /* several accounts or several W-2s add up */
@@ -295,7 +295,7 @@
       (skip?Promise.resolve(null):file.arrayBuffer()).then(function(buf){
         if(!buf)return skip;
         var u8=new Uint8Array(buf);var p;
-        if(ext==='pdf')p=pdfText(u8).then(function(t){return {text:t,rows:null,noText:t.replace(/\s/g,'').length<MIN_PDF_TEXT};});
+        if(ext==='pdf')p=pdfText(u8).then(function(t){return {text:t,rows:null,pdf:true,noText:t.replace(/\s/g,'').length<MIN_PDF_TEXT};});
         else if(ext==='csv')p=Promise.resolve(csvRows(decodeText(u8))).then(function(r){return {text:r.map(function(x){return (x||[]).join(' ');}).join('\n'),rows:r};});
         else if(['json','txt','xml'].indexOf(ext)>-1)p=Promise.resolve({text:decodeText(u8),rows:null});
         else p=Promise.resolve({text:'',rows:null,unsupported:true});
@@ -429,7 +429,7 @@
     function draw(){
       grid.innerHTML='';
       var any=M.rows.some(function(r){return r.value!==''&&r.value!=null;});
-      note.textContent=res.excel?X.excel:res.tooBig?(X.tooBig||T.unsupported):res.ocrFail?X.imgFail:res.noText?X.pdfNoText:res.unsupported?T.unsupported:res.libFail?T.libFail:(any?T.detected:T.none);
+      note.textContent=res.excel?X.excel:res.tooBig?(X.tooBig||T.unsupported):res.ocrFail?X.imgFail:res.noText?X.pdfNoText:res.unsupported?T.unsupported:res.libFail?T.libFail:(any?T.detected:res.pdf&&X.pdfNone?X.pdfNone:T.none);
       M.rows.forEach(function(r){grid.appendChild(rowNode(r,M));});
     }
     body.appendChild(I.mkSel(CAT.sources.map(function(s){return [s.id,s.name+' · '+s.doc];}),M.src?M.src.id:'',function(v){M.setSource(v);draw();},T.pick));
@@ -475,7 +475,7 @@
       var stt=el('div','fv-st');
       var fo=el('div','','<span>'+T.folder+'</span>');fo.appendChild(txt('b',folderOn()?'ok':'warn',HAS_FSA?(folderOn()?(folderHandle.name||X.folderName):folderState==='prompt'?X.needPerm:T.folderNone):T.folderNA));stt.appendChild(fo);
       if(HAS_FSA){var fb=el('div','');fb.style.justifyContent='flex-end';fb.style.gap='6px';
-        var lb=el('button','ob-b gh sm',folderOn()?X.change:folderState==='prompt'?T.folderRelink:T.folderLink);lb.type='button';lb.onclick=function(){(folderState==='prompt'?folderRelink():folderLink()).then(function(){openVault();}).catch(function(){});};fb.appendChild(lb);
+        var lb=el('button','ob-b gh sm',folderOn()?X.change:folderState==='prompt'?T.folderRelink:T.folderLink);lb.type='button';lb.onclick=function(){(folderState==='prompt'?folderRelink():folderLink()).then(function(){openVault();}).catch(function(e){if(!(e&&e.name==='AbortError'))toast(X.folderFail||'!');});   /* closing the picker is the visitor's choice: nothing to say */};fb.appendChild(lb);
         if(folderOn()){var sb=el('button','ob-b gh sm',T.folderScan);sb.type='button';sb.onclick=scanNow;fb.appendChild(sb);}
         stt.appendChild(fb);}
       stt.appendChild(el('p','',HAS_FSA&&!folderOn()?X.folderHow:X.keepNote));

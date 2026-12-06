@@ -61,3 +61,9 @@ test('driving record: one crash named twice on a line counts once', () => {
   assert.equal(val(one('03/14/2026 Accident/Collision - property damage', 'driving'), 'accidents'), 1);
   assert.equal(val(one('03/14/2026 ACCIDENT\n09/02/2025 COLLISION', 'driving'), 'accidents'), 2);
 });
+
+test('a credit report without a score is still recognised as from a credit bureau', () => {
+  assert.equal(R.guess('report.pdf', 'EXPERIAN - SAMPLE CREDIT REPORT Report number: 1234-5678-90'), 'bureau');
+  assert.equal(R.guess('file.pdf', 'Equifax credit file: accounts and inquiries'), 'bureau');
+  assert.equal(R.guess('statement.pdf', 'Checking account statement. Ending balance $54.11'), 'bank');
+});

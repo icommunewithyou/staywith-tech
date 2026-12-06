@@ -71,13 +71,14 @@ function setup(o) {
     mkNum(ph, val, onin) { const n = node('input'); n.value = val == null ? '' : val; n.type = 'number'; n.oninput = (v) => { n.value = v; onin(String(v), n); }; return n; },
     mkSel(opts, val, onch) { const s = node('select'); s.opts = opts; s.value = val == null ? '' : String(val); s.onpick = (v) => { s.value = String(v); onch(String(v), s); }; return s; },
     setS2(v) { state.s2 = v; }, persist() { api.persisted++; }, computeStage2() { api.computed++; } };
-  const doc = { documentElement: { lang: o.lang || 'en' }, head: node('head'), body: node('body'), listeners: {}, createElement: (t) => node(t), addEventListener(k, f) { doc.listeners[k] = f; },
+  const head = node('head'); head.appendChild = (s) => { setTimeout(() => s.onload && s.onload(), 0); return s; };   /* a script tag "loads" at once */
+  const doc = { documentElement: { lang: o.lang || 'en' }, head, body: node('body'), listeners: {}, createElement: (t) => node(t), addEventListener(k, f) { doc.listeners[k] = f; },
     querySelector: (q) => { const top = opened[opened.length - 1]; if (!top) return null; if (q === '.ob-ov') return top; const c = { '.fv-vault': /\bfv-vault\b/, '.fv-guide': /\bfv-guide\b/ }[q]; return c ? all(top).find(x => c.test(x.className)) || null : null; }, visibilityState: 'visible' };
   const subtle = { encrypt: (a, k, u8) => Promise.resolve(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.length)), decrypt: (a, k, u8) => Promise.resolve(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.length)) };
   const win = { document: doc, navigator: { storage: { getDirectory: () => Promise.resolve(opfsRoot), persisted: () => Promise.resolve(false) } },
     crypto: { subtle, getRandomValues: (a) => a }, RORLabs: { _: I, engine: { s2Tables: o.tables || ['credit', 'chronic', 'coverage', 'workClass', 'tenure', 'carIns', 'priorCrash', 'ui'] }, openSetup() { api.setups++; }, openUnlock() { api.setups++; } },
     ROROcr: { toText(f) { ocrCalls.push(f.name); return o.ocrFails ? Promise.reject(new Error('ocr-load')) : Promise.resolve(o.ocrText || ''); } },
-    open(u, t, f) { winOpened.push([u, t, f]); }, showDirectoryPicker: () => Promise.resolve(api.parent),
+    open(u, t, f) { winOpened.push([u, t, f]); }, showDirectoryPicker: () => (o.pickFails ? Promise.reject(Object.assign(new Error('refused'), { name: o.pickFails })) : Promise.resolve(api.parent)),
     Object, JSON, Math, Date, Array, Promise, Uint8Array, TextEncoder, TextDecoder, Set, String, Number, isFinite, isNaN, parseFloat, setTimeout, RegExp, Error, File: function (parts, name) { return file(name, parts[0]); } };
   win.window = win; win.crypto.subtle = subtle;
   vm.createContext(win);
@@ -484,4 +485,25 @@ test('after a PDF is read its document is closed, so the reader lets go of the f
   const p = setup(), seen = pdfStub(p, ['Your FICO Score 742']);
   p.R.importFiles([file('report.pdf', '%PDF-1.4 x')]); await tick(); await tick(); await tick();
   assert.equal(seen.destroyed, 1);
+});
+
+/* ---------------------------------------------------------------- found with sample documents (2026-12-06) */
+test('a folder that cannot be linked is said so; closing the picker says nothing', async () => {
+  const p = setup({ pickFails: 'NotAllowedError' });
+  p.R.open(); await tick(); await press(p.last(), 'Link a folder'); await tick();
+  assert.ok(p.toasts.some(t => /Couldn’t link that folder/.test(t)), 'toasts: ' + p.toasts.join(' | '));
+  const q = setup({ pickFails: 'AbortError' });
+  q.R.open(); await tick(); await press(q.last(), 'Link a folder'); await tick();
+  assert.deepEqual(q.toasts, []);
+});
+test('the folder hint does not send the visitor to a folder browsers refuse', async () => {
+  const p = setup(); p.R.open(); await tick();
+  const t = text(p.last());
+  assert.ok(!/for example Documents\)/.test(t)); assert.match(t, /a new folder inside Documents/);
+});
+test('a PDF with text but no values points to a screenshot', async () => {
+  const p = setup();
+  p.win.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: () => ({ promise: Promise.resolve({ numPages: 1, getPage: () => Promise.resolve({ getTextContent: () => Promise.resolve({ items: [{ str: 'Sample W-2. To read a brief description of a box, move your mouse pointer over a box in the sample form. '.repeat(3), hasEOL: true }] }) }) }) }) };
+  p.R.importFiles([file('w2.pdf', '%PDF-1.4 x')]); await tick(); await tick(); await tick();
+  assert.match(text(p.last()), /numbers are in a picture.*screenshot/i);
 });

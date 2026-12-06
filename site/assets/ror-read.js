@@ -240,7 +240,7 @@
 
   var GUESS = [
     [/\bw-?2\b|wage and tax statement|wage (?:and|&) income|tax return transcript|form 1040|adjusted gross income/, 'tax_income'],
-    [/fico|vantagescore|credit score/, 'bureau'],
+    [/fico|vantagescore|credit score|credit report|credit file|experian|equifax|transunion/, 'bureau'],
     [/driving record|driver record|motor vehicle record|\bmvr\b/, 'driving'],
     [/explanation of benefits|\beob\b|medicare summary notice|medicaid|member id/, 'health_ins'],
     [/active problems|problem list|health summary|after visit summary/, 'patient_portal'],
