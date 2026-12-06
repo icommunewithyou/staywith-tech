@@ -96,6 +96,8 @@ function pushIdOf(b) { return b && typeof b.endpoint === 'string' && b.endpoint.
 /* a stop request: write everything that is still waiting to disk, then leave */
 function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['feed', feed], ['offers', offers], ['inquiry', inquiry]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { saveAll(); setTimeout(() => process.exit(0), 200); });
+const LINK_ROUTES = { '/api/account/link/start': 'linkStart', '/api/account/link/check': 'linkCheck', '/api/account/link/claim': 'linkClaim', '/api/account/devices': 'devices', '/api/account/devices/remove': 'deviceRemove' };
+const LINK_STATUS = { auth: 403, code: 403, proof: 403, token: 403, rate: 429, full: 409 };
 function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
 const scores = mapStore(FILE, 'scores'), store = scores.data;
 /* age-group figures for the future projection: groups of 50 or more only, one answer per country per hour */
@@ -225,7 +227,7 @@ const server = http.createServer(async (req, res) => {
     if (['/api/offers/admin', '/api/offers/create', '/api/offers/remove', '/api/inquiry/remove'].includes(url.pathname)) {
       if (suggest.keyBlocked(ip)) return json(res, 429, { error: 'rate' });
       if (!isAdmin(req)) { suggest.keyFail(ip); return json(res, 403, { error: 'forbidden' }); }
-      if (req.method === 'GET' && url.pathname === '/api/offers/admin') return json(res, 200, { agreed: account.stats().marketing, reachable: account.marketingPush().length, minCount: OFFERS_MIN_COUNT, offers: offers.admin(), inquiries: inquiry.admin() });
+      if (req.method === 'GET' && url.pathname === '/api/offers/admin') return json(res, 200, { accounts: account.stats().accounts, devices: account.stats().devices, agreed: account.stats().marketing, reachable: account.marketingPush().length, minCount: OFFERS_MIN_COUNT, offers: offers.admin(), inquiries: inquiry.admin() });
       if (req.method === 'POST' && url.pathname === '/api/offers/create') {
         const b = await readBody(req) || {};
         /* an alert cannot be narrowed by the server, which does not know who matches a filter: alerts go with offers for everyone only */
@@ -322,6 +324,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const r = account.marketing(Object.assign({}, b, { pushId: pushIdOf(b) })); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/status') { const b = await readBody(req); const r = account.status(b); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); } return json(res, r.error ? 403 : 200, r); }
+    /* one account on several devices: a signed-in device makes a code, the new device reads the passphrase check and joins */
+    if (req.method === 'POST' && LINK_ROUTES[url.pathname]) { const b = await readBody(req); const r = account[LINK_ROUTES[url.pathname]](b, ip); return json(res, r.error ? (LINK_STATUS[r.error] || 400) : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/recover-pass') { const b = await readBody(req); const r = await account.recoverPass(b && b.id, b && b.answers, b && b.email, b && b.lang, ip); return json(res, r.error ? (r.error === 'rate' ? 429 : 400) : 200, r); }
     /* ---- phone ↔ PC place sync: district names only, under a random sync id (no accounts) ---- */
     if (req.method === 'POST' && url.pathname === '/api/places/pair') { const b = await readBody(req); return json(res, 200, places.pair(b || {})); }

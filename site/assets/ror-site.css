@@ -608,6 +608,8 @@ section.block{padding:112px 0}
 .signup .su-in{font-size:15px}
 .signup .su-mk{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
 .signup .su-mk input{width:20px;height:20px;accent-color:var(--navy)}
+.signup .su-link{justify-self:start;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:14px;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.signup .su-link:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:6px}
 .signup .su-i,.signup .su-f .btn{min-height:44px}
 @media (max-width:560px){.signup{margin-bottom:12px;padding:12px 14px;gap:8px}.signup .su-f{grid-template-columns:1fr 1fr}.signup .su-f .btn{grid-column:1/-1}
   /* phone: the sign-up form and the explainer together reached up over the index circle; the circle already shows the same three figures */

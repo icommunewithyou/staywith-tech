@@ -32,7 +32,8 @@
     tosPop:'이용약관과 개인정보처리방침에 동의해야 ROR Labs를 이용할 수 있어요. 동의하지 않으면 가입할 수 없어요.', ok:'확인', suGo:'가입하기',
     suNext:'다음에 접속하면 비밀구절을 잊었을 때를 위한 질문 5개를 받아요.',
     rqTitle:'비밀구절 찾기 설정', rqLead:'비밀구절을 잊어도 다시 들어올 수 있게 질문 5개에 답해 주세요. 계속하려면 꼭 필요해요.', rqSave:'저장', rqDone:'찾기 설정을 저장했어요', rqForgot:'비밀구절이 기억나지 않으면 내 자료에서 “전부 삭제”를 하고 새로 시작해 주세요.',
-    cardPw:'비밀구절', cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 필요 없어요.', cardGo:'가입', cardIn:'가입한 아이디', cardMk:'기업의 마케팅 알림 받기', mkOn:'기업 알림을 켰어요', mkOff:'기업 알림을 껐어요', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.'
+    cardPw:'비밀구절', cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 필요 없어요.', cardGo:'가입', cardIn:'가입한 아이디', cardMk:'기업의 마케팅 알림 받기', mkOn:'기업 알림을 켰어요', mkOff:'기업 알림을 껐어요', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.',
+    have:'이미 계정이 있어요', other:'다른 기기에서 쓰기', cpOther:'다른 기기의 비밀구절은 바뀌지 않아요. 기기마다 따로 잠겨 있어요.'
   }:{
     title:'Sign up and lock my data', lead:'Your ID is the name other people see when you post in the feed. The passphrase locks your data on this device. Your ID is stored encrypted on the server. Your passphrase and email never are.',
     id:'ID', email:'Email to send it to', idHint:'ID: 2–20 characters (letters, numbers, _). We don’t collect your email.',
@@ -54,7 +55,8 @@
     tosPop:'You need to agree to the Terms of Use and the Privacy Policy to use ROR Labs. Without that, we can’t sign you up.', ok:'OK', suGo:'Sign up',
     suNext:'On your next visit we’ll ask five questions, so you can get back in if you forget your passphrase.',
     rqTitle:'Set up passphrase recovery', rqLead:'Answer five questions so you can get back in if you forget your passphrase. You need to do this to continue.', rqSave:'Save', rqDone:'Recovery is set up', rqForgot:'Can’t remember your passphrase? Use “Delete everything” under My data and start again.',
-    cardPw:'Passphrase', cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardGo:'Sign up', cardIn:'Signed up as', cardMk:'Marketing alerts from businesses', mkOn:'Business alerts are on', mkOff:'Business alerts are off', mkFail:'Couldn’t change that right now. Try again in a moment.'
+    cardPw:'Passphrase', cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardGo:'Sign up', cardIn:'Signed up as', cardMk:'Marketing alerts from businesses', mkOn:'Business alerts are on', mkOff:'Business alerts are off', mkFail:'Couldn’t change that right now. Try again in a moment.',
+    have:'I already have an account', other:'Use on another device', cpOther:'This changes the passphrase on this device only. Your other devices keep theirs.'
   };
   var css='.ac-q{display:grid;gap:8px;margin-top:6px}.ac-id{display:flex;justify-content:space-between;gap:10px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}.ac-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.ac-ck{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.45;cursor:pointer}.ac-ck input{flex:none;width:20px;height:20px;margin-top:1px;accent-color:var(--navy,#1B2A4A)}.ac-ck a{text-decoration:underline}.ac-pop{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.45);border-radius:inherit}.ac-pop>div{max-width:340px;background:var(--surface,#fff);color:var(--ink,#111);border-radius:18px;padding:22px;display:grid;gap:16px;font-size:15px;line-height:1.5;box-shadow:0 18px 50px rgba(0,0,0,.3)}.ac-pop button{justify-self:end}.ac-ck+.ob-h{margin-top:14px}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -82,6 +84,7 @@
   /* a small notice on top of the open dialog; focus goes to its button and comes back to what was focused */
   function popup(m,msg,back){var p=el('div','ac-pop');p.setAttribute('role','alertdialog');p.setAttribute('aria-modal','true');var b=el('div','');var t=el('p','');t.textContent=msg;t.id='acPopMsg';p.setAttribute('aria-describedby','acPopMsg');
     var ok=el('button','ob-b pri',T.ok);ok.type='button';ok.onclick=function(){p.remove();if(back)try{back.focus();}catch(e){}};b.appendChild(t);b.appendChild(ok);p.appendChild(b);m.style.position='relative';m.appendChild(p);try{ok.focus();}catch(e){}}
+  function linkButton(cls,label,onTap){var b=el('button',cls,'');b.type='button';b.textContent=label;b.onclick=onTap;return b;}
   function firstVisit(){try{return sessionStorage.getItem('ror-new')==='1';}catch(e){return false;}}
   /* the five questions are owed from the second visit on: an account made in an earlier visit that still has no recovery seal */
   function needRecovery(){var a=account();return !!(a&&a.id&&state.vault&&!ls('ror-recover')&&!firstVisit());}
@@ -106,6 +109,8 @@
       var tos=check(T.tos),mk=check(T.mk);body.appendChild(tos);body.appendChild(mk);
       tos.box.onchange=function(){if(!tos.box.checked)popup(m,T.tosPop,tos.box);};
       body.appendChild(el('p','ob-h ob-pwh',T.suNext));
+      /* an account made on another device is joined, not made again */
+      if(migrating!==true){var hv=el('div','ac-links');hv.appendChild(linkButton('ob-b gh sm',T.have,function(){close();if(window.RORLink)window.RORLink.join(cb);}));body.appendChild(hv);}
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
       var ft=el('div','ob-ft');var go=el('button','ob-b pri',T.suGo);go.type='button';
       function submit(){if(go.disabled)return;var idv=idI.value.trim(),a=p1.value,b=p2.value,wantMk=mk.box.checked;
@@ -158,10 +163,12 @@
     if(!acc||!acc.id){
       box.appendChild(head);var f=el('form','su-f');var idI=field(T.id),pw=field(T0.vPass,'password');idI.className='su-i';pw.className='su-i';idI.maxLength=20;pw.maxLength=20;pw.autocomplete='new-password';pw.placeholder=T.cardPw;
       var go=el('button','btn btn-navy',T.cardGo);go.type='submit';f.appendChild(idI);f.appendChild(pw);f.appendChild(go);
-      f.addEventListener('submit',function(e){e.preventDefault();var typed=pw.value;pw.value='';setup(null,false,{id:idI.value.trim(),pass:typed});});box.appendChild(f);return;
+      f.addEventListener('submit',function(e){e.preventDefault();var typed=pw.value;pw.value='';setup(null,false,{id:idI.value.trim(),pass:typed});});box.appendChild(f);
+      box.appendChild(linkButton('su-link',T.have,function(){if(window.RORLink)window.RORLink.join(null);}));return;
     }
     var who=el('p','su-in');who.appendChild(document.createTextNode(T.cardIn+' '));var b=el('b','');b.textContent=acc.id;who.appendChild(b);box.appendChild(who);
     var l=el('label','su-mk');var c=document.createElement('input');c.type='checkbox';c.checked=acc.mk===true;l.appendChild(c);l.appendChild(el('span','',T.cardMk));box.appendChild(l);
+    box.appendChild(linkButton('su-link',T.other,function(){if(window.RORLink)window.RORLink.share(null);}));
     c.onchange=function(){var on=c.checked,a=account();if(!a)return;c.disabled=true;
       var done=function(){a.mk=on;a.mkPush=on?pushEndpoint():null;ls('ror-account',a);c.disabled=false;toast(on?T.mkOn:T.mkOff);offersRefresh();};
       if(!a.registered)return done();   /* not on the server yet: the choice travels with the registration */
@@ -226,7 +233,7 @@
   /* ---- change passphrase (rebuilds the seal; needs the five answers again) ---- */
   function changePass(cb){
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T.cpTitle));body.appendChild(el('p','ob-h',T.cpLead));
+      var body=el('div','ob-body');body.appendChild(el('div','ob-eb','<i class="ph ph-lock" aria-hidden="true"></i> '+T.cpTitle));body.appendChild(el('p','ob-h',T.cpLead));body.appendChild(el('p','ob-h ob-pwh',T.cpOther));
       var p1=I.passField(T0.vPass,'text'),p2=I.passField(T0.vPass2,'eye');var row=el('div','ob-row');row.appendChild(p1.box);row.appendChild(p2.box);body.appendChild(row);body.appendChild(el('p','ob-h ob-pwh',T.passHint));
       body.appendChild(el('div','ob-lbl',T.qTitle));var qs=questions(body);
       var err=el('div','ob-note warn','');err.hidden=true;body.appendChild(err);
@@ -246,5 +253,5 @@
   renderCard();setTimeout(syncPush,4000);
   if(needRecovery())setTimeout(function(){if(!document.querySelector('.ob-ov')&&needRecovery())recoverySetup(null);},900);
 
-  window.RORAccount={needRecovery:needRecovery,recoverySetup:recoverySetup,renderCard:renderCard,setup:setup,unlock:unlock,syncPush:syncPush,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
+  window.RORAccount={prove:proveAndOpen,needRecovery:needRecovery,recoverySetup:recoverySetup,renderCard:renderCard,setup:setup,unlock:unlock,syncPush:syncPush,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
 })();
