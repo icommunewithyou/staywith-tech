@@ -32,7 +32,7 @@ test('the page holds the live feed, loads its script with the page version, and 
 test('every script and style on the page carries one version, and the offline cache has a new name', () => {
   const versions = new Set((page.match(/\?v=(\w+)/g) || []).map(v => v.slice(3)));
   assert.strictEqual(versions.size, 1, Array.from(versions).join(','));
-  assert.ok(sw.includes("'staywith-v38'"));
+  assert.ok(sw.includes("'staywith-v39'"));
   for (const other of ['ideas-admin.html', 'biz-admin.html', 'business.html', 'feed-admin.html']) assert.ok(read(other).includes('?v=' + Array.from(versions)[0]), other);
 });
 

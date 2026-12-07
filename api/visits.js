@@ -221,7 +221,7 @@ function init(dataDir, opts) {
         const g = G.fromScore(rec); if (g) rows.push({ g, n: 1 });
       }
     } else throw new Error('source');
-    return Object.assign({ source: o2.source, from, to, months, notCounted: over }, G.count(rows, o2.filter, o2.ranges));
+    return GROUPS.hideSmall(Object.assign({ source: o2.source, from, to, months, notCounted: over }, G.count(rows, o2.filter, o2.ranges)), o2.filter);
   }
 
   /* the operator page's question as URL parameters: source; the period as month=YYYY-MM, year=YYYY or from/to months;

@@ -97,3 +97,16 @@ The operator asked for "state and county" and then "시·군·구 in Korea too".
   - Rolling back: the older code cannot read the month files, so group answers look empty (the totals stay). Back up `data_en/visit-groups/` with `visits.json`.
 - No page changed, so the version stays. Files to upload: `api/server.js`, `api/visits.js` and the new `api/client-address.js`.
 - Tests: `tools/us/visit-groups.test.js` (17), `client-address.test.js` (3).
+
+## Small cells and the band edge (the same day, 20261207i)
+
+The operator decided: hide small cells as "under 5", leave saved scores as they are, and band by the rounded score.
+
+- **Small cells** (`visit-groups.js` `hideSmall`, done on the server so the numbers never reach the page):
+  - In the county spread, a cell of 1 to 4 people is sent as `null` and shown as "under 5".
+  - When a county is picked, every cell of 1 to 4 is "under 5". If the answer itself is under 5, the count is too (`small: true`), and the lowest, middle and highest age and score are not sent (they would be someone's own).
+  - States, the whole, and the unknown county keep exact numbers. The stored files keep exact counts; only what is shown is hidden.
+- **Band edge**: the score band is now read from the rounded score. Index 49.6 is score 50, in the band from 50, so a score range and its band always pick the same people. In a rare edge case this can be one band off from what the visitor saw. Area bands are unchanged. Counts already made this month keep the earlier band.
+- **Saved scores**: left as they are, as decided.
+- Version `20261207h` → `20261207i`, cache `staywith-v38` → `staywith-v39`. Files to upload: `api/visit-groups.js`, `api/visits.js`, `assets/visits-admin.js` and the version-bumped pages.
+- Tests: `tools/us/visit-groups.test.js` (19); `visits-routes.test.js` checks one person in a county shows as under 5.

@@ -43,10 +43,20 @@ test('a result is put in groups; the nine type indices are not kept', () => {
   assert.strictEqual(g.age, 47);
   assert.strictEqual(g.a, '40-49');
   assert.strictEqual(g.s, 120, 'the index as a whole number');
-  assert.strictEqual(g.g, E.gradeOf(120.4));
+  assert.strictEqual(g.g, E.gradeOf(120));
   assert.strictEqual(g.t, 'M4', 'the type that costs most');
   assert.strictEqual(g.M4, E.gradeOf(60 / W.M4));
   assert.ok(!('idx' in g) && !('mi' in g));
+});
+
+test('the score band is read from the rounded score, so a score and its band always agree', () => {
+  const edge = G.group(raw(49.6));
+  assert.strictEqual(edge.s, 50);
+  assert.strictEqual(edge.g, E.gradeOf(50), 'score 50 is in the band that starts at 50');
+  assert.notStrictEqual(edge.g, E.gradeOf(49.6));
+  assert.strictEqual(G.group(raw(49.4)).g, E.gradeOf(49));
+  const rows = [{ g: edge, n: 1 }];
+  assert.strictEqual(G.count(rows, { g: E.gradeOf(50) }, { s: [50, 74] }).n, 1, 'a score range and its band pick the same people');
 });
 
 test('ages are banded the same way as the engine', () => {
@@ -179,6 +189,35 @@ test('groups kept in the visit totals before they had files of their own are mov
   assert.ok(!('groups' in main.months['2026-12']) && !('groupKinds' in main.months['2026-12']), 'moved out of the totals');
   assert.strictEqual(main.months['2026-12'].visits, 1, 'the visit totals stay');
   assert.strictEqual(open().groups({ source: 'visitors' }).n, 3, 'opened again: not moved twice');
+});
+
+test('in a 시·군·구 or county, 1 to 4 people are shown only as "under 5", never with their ages and scores', () => {
+  const { v } = fresh();
+  const kr = (district, age, idx) => raw(idx || 80, { region: '서울특별시', district: '서울특별시 ' + district, age });
+  let ip = 0;
+  const say = (g) => v.note({ group: g }, '10.0.0.' + (++ip));
+  for (let i = 0; i < 6; i++) say(kr('중구', 30 + i));
+  say(kr('종로구', 71, 300));
+  const all = v.groups({ source: 'visitors' });
+  assert.strictEqual(all.minCell, 5);
+  assert.strictEqual(all.n, 7, 'a 시·도 or the whole is shown as it is');
+  assert.strictEqual(all.by.d['서울특별시 중구'], 6);
+  assert.strictEqual(all.by.d['서울특별시 종로구'], null, 'one person in 종로구: under 5');
+  assert.strictEqual(all.by.r['서울특별시'], 7);
+  const one = v.groups(v.query(q('source=visitors&d=' + encodeURIComponent('서울특별시 종로구'))));
+  assert.strictEqual(one.n, null, 'how many: under 5');
+  assert.strictEqual(one.small, true);
+  assert.strictEqual(one.stats.age, null, "no lowest or highest age: it would be that person's age");
+  assert.strictEqual(one.stats.s, null);
+  assert.ok(Object.values(one.by).every(b => Object.values(b).every(x => x === null)), 'every spread: under 5');
+  const six = v.groups(v.query(q('source=visitors&d=' + encodeURIComponent('서울특별시 중구'))));
+  assert.strictEqual(six.n, 6);
+  assert.ok(six.stats.age, 'six people: their ages may be summed up');
+  assert.strictEqual(six.by.a['30-39'], 6);
+  assert.ok(Object.values(six.by).every(b => Object.values(b).every(x => x === null || x >= 5)), 'a spread inside it: under 5 when small');
+  const narrow = v.groups(v.query(q('source=visitors&ageFrom=35&d=' + encodeURIComponent('서울특별시 중구'))));
+  assert.strictEqual(narrow.n, null, 'one age in 중구: under 5 too');
+  assert.strictEqual(v.groups(v.query(q('source=visitors&d=%3F'))).small, undefined, 'the unknown district is no small area');
 });
 
 test('a period is a month, a year, or any months added together', () => {

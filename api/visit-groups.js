@@ -24,6 +24,9 @@ const NO_REGION = '?';
 const own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 const MAX_INDEX = 100000;
 const MIN_AGE = 10, MAX_AGE = 120;
+/* in a small area (a 시·군·구 or county) fewer people than this are shown only as "under 5", so that a cell never shows
+   one person's age or score */
+const MIN_CELL = 5;
 
 const finite = (x) => typeof x === 'number' && isFinite(x);
 const ageOk = (x) => Number.isInteger(x) && x >= MIN_AGE && x <= MAX_AGE;
@@ -77,7 +80,9 @@ function make(deps) {
     if (!finite(idx) || idx <= 0 || idx > MAX_INDEX || !mi || typeof mi !== 'object') return null;
     const w = d.weightsOf(country) || {};
     const r = regionOf(country, region);
-    const out = { c: country, r, d: districtOf(country, r, raw.district), a: band, g: d.gradeOf(idx), t: null, age, s: Math.round(idx) };
+    /* the band is read from the rounded score, so that a score and its band always agree (49.6 is score 50, band of 50) */
+    const score = Math.round(idx);
+    const out = { c: country, r, d: districtOf(country, r, raw.district), a: band, g: d.gradeOf(score), t: null, age, s: score };
     let top = -1;
     for (const k of MODS) {
       const v = mi[k];
@@ -149,6 +154,22 @@ function make(deps) {
   return { group, keyOf, fromKey, fromScore, count };
 }
 
+/* an answer of count() as the operator sees it. Counts of 1 to 4 become null ("under 5") in the 시·군·구 / county spread,
+   and, when a 시·군·구 or county is asked for, in every count; then if the answer itself is under 5, its lowest, middle
+   and highest age and score are not given either (they would be someone's own). */
+function hideSmall(res, filter) {
+  const inArea = !!filter && typeof filter.d === 'string' && filter.d !== NO_REGION;
+  const under = (x) => (x > 0 && x < MIN_CELL ? null : x);
+  const by = {};
+  for (const k of Object.keys(res.by)) {
+    by[k] = {};
+    for (const v of Object.keys(res.by[k])) by[k][v] = inArea || (k === 'd' && v !== NO_REGION) ? under(res.by[k][v]) : res.by[k][v];
+  }
+  const out = Object.assign({}, res, { by, minCell: MIN_CELL });
+  if (inArea && under(res.n) === null) Object.assign(out, { n: null, small: true, stats: { age: null, s: null } });
+  return out;
+}
+
 /* the known places, in the shape make() takes. Korea from the engine: 17 시·도 and their 시·군·구, a 시·군·구 named with
    its 시·도 ("서울특별시 중구"), as several share a name. The U.S. from api/us/counties.json: { FIPS: [county, state] }. */
 function koreaPlaces(E) {
@@ -165,4 +186,4 @@ function usPlaces(counties) {
   return { regions: Array.from(states).sort(), districts };
 }
 
-module.exports = { make, koreaPlaces, usPlaces, AGES, MODS, DIMS, NUMS, NO_REGION, bandOfAge };
+module.exports = { make, hideSmall, koreaPlaces, usPlaces, AGES, MODS, DIMS, NUMS, NO_REGION, MIN_CELL, bandOfAge };
