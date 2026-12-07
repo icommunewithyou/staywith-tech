@@ -41,6 +41,6 @@ Coming back is measured by calendar month (newcomers of a month seen again the n
 
 A code review found nothing serious. Three things were fixed: the address list is never emptied early, months after the first start their daily average on the 1st, and browsers that send GPC or DNT are skipped (on both sites now). Left as is: the server takes the first `X-Forwarded-For` entry as the visitor's address, as every route does. If the proxy in front (Caddy) does not overwrite that header, a faked address gets around the cap. Worth checking in the server setup.
 
-## Deploying
+## Deployed (2026-12-07, 20261207c)
 
-Not deployed yet. The API changed, so the API container must be restarted along with the page version bump. Until it is restarted, pages get a 404 from `/api/visits` and count nothing. The site itself is not affected.
+Uploaded to KVM4 together with a restart of the API container. Details, backup and rollback are in `kvm4_config/README.md` (2026-12-07, 세 번째). On the live site the counter sends its visit (200), the operator route refuses without a key, and the saved file holds totals only.

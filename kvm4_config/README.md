@@ -326,3 +326,18 @@
 - 올리기 전: 서버 파일 8개가 커밋 `5c824f9` 와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261207b.tgz`(600).
 - 올린 뒤: 공개 주소의 8개 파일 해시가 커밋과 일치, `/api/health` 200, 실제 사이트에서 `?v=20261207b` 와 새 CSS 규칙, 콘솔 오류 없음 확인. 로그인한 계정 상자는 실제 사이트에서 보지 않음(계정을 만들지 않음). 한국어 사이트의 미리보기에서만 확인함.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207b.tgz`.
+
+## 배포 기록 (2026-12-07, 세 번째) — 방문 집계(20261207c)
+- 내용: 누구인지 없이 하루·한 달 방문자와 다시 온 비율을 세는 기능과 운영자 화면 `/visits-admin.html`(커밋 `2a8193c`). 버전 20261207c, 저장 이름 `staywith-v33`(커밋 `20fea8c`). 자세한 내용은 `docs/2026-12-07-visit-counts.md`.
+- 올린 파일 12개:
+  - API: `api/server.js`, `api/visits.js`
+  - 페이지: `site_en/index.html`, `biz-admin.html`, `business.html`, `feed-admin.html`, `ideas-admin.html`, `privacy.html`, `sw.js`, `visits-admin.html`
+  - 스크립트: `assets/ror-visits.js`, `assets/visits-admin.js`
+- API가 바뀌어서 `docker restart ror_api_en` 으로 다시 시작함. `VISITS_TZ` 는 설정하지 않아 기본값인 뉴욕 시간.
+- 올리기 전: 서버 파일 8개(페이지 7개, `api/server.js`)가 커밋 `393983d` 와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261207c-20261207-204049.tgz`(600).
+- 올린 뒤:
+  - 서버의 12개 파일 해시가 커밋과 일치하고, `/api/health` 는 정상.
+  - 실제 사이트에서 `ror-visits.js?v=20261207c`, `staywith-v33`, `POST /api/visits` 200을 확인함.
+  - 개인정보 방침에 "Visit counts" 줄이 있고, 콘솔 오류는 없음.
+  - `data_en/visits.json` 에는 합계만 있음. 확인하면서 2명이 세어짐.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207c-20261207-204049.tgz && rm site_en/visits-admin.html site_en/assets/ror-visits.js site_en/assets/visits-admin.js api/visits.js && docker restart ror_api_en`.
