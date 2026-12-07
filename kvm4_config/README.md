@@ -389,3 +389,10 @@
 - 올린 뒤: 서버와 공개 주소의 파일 해시가 커밋과 일치, `/api/health` 200, 실제 사이트에서 `?v=20261207h` 와 새 스타일 규칙(`.ob-b.wrap`, `.ob-zl-m`), 콘솔 오류 없음 확인. ZIP 질문 화면 자체는 가입해야 열려서 실제 사이트에서 보지 않음. 이 PC의 휴대폰 폭(375px) 미리보기에서 확인함.
 - 목록에 안 나오는 곳: 이름이 없는 카운티 11곳, ZIP 이 없는 카운티 16곳. 도시 이름·주소로 찾는 기능은 없음(자료에 없음).
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207h.tgz`.
+
+## 배포 기록 (2026-12-07, 아홉 번째) — 프록시 주소·구간 파일 나누기
+- 내용: 주소별 한도에 프록시가 적은 주소(맨 뒤 값) 쓰기, 방문자 구간을 달마다 `data_en/visit-groups/YYYY-MM.json` 으로 따로 저장(커밋 `d51b3d6`). 페이지는 그대로라 버전 변화 없음.
+- 올린 파일 3개: `api/server.js`, `api/visits.js`, `api/client-address.js`(새 파일). `docker restart ror_api_en` 으로 다시 시작함.
+- 올리기 전: 서버의 `api/server.js`, `api/visits.js` 가 커밋 `4a03469`(바로 앞 커밋)와 같았음. `data_en/visits.json` 에 구간 자료 없음. 고치기 전 사본: `/root/backup/staywith-pre-visitfiles-20261207-224256.tgz`(600, `data_en/visits.json` 포함).
+- 올린 뒤: 서버 해시가 커밋과 일치, `/api/health` 200, 사이트를 열 때 `POST /api/visits` 200(방문이 그대로 세어짐), 콘솔 오류 없음, 운영자 키 없이 구간 조회 403, 잘못된 구간 400, `Sec-GPC: 1` 구간은 세지 않음.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-visitfiles-20261207-224256.tgz --exclude=data_en/visits.json && rm api/client-address.js && docker restart ror_api_en`. 그 사이 생긴 `data_en/visit-groups/` 는 예전 코드가 읽지 못함.
