@@ -122,3 +122,11 @@ Hiding 1 to 4 alone could be undone by subtraction on the same screen: if Kings 
 - **Not covered**: comparing several questions (for example ages 0–44 and 0–45 in one county, each 5 or more) can still tell one person's age. This is the operator's own page behind the key, so it is left as it is.
 - Version `20261207i` → `20261207j`, cache `staywith-v39` → `staywith-v40`. Files to upload: `api/visit-groups.js`, `assets/visits-admin.js` and the version-bumped pages.
 - Tests: `tools/us/visit-groups.test.js` (20).
+
+## Privacy policy: the province in a score's group label (the same day)
+
+The browser builds a kept score's group label as country, age band, `region: s1.sido || s1.regionName || ''` and job group. An answer with a Korean address therefore keeps its province (시·도) with the index record, and the saved-score group counts can be split by it. U.S. answers send no region there. The privacy policy said only "country, 10-year age band, and job group".
+
+- `site/privacy.html`: the "Characteristics in broad bands" row and the group counts in the "Inferences" row now name the province for a Korean address, and the effective-date note says it was always kept and written into the policy on December 7, 2026.
+- Nothing else changed. Pages are fetched from the network first by the service worker, so no version bump. File to upload: `site_en/privacy.html`.
+- Test: `tools/us/visits.test.js` checks both rows.

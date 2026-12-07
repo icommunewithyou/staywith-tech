@@ -221,3 +221,10 @@ test('what is saved holds totals only, and old days are let go', () => {
   const again = VISITS.init(dir, { now: () => t, tz: 'America/New_York' });
   assert.strictEqual(again.report().months.length, 2, 'totals survive a restart');
 });
+
+test('the privacy policy says a Korean address keeps its province in the group label and the group counts', () => {
+  const page = read('privacy.html');
+  const row = (name) => (page.match(new RegExp('<tr><td>' + name + '</td>.*?</tr>')) || [''])[0];
+  assert.match(row('Characteristics in broad bands'), /province.*Korean address|Korean address.*province/, 'the group label kept with the index record');
+  assert.match(row('Inferences'), /\(country, (?:province|state)[^)]*age band/, 'the group counts of saved scores name the region too');
+});
