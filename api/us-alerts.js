@@ -121,11 +121,19 @@ function init(dataDir, push, opts) {
     });
   }
 
-  /* drop the state of people who have unsubscribed (their own and their family counts) */
+  /* drop the state of people who have unsubscribed (their own and their family counts), and on every device the sent
+     marks older than FORGET_MS: a family mark holds the sender's account key and must not outlive that on a device that
+     gets nothing more */
   const subIdOf = (key) => (key.startsWith(FAMILY_PREFIX) ? key.slice(FAMILY_PREFIX.length) : key);
   function forget(subs) {
-    const live = new Set(subs.map(s => s.id)), kept = Object.fromEntries(Object.entries(state).filter(([key]) => live.has(subIdOf(key))));
-    if (Object.keys(kept).length !== Object.keys(state).length) { state = kept; save(); }
+    const live = new Set(subs.map(s => s.id)), now = Date.now(), kept = {};
+    let changed = false;
+    for (const [key, st] of Object.entries(state)) {
+      if (!live.has(subIdOf(key))) { changed = true; continue; }
+      const was = (st && st.sent) || {}, sent = Object.fromEntries(Object.entries(was).filter(([, ts]) => now - ts <= FORGET_MS));
+      if (Object.keys(sent).length !== Object.keys(was).length) { changed = true; kept[key] = { ...st, sent }; } else kept[key] = st;
+    }
+    if (changed) { state = kept; save(); }
   }
 
   /* shared by own and family alerts: one state entry per device (the prefix keeps the two counts apart) */

@@ -97,11 +97,13 @@
     return rows;
   }
 
-  /* the home named next to the family alert switch. On the English (U.S.) page the places page always takes the home
-     from the county the ZIP code found, so that county is the one the family is warned about; otherwise a saved district */
+  /* the home named next to the family alert switch. On the English (U.S.) page the places page registers only U.S. places,
+     with the home from the county the ZIP code found, so that county is the only home a family alert can come from;
+     on a Korean page, the saved district */
   function homeOf(state, saved, ko) {
     var u = state && state.s1 && state.s1.us;
     if (!ko && u && /^[0-9]{5}$/.test(u.fips || '')) return u.name ? u.name + (u.st ? ', ' + u.st : '') : (u.st || u.fips);
+    if (!ko) return null;                       /* the English page registers only U.S. places for alerts */
     var p = (state && state.places) || saved || {}, h = p.home && p.home.sido ? p.home : (state && state.s1 && state.s1.sido ? state.s1 : null);
     return h ? h.sido + (h.sgg ? ' ' + h.sgg : '') : null;
   }

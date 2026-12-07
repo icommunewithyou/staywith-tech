@@ -115,3 +115,19 @@ test('a family failure is logged and does not undo the own alerts', async () => 
   assert.equal(sent.length, 1);
   assert.ok(logs.some(l => /family broke/.test(l)));
 });
+
+test('sent marks older than 3 days are dropped at the next poll, own and family, even with nothing new to send', async () => {
+  const dir = tmp(), file = path.join(dir, 'us-alerts-state.json'), old = Date.now() - 4 * 864e5, fresh = Date.now() - 3600e3;
+  fs.writeFileSync(file, JSON.stringify({
+    r1: { day: '2026-12-04', n: 1, sent: { 'Air Quality Alert|36047|2026-12-04': old, 'Air Quality Alert|36047|2026-12-08': fresh } },
+    'fam:r1': { day: '2026-12-04', n: 1, sent: { 'fam|Air Quality Alert|36047|2026-12-04|k1': old } }
+  }));
+  const svc = A.init(dir, fakePush([sub('r1', [KINGS])], []), { fetch: okFetch({ features: [] }), timers: false, log: () => {} });
+  await svc.poll();
+  await new Promise(r => setTimeout(r, 150));
+  const state = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(Object.keys(state['fam:r1'].sent), []);
+  assert.ok(!JSON.stringify(state).includes('k1'), 'the account key is gone');
+  assert.deepEqual(Object.keys(state.r1.sent), ['Air Quality Alert|36047|2026-12-08']);
+  assert.equal(state.r1.n, 1);
+});
