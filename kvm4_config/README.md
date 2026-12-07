@@ -373,3 +373,11 @@
   - 서버 파일 해시가 커밋과 일치하고, `/api/health` 200, 운영자 키 없이 구간 조회 403, 카운티가 숫자로 온 구간 400, `Sec-GPC: 1` 구간은 세지 않음.
   - 실제 사이트에서 `ror-visits.js?v=20261207f`(카운티 번호를 보내는 코드), `staywith-v36`, 처리방침의 "your state and county", 운영자 화면의 "County" 칸을 확인함. 서비스 워커·캐시를 지우고 다시 열어도 콘솔 오류 없음. 시험 자료 넣지 않음.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207f-20261207-214547.tgz --exclude=data_en/visits.json && docker restart ror_api_en`.
+
+## 배포 기록 (2026-12-07) — 계정 상자의 마케팅 표시를 빼고 "My privacy" 창으로(20261207g)
+- 내용: 계정 상자에서 마케팅 체크박스를 빼고 세 번째 링크 "My privacy" 를 넣음. 이 링크는 예전 "Your data receipt" 창을 넓힌 창을 엶. 창은 "What you agreed to"(약관, 마케팅 알림, 건강 자료 동의), "Kept on our server"(지수 기록, 계정 항목, 잠근 사본), "Only on this device" 세 부분. 마케팅은 창 아래 버튼으로 켜고 끔. 계정 상태 응답에 기기 대수(`devices`)를 더함(커밋 `1143075`). 화면 버전 20261207g, 저장 이름 `staywith-v37`.
+- 올린 파일 11개: `api/account.js`, `site_en/assets/ror-account.js`, `ror-onboard.js`, `ror-site.css`, `index.html`, `biz-admin.html`, `business.html`, `feed-admin.html`, `ideas-admin.html`, `visits-admin.html`, `sw.js`. `ror_api_en` 컨테이너를 다시 시작함.
+- 올리기 전: 서버 파일 11개가 커밋 `6d8b3a9` 와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261207g.tgz`(600).
+- 올린 뒤: 서버와 공개 주소의 파일 해시가 커밋과 일치, `/api/health` 200, 실제 사이트에서 `?v=20261207g` 와 창 제목 "My privacy (data receipt)", 콘솔 오류 없음 확인. 로그인한 계정 상자와 동의 줄은 실제 사이트에서 보지 않음(계정을 만들지 않음). 이 PC 미리보기에서 시험 계정으로 확인함.
+- 목록에 넣지 않은 서버 값: 계정 내부 번호(uid), 마지막 수정 시각(upd). 개인정보 처리방침의 문구는 바꾸지 않음.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207g.tgz && docker restart ror_api_en`.
