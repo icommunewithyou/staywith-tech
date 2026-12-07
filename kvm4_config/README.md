@@ -352,3 +352,14 @@
   - 실제 사이트에서 `ror-visits.js?v=20261207d`, `staywith-v34`, 개인정보 방침의 새 문장("Each time you open the site")을 확인함. 콘솔 오류 없음.
   - 이미 있던 합계가 새 형식으로 옮겨짐(방문자 2명 → 방문 2번, 온 날 2). 확인하면서 추적 거부 방문 1번(`Sec-GPC: 1`)과 방문 2번이 더해짐. 방문자 수는 그대로 2명.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207d-20261207-205505.tgz --exclude=data_en/visits.json && docker restart ror_api_en`. 예전 코드도 새 형식의 `visits.json` 을 읽을 수 있어 합계 파일은 되돌리지 않아도 됨.
+
+## 배포 기록 (2026-12-07, 다섯 번째) — 방문자 구간 집계(20261207e)
+- 내용: 방문자 구간 집계(지역·나이·점수·점수대·위험 유형, 조합·범위·기간 조회)와 검토 후 고친 것(커밋 `e909927`). 버전 20261207e, 저장 이름 `staywith-v35`. 자세한 내용은 `docs/2026-12-07-visit-counts.md`.
+- 올린 파일 13개: 지난번 12개 + `api/visit-groups.js`(새 파일).
+- API가 바뀌어서 `docker restart ror_api_en` 으로 다시 시작함.
+- 올리기 전: 서버 파일 12개가 커밋 `2991ff3` 와 같았음. 고치기 전 사본(`data_en/visits.json` 포함): `/root/backup/staywith-pre-20261207e-20261207-212552.tgz`(600).
+- 올린 뒤:
+  - 서버 파일 해시가 커밋과 일치하고, `/api/health` 200, 운영자 키 없이 `/api/visits/admin/groups` 403, 잘못된 구간 400, `Sec-GPC: 1` 구간은 세지 않음.
+  - 실제 사이트에서 `ror-visits.js?v=20261207e`, `staywith-v35`, 개인정보 방침의 "Visitor groups", 운영자 화면의 "By group"을 확인함. 서비스 워커·캐시를 지우고 다시 열어도 콘솔 오류 없음.
+  - `visits.json` 의 이번 달 구간 조합은 0개(시험 자료 넣지 않음).
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207e-20261207-212552.tgz --exclude=data_en/visits.json && rm api/visit-groups.js && docker restart ror_api_en`. 예전 코드는 `visits.json` 의 `groups` 를 무시함.
