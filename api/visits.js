@@ -8,9 +8,11 @@
    memory until the day ends so one address cannot fill the totals, and is never written down.
    A browser whose score is kept on the server also says once a month which groups it falls in (visit-groups.js): only
    the count of each combination of groups is kept (with the age in years and the index as a whole number), never the
-   nine type indices.
+   nine type indices. Each month's groups have a file of their own (visit-groups/YYYY-MM.json): a busy month rewrites
+   only its own file, and past months are read only when the operator asks for them.
    The figures are estimates: a cleared browser, a private window or a second device counts as another person. */
 'use strict';
+const fs = require('fs');
 const path = require('path');
 const { mapStore } = require('./store.js');
 const { sender } = require('./suggest.js');
@@ -35,6 +37,10 @@ const MAX_GROUP_KINDS = 200000;
 /* the operator's range parameters, and every parameter that is not a dimension */
 const RANGES = [['age', 'ageFrom', 'ageTo'], ['s', 'scoreFrom', 'scoreTo']];
 const QUERY_WORDS = new Set(['source', 'month', 'year', 'from', 'to', 'ageFrom', 'ageTo', 'scoreFrom', 'scoreTo']);
+/* where each month's groups are kept, next to visits.json */
+const GROUP_DIR = 'visit-groups';
+const GROUP_FILE = /^(\d{4}-(?:0[1-9]|1[0-2]))\.json$/;
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 function dayIn(tz, t) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
@@ -75,6 +81,48 @@ function init(dataDir, opts) {
   }
   const G = typeof o.gradeOf === 'function' && typeof o.weightsOf === 'function' ? GROUPS.make(Object.assign({ gradeOf: o.gradeOf, weightsOf: o.weightsOf }, placesOf(o.places))) : null;
   const scores = typeof o.scores === 'function' ? o.scores : () => [];
+
+  /* one store per month, opened when first written or asked for. A file exists only once a group was counted in it. */
+  const groupDir = path.join(dataDir, GROUP_DIR);
+  const groupStores = new Map();
+  function groupStore(month, create) {
+    if (groupStores.has(month)) return groupStores.get(month);
+    const file = path.join(groupDir, month + '.json');
+    if (!create && !fs.existsSync(file)) return null;
+    if (create) fs.mkdirSync(groupDir, { recursive: true });
+    const s = mapStore(file, 'visit groups ' + month), d = s.data;
+    if (!d.groups || typeof d.groups !== 'object' || Array.isArray(d.groups)) d.groups = {};
+    if (typeof d.kinds !== 'number') d.kinds = Object.keys(d.groups).length;
+    if (typeof d.over !== 'number') d.over = 0;
+    groupStores.set(month, s);
+    return s;
+  }
+  function groupMonths() {
+    let names = [];
+    try { names = fs.readdirSync(groupDir); } catch (e) { if (e.code !== 'ENOENT') console.log('visit groups: could not list (' + e.message + ')'); }
+    const months = new Set(names.map(f => (GROUP_FILE.exec(f) || [])[1]).filter(Boolean));
+    for (const [k, s] of groupStores) if (s.data.kinds > 0) months.add(k);
+    return Array.from(months).sort();
+  }
+  /* groups kept inside the visit totals before they had files of their own (the first day, 2026-12-07): added to the
+     month's file, which is written at once, and only then taken out of the totals, which are written at once too */
+  function moveGroupsOut() {
+    for (const [k, m] of Object.entries(data.months)) {
+      if (!m.groups || typeof m.groups !== 'object') continue;
+      const s = groupStore(k, true), d = s.data;
+      for (const key of Object.keys(m.groups)) {
+        if (typeof m.groups[key] !== 'number') continue;
+        if (!own(d.groups, key)) d.kinds++;
+        d.groups[key] = (d.groups[key] || 0) + m.groups[key];
+      }
+      d.over += m.groupsOver || 0;
+      s.saveNow();
+      if (!fs.existsSync(path.join(groupDir, k + '.json'))) { console.log('visit groups: could not move ' + k + ' out; left in the totals'); continue; }
+      delete m.groups; delete m.groupKinds; delete m.groupsOver;
+      st.saveNow();
+    }
+  }
+  moveGroupsOut();
 
   let capDay = '', perAddress = new Map();
   /* kind 'day' (a person's day), 'group' (a person's groups) or 'visit' (one opening), each with its own daily cap per address */
@@ -125,15 +173,15 @@ function init(dataDir, opts) {
     if (!g) return { error: 'group', code: 400 };
     const today = dayIn(tz, now()), month = today.slice(0, 7);
     if (!allow(ip, today, 'group')) return { ok: true, counted: false };
-    const m = data.months[month] || (data.months[month] = newMonth());
-    const groups = m.groups || (m.groups = {});
-    const key = G.keyOf(g);
-    if (!(key in groups)) {
-      if ((m.groupKinds || 0) >= MAX_GROUP_KINDS) { m.groupsOver = (m.groupsOver || 0) + 1; st.save(); return { ok: true, counted: false }; }
-      m.groupKinds = (m.groupKinds || 0) + 1;
+    let s;
+    try { s = groupStore(month, true); } catch (e) { console.log('visit groups: could not open ' + month + ' (' + e.message + ')'); return { ok: true, counted: false }; }
+    const d = s.data, key = G.keyOf(g);
+    if (!own(d.groups, key)) {
+      if (d.kinds >= MAX_GROUP_KINDS) { d.over++; s.save(); return { ok: true, counted: false }; }
+      d.kinds++;
     }
-    groups[key] = (groups[key] || 0) + 1;
-    st.save();
+    d.groups[key] = (d.groups[key] || 0) + 1;
+    s.save();
     return { ok: true, counted: true };
   }
 
@@ -145,7 +193,7 @@ function init(dataDir, opts) {
   function groups(q) {
     const o2 = q || {};
     if (!G) throw new Error('groups: no engine');
-    const months = Object.keys(data.months).filter(k => data.months[k].groupKinds > 0).sort();
+    const months = groupMonths();
     let from = o2.from || null, to = o2.to || null;
     for (const m of [from, to]) if (m !== null && !MONTH.test(m)) throw new Error('month: ' + m);
     if ((from === null) !== (to === null)) { from = from || to; to = from; }
@@ -156,9 +204,11 @@ function init(dataDir, opts) {
       const sum = new Map();
       for (const k of months) {
         if (k < from || k > to) continue;
-        const gs = data.months[k].groups || {};
+        const s = groupStore(k, false);
+        if (!s) continue;
+        const gs = s.data.groups;
         for (const key of Object.keys(gs)) sum.set(key, (sum.get(key) || 0) + gs[key]);
-        over += data.months[k].groupsOver || 0;
+        over += s.data.over;
       }
       rows = Array.from(sum, ([key, n]) => ({ g: G.fromKey(key), n }));
     } else if (o2.source === 'scores') {
@@ -245,7 +295,7 @@ function init(dataDir, opts) {
     return { timezone: tz, today, months, days, capPerAddress: PER_ADDRESS_PER_DAY, visitCapPerAddress: VISITS_PER_ADDRESS_PER_DAY };
   }
 
-  return { note, report, groups, query, flush: () => st.flush() };
+  return { note, report, groups, query, flush: () => { st.flush(); for (const s of groupStores.values()) s.flush(); } };
 }
 
 module.exports = { init, dayIn, PER_ADDRESS_PER_DAY, VISITS_PER_ADDRESS_PER_DAY };

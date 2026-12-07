@@ -88,3 +88,12 @@ The operator asked for "state and county" and then "시·군·구 in Korea too".
 - **Privacy**: county, exact age and score together can leave a cell of one person in a small county. Only the operator sees it, and nothing says who. The "Visitor groups" row, the ZIP code paragraph (where the county goes) and the note at the top were updated.
 - Version `20261207e` → `20261207f`, cache `staywith-v35` → `staywith-v36`.
 - Tests: `tools/us/visit-groups.test.js` (15), `visits-routes.test.js` checks a New York county end to end.
+
+## Follow-ups done (the same day)
+
+- **Per-address limits (`X-Forwarded-For`)**: checked on the servers. Each site has one proxy in front of the API (rorlabs.ai: Traefik 3.7, staywith.tech: Caddy 2.11), and neither trusts an `X-Forwarded-For` sent by the visitor: each writes the address it saw (no trusted proxies are set). So the limits could not be dodged as set up. To stay safe if a proxy ever appends instead, the **last** value (the proxy's) is now taken, not the first (`api/client-address.js`, used for every per-address limit).
+- **Group counts in files of their own**: a month's group counts are now kept in `visit-groups/YYYY-MM.json`, not in `visits.json`. A busy month rewrites only its own file; past months are read only when the operator asks.
+  - Groups found inside `visits.json` (the earlier layout) are moved out when the server starts: the month's file is written and checked first, then they are taken out of the totals, so nothing counts twice.
+  - Rolling back: the older code cannot read the month files, so group answers look empty (the totals stay). Back up `data_en/visit-groups/` with `visits.json`.
+- No page changed, so the version stays. Files to upload: `api/server.js`, `api/visits.js` and the new `api/client-address.js`.
+- Tests: `tools/us/visit-groups.test.js` (17), `client-address.test.js` (3).

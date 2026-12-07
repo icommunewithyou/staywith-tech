@@ -137,10 +137,48 @@ test('a visitor says its groups once a month; the totals keep combinations, neve
   assert.deepStrictEqual(r.months, ['2026-12']);
   assert.strictEqual(v.groups(v.query(q('source=visitors&month=2026-12&ageFrom=20&ageTo=30'))).n, 1);
   assert.strictEqual(v.groups(v.query(q('source=visitors&scoreFrom=120'))).n, 2, 'one end alone asks for that score exactly');
-  assert.strictEqual(v.report().months[0].visits, 0, 'saying a group is not another visit');
+  assert.deepStrictEqual(v.report().months, [], 'saying a group is not another visit');
   v.flush();
-  const text = fs.readFileSync(path.join(dir, 'visits.json'), 'utf8');
+  const text = fs.readFileSync(path.join(dir, 'visit-groups', '2026-12.json'), 'utf8');
   assert.ok(!/"idx"|"mi"|"M1":/.test(text), 'no index object on disk');
+  assert.strictEqual(JSON.parse(text).kinds, 2);
+});
+
+test("each month's groups are kept in a file of their own, so a busy month never rewrites the others", () => {
+  let t = Date.parse('2026-11-10T15:00:00Z');
+  const { dir, v } = fresh(null, () => t);
+  v.note({ group: raw(120) }, '1.1.1.1');
+  v.flush();
+  const nov = path.join(dir, 'visit-groups', '2026-11.json');
+  const before = fs.statSync(nov).mtimeMs, text = fs.readFileSync(nov, 'utf8');
+  t = Date.parse('2026-12-07T15:00:00Z');
+  fs.utimesSync(nov, new Date(0), new Date(0));
+  v.note({ group: raw(40, { age: 24 }) }, '1.1.1.2');
+  v.note({ visit: true }, '1.1.1.2');
+  v.flush();
+  assert.strictEqual(fs.statSync(nov).mtimeMs, 0, 'November is not written in December');
+  assert.strictEqual(fs.readFileSync(nov, 'utf8'), text);
+  assert.ok(before > 0);
+  assert.ok(!/groups/.test(fs.readFileSync(path.join(dir, 'visits.json'), 'utf8')), 'the visit totals hold no groups');
+  /* a server started again reads the months from their files */
+  const again = VISITS.init(dir, { now: () => t, tz: 'America/New_York', gradeOf: E.gradeOf, weightsOf, places: PLACES });
+  assert.strictEqual(again.groups(again.query(q('source=visitors&year=2026'))).n, 2);
+  assert.deepStrictEqual(again.groups({ source: 'visitors' }).months, ['2026-11', '2026-12']);
+});
+
+test('groups kept in the visit totals before they had files of their own are moved out, once', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'visit-groups-'));
+  const key = G.keyOf(G.group(raw(120)));
+  fs.writeFileSync(path.join(dir, 'visits.json'), JSON.stringify({ days: {}, months: { '2026-12': { active: 1, fresh: 1, app: 0, since: {}, visits: 1, optout: 0, visitDays: 1, nth: {}, groups: { [key]: 3 }, groupKinds: 1, groupsOver: 2 } } }));
+  const open = () => VISITS.init(dir, { now: at('2026-12-07T15:00:00Z'), tz: 'America/New_York', gradeOf: E.gradeOf, weightsOf, places: PLACES });
+  const v = open();
+  const r = v.groups({ source: 'visitors' });
+  assert.deepStrictEqual([r.n, r.notCounted], [3, 2]);
+  v.flush();
+  const main = JSON.parse(fs.readFileSync(path.join(dir, 'visits.json'), 'utf8'));
+  assert.ok(!('groups' in main.months['2026-12']) && !('groupKinds' in main.months['2026-12']), 'moved out of the totals');
+  assert.strictEqual(main.months['2026-12'].visits, 1, 'the visit totals stay');
+  assert.strictEqual(open().groups({ source: 'visitors' }).n, 3, 'opened again: not moved twice');
 });
 
 test('a period is a month, a year, or any months added together', () => {

@@ -23,6 +23,7 @@ const MAIL = require('./mail.js');
 const ACCOUNT = require('./account.js');
 const MODEL = require('./model.js');
 const { mapStore } = require('./store.js');
+const { clientAddress } = require('./client-address.js');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || '/data';
@@ -183,7 +184,7 @@ const server = http.createServer(async (req, res) => {
     res.setHeader("Access-Control-Max-Age", "86400");
   }
   if (req.method === "OPTIONS") { res.writeHead(origin && CORS_ORIGINS.has(origin) ? 204 : 403); return res.end(); }
-  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const ip = clientAddress(req.headers['x-forwarded-for'], req.socket.remoteAddress);
   if (limited(ip)) return json(res, 429, { error: 'rate' });
   try {
     if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, engine: E.VERSION, model: MODEL.version(), records: Object.keys(store).length });
