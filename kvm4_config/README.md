@@ -363,3 +363,13 @@
   - 실제 사이트에서 `ror-visits.js?v=20261207e`, `staywith-v35`, 개인정보 방침의 "Visitor groups", 운영자 화면의 "By group"을 확인함. 서비스 워커·캐시를 지우고 다시 열어도 콘솔 오류 없음.
   - `visits.json` 의 이번 달 구간 조합은 0개(시험 자료 넣지 않음).
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207e-20261207-212552.tgz --exclude=data_en/visits.json && rm api/visit-groups.js && docker restart ror_api_en`. 예전 코드는 `visits.json` 의 `groups` 를 무시함.
+
+## 배포 기록 (2026-12-07, 여섯 번째) — 주·카운티까지 세기(20261207f)
+- 내용: 방문자 구간을 주와 카운티(FIPS)까지 세기(커밋 `5a7dc5e`). 버전 20261207f, 저장 이름 `staywith-v36`. 자세한 내용은 `docs/2026-12-07-visit-counts.md`.
+- 올린 파일 14개: 지난번 13개 + `site_en/assets/ror-onboard.js`(주석만 바뀜). 서버의 `api/us/counties.json`(카운티 목록)은 이미 있어 그대로 씀.
+- API가 바뀌어서 `docker restart ror_api_en` 으로 다시 시작함. 카운티 목록을 못 읽었다는 기록 없음.
+- 올리기 전: 서버 파일이 커밋 `e909927` 과 같았음(다른 세션이 고치는 중인 `ror-account.js`, `ror-site.css` 도 같아서 이번에 올리지 않음). 고치기 전 사본(`data_en/visits.json` 포함): `/root/backup/staywith-pre-20261207f-20261207-214547.tgz`(600).
+- 올린 뒤:
+  - 서버 파일 해시가 커밋과 일치하고, `/api/health` 200, 운영자 키 없이 구간 조회 403, 카운티가 숫자로 온 구간 400, `Sec-GPC: 1` 구간은 세지 않음.
+  - 실제 사이트에서 `ror-visits.js?v=20261207f`(카운티 번호를 보내는 코드), `staywith-v36`, 처리방침의 "your state and county", 운영자 화면의 "County" 칸을 확인함. 서비스 워커·캐시를 지우고 다시 열어도 콘솔 오류 없음. 시험 자료 넣지 않음.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207f-20261207-214547.tgz --exclude=data_en/visits.json && docker restart ror_api_en`.
