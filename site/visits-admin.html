@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Visits · operator</title>
 <link rel="icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261207d">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261207e">
 <style>
   body{padding:32px 0 80px}
   .adm{max-width:860px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
@@ -26,6 +26,15 @@
   .adm-tbl th{font-size:12px;color:var(--muted);font-weight:700}
   .adm-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 8px}
   .adm-fine{font-size:13px;color:var(--muted);line-height:1.6}
+  .adm-filters{display:flex;flex-wrap:wrap;gap:10px}
+  .adm-filters label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
+  .adm-filters select,.adm-filters input{min-height:44px;min-width:130px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+  .adm-filters input[type=number]{width:120px;min-width:0}
+  .adm-filters details{flex-basis:100%}
+  .adm-filters summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}
+  .adm-filters details>div{display:flex;flex-wrap:wrap;gap:10px;padding-top:6px}
+  .adm-count{font-size:16px;font-weight:800}
+  .adm-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 </style>
 </head>
 <body>
@@ -46,8 +55,10 @@
     <h2>Last 30 days</h2>
     <div class="adm-wrap"><table class="adm-tbl" id="days"></table></div>
     <p class="adm-fine" id="how"></p>
+    <h2>By group (region, age, score band, risk type)</h2>
+    <div id="groups"></div>
   </div>
 </main>
-<script src="/assets/visits-admin.js?v=20261207d"></script>
+<script src="/assets/visits-admin.js?v=20261207e"></script>
 </body>
 </html>

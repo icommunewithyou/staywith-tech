@@ -10,7 +10,8 @@
                         wrn.js polls 기상특보 every 10 min and alerts people in areas under a 경보 (max 2/day each).
    /api/places/*      : phone ↔ PC sync of home/work district names via a one-time 6-digit code (places.js).
    /api/account/*     : ID + recovery (account.js); mail via Resend when RESEND_API_KEY is set (mail.js).
-   /api/visits        : each page opening and once a day per browser, added to day and month totals; /api/visits/admin shows them (visits.js). */
+   /api/visits        : each page opening and once a day per browser, added to day and month totals; once a month the groups of
+                        a browser that has a score (visit-groups.js). /api/visits/admin and /api/visits/admin/groups show them (visits.js). */
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -92,7 +93,8 @@ const OFFERS_MIN_COUNT = require('./offers.js').MIN_COUNT;
 const offers = require('./offers.js').init(DATA_DIR);
 const inquiry = require('./inquiry.js').init(DATA_DIR);
 /* visit counts with nobody in them: day and month totals only (visits.js) */
-const visits = require('./visits.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'America/New_York' });
+/* visitors by group use the engine's score bands and each country's weights, and can also group the saved scores */
+const visits = require('./visits.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'America/New_York', gradeOf: E.gradeOf, weightsOf: (country) => E.weights(country), regions: Object.keys(E.KR_REGIONS), scores: () => Object.values(store) });
 /* who is writing, when a signed-in browser names its account: the account's lookup key if its token checks out */
 function senderOf(b) {
   const a = b && b.account;
@@ -235,6 +237,12 @@ const server = http.createServer(async (req, res) => {
       const optout = req.headers['sec-gpc'] === '1' || req.headers['dnt'] === '1';
       const r = visits.note(await readBody(req, 1024), ip, { optout });
       return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
+    }
+    if (url.pathname === '/api/visits/admin/groups') {
+      if (!operator(req, res, ip)) return;
+      if (req.method !== 'GET') return json(res, 404, { error: 'not found' });
+      try { return json(res, 200, visits.groups(visits.query(url.searchParams))); }
+      catch (e) { return json(res, 400, { error: 'query', why: String(e.message).slice(0, 80) }); }
     }
     if (url.pathname === '/api/visits/admin') {
       if (!operator(req, res, ip)) return;

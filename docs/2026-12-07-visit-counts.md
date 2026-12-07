@@ -27,6 +27,22 @@ Asked for: count the days and the number of visits, and count browsers with GPC 
 - Version `20261207c` → `20261207d`, cache `staywith-v33` → `staywith-v34`.
 - Tests: `tools/us/visits.test.js` (21) and `visits-routes.test.js` (2, including the GPC and DNT headers). All 714 pass.
 
+## Visitor groups (added the same day, 20261207e)
+
+Asked for: count visitors by region, score band, each of the 9 risk types and age, separately but combinable; ages and scores as exact values and ranges (e.g. 24–32); periods by year, month and any chosen months.
+
+- **Two sources**: (1) visitors in a month or chosen period, (2) every saved score. (2) only groups the existing `scores.json` on request.
+- **What a visitor's browser sends** (`site/assets/ror-visits.js`): only a browser whose index is kept on the server (`state.synced`, which on this site needs the consent box), once a month: `{group: {country, region, age, idx, mi}}`, without the token. Browsers that send GPC or DNT never send it, and the server refuses it when the request carries `Sec-GPC`/`DNT`. The browser writes the month (`gm`) **before** sending, so a group is never counted twice (one cut off mid-way is lost for that month). It tries 3 seconds after the page loads and again when the page is left.
+- **What the server keeps** (`api/visit-groups.js`): country, region (kept only when it is one of the engine's 17 Korean province names; anything else or none is `?`, so nobody can fill the region list with names of their own), age in years and its 10-year band, the score (index rounded) and its band (six steps), the biggest risk type, and each type's band. The area index values are dropped. A type's band is its index ÷ its weight (this site: the country's weights), split at the same edges as the total (50, 75, 100, 150, 300). Only the **number of people in each combination** is added per month (`months[m].groups`), up to 200,000 combinations a month (beyond that counted in `groupsOver`).
+- **Asking** (`GET /api/visits/admin/groups`, operator key): `source=visitors|scores`; period `month=YYYY-MM`, `year=YYYY` or `from=YYYY-MM&to=YYYY-MM`; values `c r a g t M1…M9`; ranges `ageFrom ageTo scoreFrom scoreTo` (one end alone asks for that number). Answer: how many match, the spread on every dimension, and the lowest, middle and highest age and score.
+- **Periods**: visitors over several months are the months added together; someone who came in two months counts twice (the page says so). Saved scores are picked by the month they were last saved.
+- **Limits**: saved scores hold only the age band, so they cannot be picked by age (the server answers 400; the page hides those boxes). U.S. answers have no region, so they show as Unknown. People who already keep an index are counted from their first visit after this goes live.
+- **Privacy policy**: a "Visitor groups" row in section 3; operator statistics in the "Inferences" row; section 8 storage; the note at the top. Age in years is new (the index record holds the age band only), so it is named.
+- Version `20261207d` → `20261207e`, cache `staywith-v34` → `staywith-v35`.
+- **Fixed after review**: (1) regions were any letters; now only the known provinces are kept. (2) When the visit's answer came back after the 3-second group ping, saving it wiped the "said this month" mark, so the group could be sent twice; the mark is now kept (`keepSaid`). The band comes from the unrounded index and the score is rounded, so 49.6 is score 50 in band "safe+" (the same band the visitor saw).
+- **Left to do**: the server takes the first `X-Forwarded-For` value as the address, so if the proxy only appends to it, the per-address limit (500 a day) can be dodged (older code). Group counts are kept for every month and never pruned (about 14 MB for a month at the 200,000 cap); with heavy traffic they should move to their own file or old months should be compacted.
+- Tests: `tools/us/visit-groups.test.js` (12) and `visits-routes.test.js` (3).
+
 ## Where to see it
 
 Open `/visits-admin.html` and enter the operator key. It shows:

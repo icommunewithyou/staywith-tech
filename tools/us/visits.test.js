@@ -83,7 +83,8 @@ test('the browser keeps only dates and a day count and sends nothing that names 
 
 test('a browser that asks not to be tracked keeps nothing and sends only "one visit"', () => {
   const src = read('assets/ror-visits.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  const branch = src.slice(src.indexOf('if (optedOut('), src.indexOf('var saved'));
+  const body = src.slice(src.indexOf('function run(w)'));
+  const branch = body.slice(body.indexOf('if (optedOut('), body.indexOf('var saved'));
   assert.match(branch, /send\(w, \{ visit: true, optout: true \}\)/);
   assert.ok(!/localStorage/.test(branch), 'storage is not touched for such a browser');
 });

@@ -6,11 +6,15 @@
    Sec-GPC / DNT request header) keeps nothing and only adds one visit, never a person.
    This file only adds to day and month totals. No ID, cookie, address or device detail is kept; the address is held in
    memory until the day ends so one address cannot fill the totals, and is never written down.
+   A browser whose score is kept on the server also says once a month which groups it falls in (visit-groups.js): only
+   the count of each combination of groups is kept (with the age in years and the index as a whole number), never the
+   nine type indices.
    The figures are estimates: a cleared browser, a private window or a second device counts as another person. */
 'use strict';
 const path = require('path');
 const { mapStore } = require('./store.js');
 const { sender } = require('./suggest.js');
+const GROUPS = require('./visit-groups.js');
 
 const DAY_MS = 24 * 3600000;
 /* one address is often many people (an office, a phone carrier), so the caps are for a crowd, not for one person */
@@ -26,6 +30,11 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAYS_SHOWN = 30;
 /* how many came on how many days of a month, in these groups */
 const SPREAD = [[1, 1], [2, 3], [4, 7], [8, 14], [15, 31]];
+/* combinations of groups kept in one month; past that, a group is not counted (the month says how many were not) */
+const MAX_GROUP_KINDS = 200000;
+/* the operator's range parameters, and every parameter that is not a dimension */
+const RANGES = [['age', 'ageFrom', 'ageTo'], ['s', 'scoreFrom', 'scoreTo']];
+const QUERY_WORDS = new Set(['source', 'month', 'year', 'from', 'to', 'ageFrom', 'ageTo', 'scoreFrom', 'scoreTo']);
 
 function dayIn(tz, t) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
@@ -57,15 +66,18 @@ function init(dataDir, opts) {
   if (!data.days || typeof data.days !== 'object') data.days = {};
   if (!data.months || typeof data.months !== 'object') data.months = {};
   carryOver(data);
+  /* the engine's bands and weights (server.js); without them group pings are refused */
+  const G = typeof o.gradeOf === 'function' && typeof o.weightsOf === 'function' ? GROUPS.make({ gradeOf: o.gradeOf, weightsOf: o.weightsOf, regions: o.regions }) : null;
+  const scores = typeof o.scores === 'function' ? o.scores : () => [];
 
   let capDay = '', perAddress = new Map();
-  /* kind 'day' (a person's day) or 'visit' (one opening), each with its own daily cap per address */
+  /* kind 'day' (a person's day), 'group' (a person's groups) or 'visit' (one opening), each with its own daily cap per address */
   function allow(ip, today, kind) {
     if (today !== capDay) { capDay = today; perAddress = new Map(); }
     const k = sender(ip), seen = perAddress.get(k);
     if (!seen && perAddress.size >= MAX_ADDRESSES) return false;
-    const c = seen || { day: 0, visit: 0 };
-    if (c[kind] >= (kind === 'day' ? PER_ADDRESS_PER_DAY : VISITS_PER_ADDRESS_PER_DAY)) return false;
+    const c = seen || { day: 0, visit: 0, group: 0 };
+    if (c[kind] >= (kind === 'visit' ? VISITS_PER_ADDRESS_PER_DAY : PER_ADDRESS_PER_DAY)) return false;
     c[kind]++; perAddress.set(k, c);
     return true;
   }
@@ -78,12 +90,13 @@ function init(dataDir, opts) {
   /* signals: what the request itself says, { optout: true } when it carried Sec-GPC: 1 or DNT: 1 */
   function note(b, ip, signals) {
     /* a page from before visits were counted sends { day: true, ... } without "visit" */
-    if (!b || typeof b !== 'object' || (b.visit !== true && b.day !== true)) return { error: 'body', code: 400 };
+    if (!b || typeof b !== 'object' || (b.visit !== true && b.day !== true && b.group === undefined)) return { error: 'body', code: 400 };
+    const optout = b.optout === true || !!(signals && signals.optout);
+    if (b.group !== undefined) return noteGroup(b.group, ip, optout);
     const today = dayIn(tz, now()), month = today.slice(0, 7);
     if (!allow(ip, today, 'visit')) return { ok: true, counted: false };
     const d = data.days[today] || (data.days[today] = newDay());
     const m = data.months[month] || (data.months[month] = newMonth());
-    const optout = b.optout === true || !!(signals && signals.optout);
     if (optout) {
       d.optout++; m.optout++;
       prune(); st.save();
@@ -97,6 +110,79 @@ function init(dataDir, opts) {
     }
     prune(); st.save();
     return { ok: true, counted };
+  }
+
+  /* a person's groups for this month: one more in that combination. Not a visit of its own. */
+  function noteGroup(raw, ip, optout) {
+    if (optout) return { ok: true, counted: false, optout: true };
+    const g = G && G.group(raw);
+    if (!g) return { error: 'group', code: 400 };
+    const today = dayIn(tz, now()), month = today.slice(0, 7);
+    if (!allow(ip, today, 'group')) return { ok: true, counted: false };
+    const m = data.months[month] || (data.months[month] = newMonth());
+    const groups = m.groups || (m.groups = {});
+    const key = G.keyOf(g);
+    if (!(key in groups)) {
+      if ((m.groupKinds || 0) >= MAX_GROUP_KINDS) { m.groupsOver = (m.groupsOver || 0) + 1; st.save(); return { ok: true, counted: false }; }
+      m.groupKinds = (m.groupKinds || 0) + 1;
+    }
+    groups[key] = (groups[key] || 0) + 1;
+    st.save();
+    return { ok: true, counted: true };
+  }
+
+  /* how many fell in the groups asked for: q = { source: 'visitors' | 'scores', from, to (months, both included; for
+     visitors, the latest month with groups when left out; for saved scores, every score when left out), filter:
+     { dim: value }, ranges: { age: [from, to], s: [from, to] } }.
+     Visitors over several months are the months added together: someone who came in three of them counts three times.
+     A saved score belongs to the month it was last saved. */
+  function groups(q) {
+    const o2 = q || {};
+    if (!G) throw new Error('groups: no engine');
+    const months = Object.keys(data.months).filter(k => data.months[k].groupKinds > 0).sort();
+    let from = o2.from || null, to = o2.to || null;
+    for (const m of [from, to]) if (m !== null && !MONTH.test(m)) throw new Error('month: ' + m);
+    if ((from === null) !== (to === null)) { from = from || to; to = from; }
+    if (from !== null && from > to) throw new Error('period: the start is after the end');
+    let rows, over = 0;
+    if (o2.source === 'visitors') {
+      if (from === null) { from = to = months[months.length - 1] || dayIn(tz, now()).slice(0, 7); }
+      const sum = new Map();
+      for (const k of months) {
+        if (k < from || k > to) continue;
+        const gs = data.months[k].groups || {};
+        for (const key of Object.keys(gs)) sum.set(key, (sum.get(key) || 0) + gs[key]);
+        over += data.months[k].groupsOver || 0;
+      }
+      rows = Array.from(sum, ([key, n]) => ({ g: G.fromKey(key), n }));
+    } else if (o2.source === 'scores') {
+      /* a saved score holds only the 10-year age band, so an age cannot be asked of it */
+      if (o2.ranges && o2.ranges.age) throw new Error('age: saved scores hold only the age band');
+      rows = [];
+      for (const rec of scores()) {
+        const m = typeof rec.updated_at === 'string' ? rec.updated_at.slice(0, 7) : '';
+        if (from !== null && !(m >= from && m <= to)) continue;
+        const g = G.fromScore(rec); if (g) rows.push({ g, n: 1 });
+      }
+    } else throw new Error('source');
+    return Object.assign({ source: o2.source, from, to, months, notCounted: over }, G.count(rows, o2.filter, o2.ranges));
+  }
+
+  /* the operator page's question as URL parameters: source; the period as month=YYYY-MM, year=YYYY or from/to months;
+     a value per dimension; ageFrom/ageTo and scoreFrom/scoreTo (one end alone asks for that number exactly) */
+  function query(params) {
+    const filter = {}, ranges = {};
+    const num = (k) => { const v = params.get(k); if (v === null || v === '') return null; if (!/^\d{1,6}$/.test(v)) throw new Error('number: ' + k); return +v; };
+    for (const [k, v] of params) if (!QUERY_WORDS.has(k) && v !== '') filter[k] = v;
+    for (const [dim, from, to] of RANGES) {
+      const a = num(from), b = num(to);
+      if (a !== null || b !== null) ranges[dim] = [a !== null ? a : b, b !== null ? b : a];
+    }
+    const year = params.get('year') || '', month = params.get('month') || '';
+    let from = params.get('from') || null, to = params.get('to') || null;
+    if (month) from = to = month;
+    else if (year) { if (!/^\d{4}$/.test(year)) throw new Error('year'); from = year + '-01'; to = year + '-12'; }
+    return { source: params.get('source') || 'visitors', from, to, filter, ranges };
   }
 
   function countDay(b, d, m, month) {
@@ -153,7 +239,7 @@ function init(dataDir, opts) {
     return { timezone: tz, today, months, days, capPerAddress: PER_ADDRESS_PER_DAY, visitCapPerAddress: VISITS_PER_ADDRESS_PER_DAY };
   }
 
-  return { note, report, flush: () => st.flush() };
+  return { note, report, groups, query, flush: () => st.flush() };
 }
 
 module.exports = { init, dayIn, PER_ADDRESS_PER_DAY, VISITS_PER_ADDRESS_PER_DAY };

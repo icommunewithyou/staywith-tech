@@ -5,6 +5,9 @@
    it, and that first month.
    A browser that asks not to be tracked (Global Privacy Control, Do Not Track) keeps nothing and only says "one visit":
    it is counted as a visit, never as a person.
+   Once a month, a browser whose score is kept on the server also says which groups it falls in: its country, 시·도, age
+   in years and the index values the score already sends, without its token. The server keeps only how many fell in each
+   group (api/visit-groups.js). A browser that asks not to be tracked never does this.
    Nothing else is read or sent: no ID, cookie, account or device detail. The server only adds to day and month totals
    (api/visits.js). */
 (function (root) {
@@ -13,6 +16,8 @@
   /* the site's own calendar: the server counts days in the same zone */
   var ZONE = 'America/New_York';
   var DAY = /^\d{4}-\d{2}-\d{2}$/, MONTH = /^\d{4}-\d{2}$/;
+  /* the page's own scripts are given a moment to work out the score before the groups are read */
+  var GROUP_WAIT_MS = 3000;
 
   function dayIn(zone, t) {
     return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
@@ -32,10 +37,17 @@
     /* days counted so far this month; a value saved before days were counted is taken as one */
     var before = sameMonth ? (typeof saved.n === 'number' && saved.n >= 1 && saved.n <= 31 ? Math.floor(saved.n) : 1) : 0;
     var n = Math.min(31, before + 1);
-    return {
-      ping: { visit: true, day: true, month: !sameMonth, fresh: !ok, since: since, nth: n },
-      save: { last: today, since: since, n: n },
-    };
+    var save = { last: today, since: since, n: n };
+    /* the month the groups were said is kept for the rest of that month only */
+    if (sameMonth && MONTH.test(saved.gm || '')) save.gm = saved.gm;
+    return { ping: { visit: true, day: true, month: !sameMonth, fresh: !ok, since: since, nth: n }, save: save };
+  }
+
+  /* the groups may have been said while the visit's answer was on its way: what is saved then keeps that month, so
+     they are never sent twice in it */
+  function keepSaid(now, save) {
+    if (now && typeof now === 'object' && MONTH.test(now.gm || '') && now.gm === save.last.slice(0, 7) && save.gm !== now.gm) return Object.assign({}, save, { gm: now.gm });
+    return save;
   }
 
   /* the app shell reaches the server at another origin (window.ROR_API_BASE); the web site is same-origin */
@@ -45,19 +57,55 @@
       .then(function (res) { return res.ok ? res.json() : null; });
   }
 
+  function read(w) { try { return JSON.parse(w.localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+
+  /* the groups this browser falls in, from the score the page has worked out. Only when that score is already kept on
+     the server (the visitor agreed to it; state.synced), so nothing leaves the device that the visitor had not agreed to
+     send. No score, or not kept: nothing to say. */
+  function groupOf(w) {
+    var R = w.RORLabs, st = R && R._ && R._.state;
+    var r = st && (st.r2 || st.r1), s1 = st && st.s1;
+    if (!r || !s1 || !st.synced || typeof r.idx !== 'number' || !r.mi) return null;
+    var age = Math.floor(+s1.age);
+    if (!(age > 0)) return null;
+    return { country: s1.country || 'KR', region: s1.sido || s1.regionName || '', age: age, idx: r.idx, mi: r.mi };
+  }
+
+  /* once a month. The month is written down before sending, so a page closing mid-way can lose one but never count
+     one twice. Tried a moment after the page loads, and again when it is left (a score worked out or unlocked meanwhile). */
+  function tellGroup(w) {
+    var saved = read(w), month = dayIn(ZONE, Date.now()).slice(0, 7);
+    if (!saved || saved.last.slice(0, 7) !== month || saved.gm === month) return;
+    var g = groupOf(w);
+    if (!g) return;
+    saved.gm = month;
+    try { w.localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { return; }
+    send(w, { group: g }).catch(function () { /* lost for this month */ });
+  }
+  function laterGroups(w) {
+    var go = function () { try { tellGroup(w); } catch (e) { /* the page changed under us */ } };
+    if (w.document && w.document.readyState === 'complete') w.setTimeout(go, GROUP_WAIT_MS);
+    else w.addEventListener('load', function () { w.setTimeout(go, GROUP_WAIT_MS); });
+    w.addEventListener('pagehide', go);
+    if (w.document) w.document.addEventListener('visibilitychange', function () { if (w.document.visibilityState === 'hidden') go(); });
+  }
+
   function run(w) {
     if (optedOut(w.navigator)) { send(w, { visit: true, optout: true }).catch(function () { /* offline or blocked */ }); return; }
-    var saved = null;
-    try { saved = JSON.parse(w.localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+    var saved = read(w);
     var r = decide(saved, dayIn(ZONE, Date.now()));
     send(w, r.ping)
       /* remembered only once the server has it, so a day opened while offline is counted on the next opening;
          nothing is remembered when the server took this as a do-not-track visit */
-      .then(function (d) { if (d && !d.optout && r.save !== saved) { try { w.localStorage.setItem(KEY, JSON.stringify(r.save)); } catch (e) { /* storage is off */ } } })
+      .then(function (d) {
+        if (!d || d.optout || r.save === saved) return;
+        try { w.localStorage.setItem(KEY, JSON.stringify(keepSaid(read(w), r.save))); } catch (e) { /* storage is off */ }
+      })
       .catch(function () { /* offline or blocked: tried again next time */ });
+    laterGroups(w);
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { decide: decide, dayIn: dayIn, optedOut: optedOut };
+  if (typeof module === 'object' && module.exports) module.exports = { decide: decide, dayIn: dayIn, optedOut: optedOut, groupOf: groupOf, keepSaid: keepSaid };
   /* some browsers throw on merely touching localStorage when it is switched off: then only visits of that kind are lost */
   else if (root && root.fetch) { try { if (optedOut(root.navigator) || root.localStorage) run(root); } catch (e) { /* storage is off */ } }
 })(typeof window !== 'undefined' ? window : null);

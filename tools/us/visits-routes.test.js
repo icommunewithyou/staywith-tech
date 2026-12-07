@@ -68,4 +68,22 @@ test('only the operator reads the totals', async () => {
   assert.strictEqual(month.optout, 2);
   assert.ok(Array.isArray(r.data.days));
   assert.ok(typeof r.data.timezone === 'string');
+  assert.strictEqual((await call('GET', '/api/visits/admin/groups', { ip: '198.51.100.32' })).status, 403);
+});
+
+test('a browser that has a score says its groups; only the operator reads them', async () => {
+  const mi = { M1: 16, M2: 14, M3: 10, M4: 16, M5: 10, M6: 10, M7: 8, M8: 8, M9: 8 };
+  const said = await call('POST', '/api/visits', { body: { group: { country: 'KR', region: '서울특별시', age: 47, idx: 100, mi }, app: false }, headers: { Origin: 'https://staywith.tech' } });
+  assert.strictEqual(said.status, 200);
+  assert.strictEqual(said.data.counted, true);
+  const refused = await call('POST', '/api/visits', { body: { group: { country: 'KR', region: '서울특별시', age: 47, idx: 100, mi }, app: false }, headers: { Origin: 'https://staywith.tech', 'Sec-GPC': '1' } });
+  assert.strictEqual(refused.data.counted, false);
+  const r = await call('GET', '/api/visits/admin/groups?source=visitors&a=40-49&ageFrom=40&ageTo=50&scoreFrom=90&scoreTo=110', { headers: { 'X-Admin-Key': KEY } });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.data.n, 1);
+  assert.deepStrictEqual(r.data.by.r, { '서울특별시': 1 });
+  const s = await call('GET', '/api/visits/admin/groups?source=scores', { headers: { 'X-Admin-Key': KEY } });
+  assert.strictEqual(s.status, 200);
+  assert.strictEqual(s.data.source, 'scores');
+  assert.strictEqual((await call('GET', '/api/visits/admin/groups?source=visitors&zz=1', { headers: { 'X-Admin-Key': KEY } })).status, 400);
 });
