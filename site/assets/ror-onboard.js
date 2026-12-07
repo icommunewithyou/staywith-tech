@@ -106,7 +106,7 @@
     s1Title:'8 questions', step:function(i){return 'Question '+i+' of 8';},
     q:[
       {type:'agesex',t:'How old are you, and what’s your sex?',hint:'Type your age or choose it from the list.',ph:'e.g., 47',pick:'Choose from list',sex:['Male','Female']},
-      {type:'zip',t:'What’s your ZIP code?',hint:'We use it to find public statistics for your county. The lookup happens on your device, so your ZIP code isn’t sent to us.',ph:'ZIP code',wait:'Loading the ZIP code list…',none:'We couldn’t find that ZIP code. Check the number, or pick an area type below.',fail:'We couldn’t load the ZIP code list, so pick the type of area you live in.',stateOnly:' (state average)',alt:'Outside the U.S., or prefer not to say? Pick an area type instead',altT:'What kind of area do you live in?',altBack:'Use my ZIP code instead',o:['Big city (downtown)','Suburbs','Mid-size city','Small town','Rural area']},
+      {type:'zip',t:'What’s your ZIP code?',hint:'We use it to find public statistics for your county. The lookup happens on your device, so your ZIP code isn’t sent to us.',ph:'ZIP code',wait:'Loading the ZIP code list…',none:'We couldn’t find that ZIP code. Check the number, or pick an area type below.',fail:'We couldn’t load the ZIP code list, so pick the type of area you live in.',stateOnly:' (state average)',alt:'Outside the U.S., or prefer not to say? Pick an area type instead',altT:'What kind of area do you live in?',altBack:'Use my ZIP code instead',find:'Find ZIP', findT:'Find your ZIP code', findX:'Close', findLead:'Pick your state and county, then tap a ZIP code. We only use it to find your county, so any ZIP code in your county gives the same result. The list is on your device, and the ZIP code you pick is not sent to us.', findState:'State or territory', findCounty:'County', findCodes:'ZIP codes in this county', findFail:'We couldn’t load the ZIP code list. Try again in a moment.', findUsps:'Need the ZIP code for an exact address? Look it up at USPS.com (opens in a new tab)',o:['Big city (downtown)','Suburbs','Mid-size city','Small town','Rural area']},
       {type:'opts',t:'What do you do for work?',o:['Office / admin','Professional (medical, legal, finance)','Tech / engineering','Sales / customer service','Education / research','Healthcare / caregiving','Trades / manufacturing / construction','Driving / delivery / trucking','Self-employed / small business','Government / public sector','Creative / freelance','Student','Stay-at-home parent / homemaker','Unemployed / job hunting','Retired']},
       {type:'opts',t:'Who do you live with?',o:['I live alone','Spouse or partner','Spouse/partner + 1 child','Spouse/partner + 2 or more kids','Parents','Spouse/partner + parents','Spouse/partner, parents + 1 child','Spouse/partner, parents + 2 or more kids']},
       {type:'income',t:'What’s your monthly income?',hint:'Before taxes, in dollars. Type a number or choose a range.',ph:'e.g., 5200',unit:'$ / month',pick:'Choose a range',brackets:[['Under $2,000',1500],['$2,000–$3,000',2500],['$3,000–$4,000',3500],['$4,000–$5,000',4500],['$5,000–$7,000',6000],['$7,000–$10,000',8500],['$10,000–$15,000',12000],['$15,000+',18000]]},
@@ -257,6 +257,14 @@
   '.ob-lbl{font-size:12px;color:var(--muted,#5C5C66);margin:10px 0 6px;font-weight:700}.ob-field{display:flex;flex-direction:column}.ob-field .ob-lbl{margin-top:0}.ob-field .u{font-size:11px;color:var(--muted,#5C5C66);margin-top:4px}'+
   '.ob-ft{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}'+
   '.ob-b{border-radius:999px;padding:12px 20px;font:inherit;font-weight:700;font-size:15px;border:2px solid transparent;cursor:pointer;white-space:nowrap}'+
+  /* a button whose words are a sentence wraps inside its box instead of running off a phone screen */
+  '.ob-b.wrap{white-space:normal;max-width:100%;text-align:left;line-height:1.35;border-radius:18px}'+
+  '.ob-zrow{display:flex;gap:10px;align-items:center}.ob-zrow .ob-num{flex:1;min-width:0}.ob-zrow .ob-b{flex:none}'+
+  '.ob-zl{position:fixed;inset:0;z-index:61;background:rgba(17,14,34,.55);display:flex;align-items:center;justify-content:center;padding:16px}'+
+  '.ob-zl-m{width:min(480px,100%);max-height:86vh;max-height:86dvh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#141414);border:1px solid var(--line,#E4E4EA);border-radius:20px;padding:22px 20px 18px;position:relative;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.35)}'+
+  '.ob-zl-m .ob-q{margin:0}.ob-zl-m .ob-x{position:sticky;top:0;right:auto;justify-self:end;margin:-8px -6px -4px 0}.ob-zl-list[hidden]{display:none}.ob-zl-m .ob-h{margin:0}.ob-zl-list{display:flex;flex-wrap:wrap;gap:8px;max-height:216px;overflow:auto;padding:2px}'+
+  '.ob-zl-list button{min-width:78px;min-height:44px;border:1.5px solid var(--line,#E4E4EA);background:var(--surface,#fff);color:var(--ink,#141414);border-radius:12px;font:inherit;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}'+
+  '.ob-zl-list button:hover{border-color:var(--navy,#3F39FC)}.ob-zl-list button:focus-visible,.ob-zl-m a:focus-visible{outline:3px solid var(--blue,#3F39FC);outline-offset:2px}.ob-zl-m a{color:var(--navy,#3F39FC);font-size:14px;text-underline-offset:3px}'+
   '.ob-b.pri{background:var(--accent,#DAE0FE);color:var(--accent-ink,#1A1466)}.ob-b.pri:disabled{opacity:.45;cursor:not-allowed}.ob-b.gh{background:transparent;border-color:var(--line,#E4E4EA);color:var(--ink,#141414)}.ob-b.nv{background:var(--navy,#3F39FC);color:#fff}.ob-b.bad{background:var(--bad,#C63B3B);color:#fff}.ob-b.sm{padding:8px 14px;font-size:13px}'+
   '.ob-res{text-align:center}.ob-big{font-size:clamp(34px,7.4vw,58px);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums}'+
   '.ob-sub{font-size:15px;font-weight:600;color:var(--muted);margin-top:8px}.ob-delta{font-size:15px;font-weight:700;margin-top:4px}.ob-delta.up{color:var(--good,#1C8E5A)}.ob-delta.dn{color:var(--bad,#C63B3B)}.ob-src a.fi{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;color:var(--navy,#3F39FC);text-decoration:underline}.ob-chg{margin-top:14px;border-top:1px solid var(--line,#E4E4EA);padding-top:12px;text-align:left}.ob-chg .k{font-size:12px;font-weight:700;color:var(--muted,#5C5C66);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}.ob-chg .r{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line,#E4E4EA)}.ob-chg .r b{font-size:14px}.ob-chg .r .v{font-size:13px;font-weight:700;white-space:nowrap}.ob-chg .r .v.up{color:var(--good,#1C8E5A)}.ob-chg .r .v.dn{color:var(--bad,#C63B3B)}.ob-chg .r small{grid-column:1/-1;color:var(--muted,#5C5C66);font-size:12px}.ob-chg p{margin:8px 0 0;font-size:13px;color:var(--muted,#5C5C66)}'+
@@ -412,6 +420,51 @@
     if(!st)return null;
     return {fips:f,name:c[0]||null,st:st,d:dz[0],dl:dz[1],u:u[0],j:j[0],jl:j[1],h:h[0],hl:h[1],nh:D.r.meta.natHealth,a:air[0]!=null?air[0]:null,am:air[1]!=null?air[1]:null,ab:air[2]!=null?air[2]:null,p:s[5]!=null?s[5]:null,c:Array.isArray(cr[0])?cr[0][0]:null,cl:cr[1]};
   }
+  /* ---- "Find ZIP": a small window over the ZIP question for someone who does not know the code. State → county → the ZIP codes of that county,
+     all from the two files the question already uses, so the code the person picks is not sent anywhere. Any code of a county gives the same row (usRowFips). ---- */
+  var US_STATES={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',AS:'American Samoa',GU:'Guam',MP:'Northern Mariana Islands',PR:'Puerto Rico',VI:'U.S. Virgin Islands'};
+  /* {by: county code → its ZIP codes in order, st: state → [[county code, name]…] A–Z}. Only counties that have a name and a ZIP code. Built once. */
+  function zipIndex(D){if(zipIndex.of===D.z)return zipIndex.ix;var by={},st={};Object.keys(D.z).forEach(function(z){var f=D.z[z];(by[f]=by[f]||[]).push(z);});Object.keys(by).forEach(function(f){var c=D.r.c[f];if(!c||!c[0]||!c[1])return;by[f].sort();(st[c[1]]=st[c[1]]||[]).push([f,c[0]]);});Object.keys(st).forEach(function(k){st[k].sort(function(a,b){return a[1]<b[1]?-1:a[1]>b[1]?1:0;});});zipIndex.of=D.z;zipIndex.ix={by:by,st:st};return zipIndex.ix;}
+  function zipFind(q,onPick,opener){
+    var ov=document.querySelector('.ob-ov');if(!ov||ov.querySelector('.ob-zl'))return;
+    var m=ov.firstChild,prevBack=m._onBack,lay=el('div','ob-zl'),box=el('div','ob-zl-m');
+    box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','ob-zl-t');
+    var shut=function(){document.removeEventListener('keydown',keys,true);lay.remove();m._onBack=prevBack;try{opener.focus();}catch(e){}};
+    var text=function(tag,cls,t){var n=el(tag,cls);n.textContent=t;return n;};
+    var pick=function(label){var p=document.createElement('select');p.className='ob-sel';p.setAttribute('aria-label',label);p.disabled=true;var o=document.createElement('option');o.value='';o.textContent=label;p.appendChild(o);return p;};
+    var fill=function(p,rows){while(p.options.length>1)p.remove(1);rows.forEach(function(r){var o=document.createElement('option');o.value=r[0];o.textContent=r[1];p.appendChild(o);});p.value='';p.disabled=!rows.length;};
+    var x=document.createElement('button');x.type='button';x.className='ob-x';x.textContent=q.findX+' ×';x.setAttribute('aria-label',q.findX);x.onclick=shut;
+    var note=text('p','ob-h',q.wait);note.setAttribute('role','status');
+    var selS=pick(q.findState),selC=pick(q.findCounty),codes=text('p','ob-h',q.findCodes),list=el('div','ob-zl-list');codes.hidden=true;list.hidden=true;
+    var a=document.createElement('a');a.href='https://tools.usps.com/zip-code-lookup.htm';a.target='_blank';a.rel='noopener noreferrer';a.textContent=q.findUsps;
+    var ttl=text('h3','ob-q',q.findT);ttl.id='ob-zl-t';
+    [x,ttl,text('p','ob-h',q.findLead),note,selS,selC,codes,list,a].forEach(function(n){box.appendChild(n);});
+    /* Escape and the phone's back button close this window only; the questions stay as they are. The keys are caught on the page, before the
+       questions hear them, so it also holds when a tap on the text left the focus nowhere. */
+    var keys=function(e){
+      if(!lay.isConnected){document.removeEventListener('keydown',keys,true);return;}
+      if(e.key==='Escape'){e.stopPropagation();shut();return;}
+      if(e.key!=='Tab')return;
+      var fs=[].filter.call(box.querySelectorAll('button,select,a'),function(n){return !n.disabled&&!n.hidden&&n.offsetParent!==null;});if(!fs.length)return;
+      var first=fs[0],last=fs[fs.length-1];
+      if(!box.contains(document.activeElement)){e.preventDefault();first.focus();return;}
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+    };
+    document.addEventListener('keydown',keys,true);
+    m._onBack=function(){shut();return true;};
+    lay.appendChild(box);ov.appendChild(lay);x.focus();
+    usData().then(function(D){
+      if(!lay.isConnected)return;
+      var ix=zipIndex(D);note.hidden=true;
+      fill(selS,Object.keys(ix.st).map(function(k){return [k,US_STATES[k]||k];}).sort(function(p,r){return p[1]<r[1]?-1:p[1]>r[1]?1:0;}));
+      selS.onchange=function(){fill(selC,ix.st[selS.value]||[]);codes.hidden=true;list.hidden=true;list.textContent='';};
+      selC.onchange=function(){
+        list.textContent='';var zs=ix.by[selC.value]||[];codes.hidden=list.hidden=!zs.length;
+        zs.forEach(function(z){var b=document.createElement('button');b.type='button';b.textContent=z;b.onclick=function(){shut();onPick(z);};list.appendChild(b);});
+      };
+      if(document.activeElement===x)selS.focus();
+    },function(){if(lay.isConnected)note.textContent=q.findFail;});
+  }
   function usPlace(us){return us.name?us.name+', '+us.st:us.st;}
   function openOnboard(){if(acctGate(openOnboard))return;single=false;if(healthStale())delete draft.health;state.i=0;open(renderQ);}
   /* The English health choices changed with engine 2.10.0 (Excellent · Very good · Good · Fair · Poor, the scale of the U.S. survey the
@@ -481,8 +534,11 @@
         },function(){if(stale())return;altNote.hidden=false;altNote.textContent=q.fail;toZip.hidden=true;showAlt(true);refresh();});
       };
       inp.addEventListener('input',look);
-      var toAlt=el('button','ob-b gh',q.alt);toAlt.type='button';toAlt.onclick=function(){showAlt(true);};
-      zipBox.appendChild(inp);zipBox.appendChild(msg);zipBox.appendChild(toAlt);
+      var toAlt=el('button','ob-b gh wrap',q.alt);toAlt.type='button';toAlt.onclick=function(){showAlt(true);};
+      /* for someone who does not know the code: pick it from a list (zipFind); a picked code is looked up like a typed one */
+      var find=el('button','ob-b gh',q.find);find.type='button';find.onclick=function(){zipFind(q,function(z){inp.value=z;look();},find);};
+      var zrow=el('div','ob-zrow');zrow.appendChild(inp);zrow.appendChild(find);
+      zipBox.appendChild(zrow);zipBox.appendChild(msg);zipBox.appendChild(toAlt);
       var altNote=el('p','ob-h');altNote.hidden=true;altBox.appendChild(altNote);
       var aopts=el('div','ob-opts');
       q.o.forEach(function(o,j){var btn=el('button','ob-opt'+(d.q1===j&&!d.us?' on':''),o);btn.type='button';btn.onclick=function(){d.q1=j;delete d.us;delete d.zip;[].forEach.call(aopts.children,function(c){c.classList.remove('on')});btn.classList.add('on');refresh();setTimeout(go,160);};aopts.appendChild(btn);});
