@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Visits · operator</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261207b">
+<style>
+  body{padding:32px 0 80px}
+  .adm{max-width:860px;margin:0 auto;padding:0 20px;display:grid;gap:18px}
+  .adm h1{font-size:26px;font-weight:800}
+  .adm h2{font-size:18px;font-weight:800;margin-top:14px}
+  .adm-key{display:flex;gap:10px;flex-wrap:wrap}
+  .adm-key input{flex:1;min-width:220px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .adm-msg{color:var(--muted);min-height:1.4em}
+  .adm-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .adm-num{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:4px}
+  .adm-num b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+  .adm-num span{font-size:13px;color:var(--muted)}
+  .adm-tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+  .adm-tbl th,.adm-tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  .adm-tbl th:first-child,.adm-tbl td:first-child{text-align:left}
+  .adm-tbl th{font-size:12px;color:var(--muted);font-weight:700}
+  .adm-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 8px}
+  .adm-fine{font-size:13px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<main class="adm">
+  <h1>Visits</h1>
+  <p class="adm-msg">Enter the operator key to see the numbers. The key is kept only while this page is open.</p>
+  <form class="adm-key" id="keyForm">
+    <input type="password" id="key" autocomplete="off" aria-label="Operator key" placeholder="Operator key">
+    <button class="btn btn-navy" type="submit">Open</button>
+  </form>
+  <p class="adm-msg" id="msg" role="status" aria-live="polite"></p>
+  <div id="panel" hidden>
+    <div class="adm-nums" id="nums"></div>
+    <h2>By month</h2>
+    <div class="adm-wrap"><table class="adm-tbl" id="months"></table></div>
+    <h2>Last 30 days</h2>
+    <div class="adm-wrap"><table class="adm-tbl" id="days"></table></div>
+    <p class="adm-fine" id="how"></p>
+  </div>
+</main>
+<script src="/assets/visits-admin.js?v=20261207b"></script>
+</body>
+</html>
