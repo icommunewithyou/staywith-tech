@@ -396,3 +396,10 @@
 - 올리기 전: 서버의 `api/server.js`, `api/visits.js` 가 커밋 `4a03469`(바로 앞 커밋)와 같았음. `data_en/visits.json` 에 구간 자료 없음. 고치기 전 사본: `/root/backup/staywith-pre-visitfiles-20261207-224256.tgz`(600, `data_en/visits.json` 포함).
 - 올린 뒤: 서버 해시가 커밋과 일치, `/api/health` 200, 사이트를 열 때 `POST /api/visits` 200(방문이 그대로 세어짐), 콘솔 오류 없음, 운영자 키 없이 구간 조회 403, 잘못된 구간 400, `Sec-GPC: 1` 구간은 세지 않음.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-visitfiles-20261207-224256.tgz --exclude=data_en/visits.json && rm api/client-address.js && docker restart ror_api_en`. 그 사이 생긴 `data_en/visit-groups/` 는 예전 코드가 읽지 못함.
+
+## 배포 기록 (2026-12-07, 열 번째) — 카운티 1~4명 가리기·점수대 경계(20261207i)
+- 내용: 카운티 표와 카운티를 고른 조회에서 1~4명을 "Under 5"로 가리고, 5명 미만이면 나이·점수 범위도 보내지 않음. 점수대는 반올림한 점수로 정함(커밋 `5809594`). 버전 `20261207i`, 캐시 `staywith-v39`.
+- 올린 파일 10개: `api/visit-groups.js`, `api/visits.js`, `site_en/assets/visits-admin.js`, 페이지 7개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `index`, `visits-admin`, `sw.js`). `docker restart ror_api_en` 으로 다시 시작함.
+- 올리기 전: 서버 파일 10개가 커밋 `6ca1639`(바로 앞 커밋)와 같았음. `data_en/visit-groups/` 는 아직 없음. 고치기 전 사본: `/root/backup/staywith-pre-20261207i-20261207-140024.tgz`(600, `data_en/visits.json` 포함).
+- 올린 뒤: 서버 해시가 커밋과 일치, `/api/health` 200, 운영자 키 없이 구간 조회 403, 잘못된 구간 400, `Sec-GPC: 1` 구간은 세지 않음, 캐시 `staywith-v39`, 운영자 화면 스크립트에 "Under 5" 문구. 서비스 워커·캐시를 지우고 다시 열어 `POST /api/visits` 200, 콘솔 오류 없음.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207i-20261207-140024.tgz --exclude=data_en/visits.json && docker restart ror_api_en`.
