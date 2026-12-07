@@ -41,15 +41,20 @@ test.before(async () => {
 test.after(() => { if (child) child.kill(); });
 
 test('a visit from the site is counted; one from elsewhere is refused', async () => {
-  const ok = await call('POST', '/api/visits', { body: { day: true, month: true, fresh: true, since: '2026-12' }, headers: { Origin: 'https://staywith.tech' } });
+  const ok = await call('POST', '/api/visits', { body: { visit: true, day: true, month: true, fresh: true, since: '2026-12', nth: 1 }, headers: { Origin: 'https://staywith.tech' } });
   assert.strictEqual(ok.status, 200);
   assert.strictEqual(ok.data.counted, true);
-  const app = await call('POST', '/api/visits', { body: { day: true, month: true, fresh: true, since: '2026-12', app: true }, headers: { Origin: 'capacitor://localhost' } });
+  const app = await call('POST', '/api/visits', { body: { visit: true, day: true, month: true, fresh: true, since: '2026-12', nth: 1, app: true }, headers: { Origin: 'capacitor://localhost' } });
   assert.strictEqual(app.status, 200);
-  const other = await call('POST', '/api/visits', { body: { day: true }, headers: { Origin: 'https://example.com' } });
+  const other = await call('POST', '/api/visits', { body: { visit: true }, headers: { Origin: 'https://example.com' } });
   assert.strictEqual(other.status, 403);
-  const bad = await call('POST', '/api/visits', { body: { day: 1 }, headers: { Origin: 'https://staywith.tech' } });
+  const bad = await call('POST', '/api/visits', { body: { visit: 1 }, headers: { Origin: 'https://staywith.tech' } });
   assert.strictEqual(bad.status, 400);
+  /* a browser that sends Sec-GPC or DNT is counted as a visit only, whatever the page said */
+  const gpc = await call('POST', '/api/visits', { body: { visit: true, day: true, month: true, fresh: true, since: '2026-12', nth: 1 }, headers: { Origin: 'https://staywith.tech', 'Sec-GPC': '1' } });
+  assert.strictEqual(gpc.data.optout, true);
+  const dnt = await call('POST', '/api/visits', { body: { visit: true, optout: true }, headers: { Origin: 'https://staywith.tech', DNT: '1' } });
+  assert.strictEqual(dnt.data.optout, true);
 });
 
 test('only the operator reads the totals', async () => {
@@ -59,6 +64,8 @@ test('only the operator reads the totals', async () => {
   const month = r.data.months[r.data.months.length - 1];
   assert.strictEqual(month.active, 2);
   assert.strictEqual(month.app, 1);
+  assert.strictEqual(month.visits, 2);
+  assert.strictEqual(month.optout, 2);
   assert.ok(Array.isArray(r.data.days));
   assert.ok(typeof r.data.timezone === 'string');
 });

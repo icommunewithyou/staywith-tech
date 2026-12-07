@@ -10,7 +10,7 @@
                         wrn.js polls 기상특보 every 10 min and alerts people in areas under a 경보 (max 2/day each).
    /api/places/*      : phone ↔ PC sync of home/work district names via a one-time 6-digit code (places.js).
    /api/account/*     : ID + recovery (account.js); mail via Resend when RESEND_API_KEY is set (mail.js).
-   /api/visits        : once a day per browser, added to day and month totals; /api/visits/admin shows them (visits.js). */
+   /api/visits        : each page opening and once a day per browser, added to day and month totals; /api/visits/admin shows them (visits.js). */
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -228,10 +228,12 @@ const server = http.createServer(async (req, res) => {
       const r = offers.hit(String(b.id || ''), b.kind, ip);
       return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
     }
-    /* once a day per browser: "a visit today", counted into totals; nothing about who */
+    /* every page opening: "one visit", and once a day per browser "a new day"; counted into totals, nothing about who.
+       A request carrying Sec-GPC: 1 or DNT: 1 is counted as a visit only, never as a person. */
     if (req.method === 'POST' && url.pathname === '/api/visits') {
       if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
-      const r = visits.note(await readBody(req, 1024), ip);
+      const optout = req.headers['sec-gpc'] === '1' || req.headers['dnt'] === '1';
+      const r = visits.note(await readBody(req, 1024), ip, { optout });
       return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
     }
     if (url.pathname === '/api/visits/admin') {

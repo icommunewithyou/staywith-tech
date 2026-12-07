@@ -7,10 +7,10 @@
 <meta name="referrer" content="no-referrer">
 <title>Visits · operator</title>
 <link rel="icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261207c">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261207d">
 <style>
   body{padding:32px 0 80px}
-  .adm{max-width:860px;margin:0 auto;padding:0 20px;display:grid;gap:18px}
+  .adm{max-width:860px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
   .adm h1{font-size:26px;font-weight:800}
   .adm h2{font-size:18px;font-weight:800;margin-top:14px}
   .adm-key{display:flex;gap:10px;flex-wrap:wrap}
@@ -41,11 +41,13 @@
     <div class="adm-nums" id="nums"></div>
     <h2>By month</h2>
     <div class="adm-wrap"><table class="adm-tbl" id="months"></table></div>
+    <h2>How many days people came in a month</h2>
+    <div class="adm-wrap"><table class="adm-tbl" id="spread"></table></div>
     <h2>Last 30 days</h2>
     <div class="adm-wrap"><table class="adm-tbl" id="days"></table></div>
     <p class="adm-fine" id="how"></p>
   </div>
 </main>
-<script src="/assets/visits-admin.js?v=20261207c"></script>
+<script src="/assets/visits-admin.js?v=20261207d"></script>
 </body>
 </html>
