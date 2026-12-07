@@ -417,3 +417,10 @@
 - 올리기 전: 서버 파일이 커밋 `01ad52d`(바로 앞 커밋)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-privacy-province-20261207-141407.tgz`(600).
 - 올린 뒤: 서버 해시가 커밋과 일치, `https://staywith.tech/privacy.html` 200, 새 문구가 보이고 콘솔 오류 없음.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-privacy-province-20261207-141407.tgz`.
+
+## 배포 기록 (2026-12-08, 열세 번째) — 가족 묶음(20261208a)
+- 내용: 가족 묶음·초대, 서로 켠 항목만 보이기, 가족 집(미국 카운티)의 대기질 경보 알림(커밋 `33848f0`). 버전 `20261208a`, 캐시 `staywith-v41`. 자세한 내용은 `docs/2026-12-08-family.md`.
+- 올린 파일 15개: `api/family.js`(새 파일), `api/server.js`, `api/us-alerts.js`, `api/wrn.js`, `site_en/assets/` 의 `ror-account.js`·`ror-family.js`(새 파일)·`ror-onboard.js`, 페이지 8개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `index`, `privacy`, `visits-admin`, `sw.js`). `docker restart ror_api_en` 으로 다시 시작함. `api/model.js` 는 올리지 않음.
+- 올리기 전: 서버 파일 13개가 커밋 `3e6b21c`(바로 앞 배포)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208a-20261208-081812.tgz`(600, 바뀐 파일 13개와 `data_en/*.json` 포함).
+- 올린 뒤: 서버 해시가 커밋과 일치, `/api/health` 200, 계정 없이 `/api/family/view`·`/api/family/join` 403, `ror-family.js?v=20261208a` 200, 처리방침에 December 8, 2026 안내, 캐시 `staywith-v41`. 서비스 워커·캐시를 지우고 다시 열어 `RORFamily` 가 실렸고 콘솔 오류 없음, API 로그 오류 없음. 실제 사이트에서는 계정을 만들지 않음. `data_en/family.json` 은 첫 가족이 생길 때 만들어짐.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208a-20261208-081812.tgz --exclude='data_en/*' && rm api/family.js site_en/assets/ror-family.js && docker restart ror_api_en`.
