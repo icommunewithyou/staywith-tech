@@ -82,7 +82,7 @@ test('a browser that has a score says its groups; only the operator reads them',
   assert.strictEqual(r.status, 200);
   assert.strictEqual(r.data.n, 1);
   assert.deepStrictEqual(r.data.by.r, { NY: 1 }, 'the state');
-  assert.deepStrictEqual(r.data.by.d, { '36047': null }, "the county, from the server's own county list: one person shows as under 5");
+  assert.deepStrictEqual(r.data.by.d, { '36047': null }, "the county, from the server's own county list: one person shows as hidden");
   assert.strictEqual(r.data.labels.d['36047'].name, 'Kings, NY');
   const county = (await call('GET', '/api/visits/admin/groups?source=visitors&d=36047', { headers: { 'X-Admin-Key': KEY } })).data;
   assert.deepStrictEqual([county.n, county.small, county.stats.age], [null, true, null], 'one person in a county: no number, no age');

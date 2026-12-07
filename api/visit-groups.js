@@ -24,7 +24,7 @@ const NO_REGION = '?';
 const own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 const MAX_INDEX = 100000;
 const MIN_AGE = 10, MAX_AGE = 120;
-/* in a small area (a 시·군·구 or county) fewer people than this are shown only as "under 5", so that a cell never shows
+/* in a small area (a 시·군·구 or county) fewer people than this are hidden ("가림", "hidden"), so that a cell never shows
    one person's age or score */
 const MIN_CELL = 5;
 
@@ -154,19 +154,53 @@ function make(deps) {
   return { group, keyOf, fromKey, fromScore, count };
 }
 
-/* an answer of count() as the operator sees it. Counts of 1 to 4 become null ("under 5") in the 시·군·구 / county spread,
+/* the cells of one table (keys, whose counts add up to a total the page shows) to hide: the small ones, and beside them
+   the smallest others, until the hidden ones can no longer be worked out by taking the shown ones from the total: at
+   least two, together at least 5, and more than one each (two hidden cells adding up to 2 are one person each) */
+function hideBeside(cells, keys, small) {
+  const out = keys.filter(v => small.has(v));
+  if (!out.length) return out;
+  const open = keys.filter(v => !small.has(v)).sort((x, y) => cells[x] - cells[y] || (x < y ? -1 : 1));
+  let sum = out.reduce((s, v) => s + cells[v], 0);
+  while (open.length && !(out.length >= 2 && sum >= MIN_CELL && sum > out.length)) {
+    const v = open.shift();
+    out.push(v);
+    sum += cells[v];
+  }
+  return out;
+}
+
+/* an answer of count() as the operator sees it. Counts of 1 to 4 are hidden (null) in the 시·군·구 / county spread,
    and, when a 시·군·구 or county is asked for, in every count; then if the answer itself is under 5, its lowest, middle
-   and highest age and score are not given either (they would be someone's own). */
+   and highest age and score are not given either (they would be someone's own). Beside each hidden count others are
+   hidden too (hideBeside), so it cannot be found by subtraction: in a chosen 시·군·구 every spread adds up to its
+   count, and the 시·군·구 of one 시·도 add up to that 시·도's count (with its unknown 시·군·구 when the 시·도 is chosen). */
 function hideSmall(res, filter) {
-  const inArea = !!filter && typeof filter.d === 'string' && filter.d !== NO_REGION;
-  const under = (x) => (x > 0 && x < MIN_CELL ? null : x);
+  const f = filter || {};
+  const inArea = typeof f.d === 'string' && f.d !== NO_REGION;
+  const oneRegion = typeof f.r === 'string' && f.r !== NO_REGION ? f.r : null;
+  const isSmall = (x) => x > 0 && x < MIN_CELL;
+  const labels = (res.labels && res.labels.d) || {};
+  /* the 시·도 a 시·군·구 belongs to; the unknown one belongs to one only when that 시·도 is chosen */
+  const regionOf = (v) => (v === NO_REGION ? oneRegion : own(labels, v) ? labels[v].r : NO_REGION);
+  function tablesOf(k, keys) {
+    if (inArea) return [keys];
+    if (k !== 'd') return [];
+    const byRegion = new Map();
+    keys.forEach(v => { const r = regionOf(v); if (r !== null) byRegion.set(r, (byRegion.get(r) || []).concat([v])); });
+    return Array.from(byRegion.values());
+  }
   const by = {};
   for (const k of Object.keys(res.by)) {
-    by[k] = {};
-    for (const v of Object.keys(res.by[k])) by[k][v] = inArea || (k === 'd' && v !== NO_REGION) ? under(res.by[k][v]) : res.by[k][v];
+    const cells = res.by[k], keys = Object.keys(cells), hidden = new Set();
+    for (const t of tablesOf(k, keys)) {
+      const small = new Set(t.filter(v => isSmall(cells[v]) && (inArea || v !== NO_REGION)));
+      hideBeside(cells, t, small).forEach(v => hidden.add(v));
+    }
+    by[k] = Object.fromEntries(keys.map(v => [v, hidden.has(v) ? null : cells[v]]));
   }
   const out = Object.assign({}, res, { by, minCell: MIN_CELL });
-  if (inArea && under(res.n) === null) Object.assign(out, { n: null, small: true, stats: { age: null, s: null } });
+  if (inArea && isSmall(res.n)) Object.assign(out, { n: null, small: true, stats: { age: null, s: null } });
   return out;
 }
 

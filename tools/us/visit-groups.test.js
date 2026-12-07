@@ -201,8 +201,8 @@ test('in a 시·군·구 or county, 1 to 4 people are shown only as "under 5", n
   const all = v.groups({ source: 'visitors' });
   assert.strictEqual(all.minCell, 5);
   assert.strictEqual(all.n, 7, 'a 시·도 or the whole is shown as it is');
-  assert.strictEqual(all.by.d['서울특별시 중구'], 6);
   assert.strictEqual(all.by.d['서울특별시 종로구'], null, 'one person in 종로구: under 5');
+  assert.strictEqual(all.by.d['서울특별시 중구'], null, '중구 is hidden too, or 7 less 6 would give 종로구');
   assert.strictEqual(all.by.r['서울특별시'], 7);
   const one = v.groups(v.query(q('source=visitors&d=' + encodeURIComponent('서울특별시 종로구'))));
   assert.strictEqual(one.n, null, 'how many: under 5');
@@ -218,6 +218,48 @@ test('in a 시·군·구 or county, 1 to 4 people are shown only as "under 5", n
   const narrow = v.groups(v.query(q('source=visitors&ageFrom=35&d=' + encodeURIComponent('서울특별시 중구'))));
   assert.strictEqual(narrow.n, null, 'one age in 중구: under 5 too');
   assert.strictEqual(v.groups(v.query(q('source=visitors&d=%3F'))).small, undefined, 'the unknown district is no small area');
+});
+
+test('a hidden count cannot be worked out by taking the others from the total', () => {
+  const { v } = fresh();
+  const kr = (district, age) => raw(80, { region: '서울특별시', district: district && '서울특별시 ' + district, age });
+  let ip = 0;
+  const say = (g) => v.note({ group: g }, '10.0.0.' + (++ip));
+  for (let i = 0; i < 6; i++) say(kr('중구', 30 + i));
+  say(kr('중구', 47));
+  say(kr('종로구', 71));
+  for (let i = 0; i < 8; i++) say(kr('강남구', 52));
+  say(kr(undefined, 40)); say(kr(undefined, 41));
+  say(raw(80, { region: '부산광역시', district: '부산광역시 중구', age: 33 }));
+  for (let i = 0; i < 9; i++) say(raw(80, { region: '부산광역시', district: '부산광역시 해운대구', age: 33 }));
+  /* every table: what is hidden, and whether the hidden ones could still be told apart */
+  const safe = (cells, total, label) => {
+    const hid = Object.keys(cells).filter(k => cells[k] === null);
+    if (!hid.length) return;
+    const left = total - Object.keys(cells).reduce((s, k) => s + (cells[k] || 0), 0);
+    assert.ok(hid.length >= 2, label + ': one hidden cell alone would be the total less the rest');
+    assert.ok(left >= 5 && left > hid.length, label + ': the hidden ones together (' + left + ') give nobody away');
+  };
+  const all = v.groups({ source: 'visitors' });
+  assert.strictEqual(all.by.r['서울특별시'], 18, 'a 시·도 is shown as it is');
+  assert.strictEqual(all.by.d['서울특별시 종로구'], null);
+  assert.strictEqual(all.by.d['서울특별시 중구'], null, 'the smallest one beside it is hidden with it');
+  assert.strictEqual(all.by.d['서울특별시 강남구'], 8, 'the rest stay');
+  assert.strictEqual(all.by.d['?'], 2, 'no 시·군·구 is no small area');
+  assert.strictEqual(all.by.d['부산광역시 중구'], null);
+  assert.strictEqual(all.by.d['부산광역시 해운대구'], null, 'each 시·도 hides its own: 부산 10 less 해운대구 9 would give 중구');
+  const seoul = v.groups(v.query(q('source=visitors&r=' + encodeURIComponent('서울특별시'))));
+  assert.strictEqual(seoul.n, 18);
+  safe(seoul.by.d, seoul.n, '시·군·구 in 서울, the unknown one counted in');
+  assert.strictEqual(seoul.by.d['서울특별시 강남구'], 8);
+  const jung = v.groups(v.query(q('source=visitors&d=' + encodeURIComponent('서울특별시 중구'))));
+  assert.strictEqual(jung.n, 7);
+  assert.strictEqual(jung.by.a['40-49'], null, 'one person in their 40s');
+  assert.strictEqual(jung.by.a['30-39'], null, 'hidden too, or 7 less 6 would give the one in their 40s');
+  for (const k of Object.keys(jung.by)) safe(jung.by[k], jung.n, '중구 by ' + k);
+  for (const k of Object.keys(seoul.by)) if (k !== 'd') assert.ok(Object.values(seoul.by[k]).every(x => x !== null), 'a 시·도 hides nothing else');
+  const page = fs.readFileSync(path.join(__dirname, '../../site/assets/visits-admin.js'), 'utf8');
+  assert.ok(!/under: '5명 미만'/.test(page) && !/under: 'under 5'/.test(page), 'a cell hidden beside a small one may hold 5 or more: one word for both');
 });
 
 test('a period is a month, a year, or any months added together', () => {

@@ -110,3 +110,15 @@ The operator decided: hide small cells as "under 5", leave saved scores as they 
 - **Saved scores**: left as they are, as decided.
 - Version `20261207h` → `20261207i`, cache `staywith-v38` → `staywith-v39`. Files to upload: `api/visit-groups.js`, `api/visits.js`, `assets/visits-admin.js` and the version-bumped pages.
 - Tests: `tools/us/visit-groups.test.js` (19); `visits-routes.test.js` checks one person in a county shows as under 5.
+
+## Hiding beside small cells (the same day, 20261207j)
+
+Hiding 1 to 4 alone could be undone by subtraction on the same screen: if Kings County was the only hidden county in NY, the NY count less the other counties gave it; inside a picked county, if one age band was hidden, the county's count less the other bands gave it.
+
+- **Hidden beside** (`visit-groups.js` `hideBeside`, on the server): in every table whose cells add up to a count the page shows, the smallest other cells are hidden too, until the hidden ones are at least two, add up to at least 5, and add up to more than one each (two hidden cells adding up to 2 would be one person each).
+  - Which tables: when a county is picked, every spread (they add up to its count). Otherwise the counties of each state on their own (they add up to that state's count), and when a state is picked its unknown county is one of them.
+  - States, ages, scores and types outside a picked county are not hidden, as before.
+- **One word for every hidden cell**: a cell hidden beside a small one may hold 5 or more, so "under 5" would be wrong for it. Showing two words would also undo the hiding (with "under 5" and "5 or more" beside a total of 6, both are known). Every hidden cell now shows "hidden", and the note under the tables says why. A picked county with under 5 people still says "Under 5 people match".
+- **Not covered**: comparing several questions (for example ages 0–44 and 0–45 in one county, each 5 or more) can still tell one person's age. This is the operator's own page behind the key, so it is left as it is.
+- Version `20261207i` → `20261207j`, cache `staywith-v39` → `staywith-v40`. Files to upload: `api/visit-groups.js`, `assets/visits-admin.js` and the version-bumped pages.
+- Tests: `tools/us/visit-groups.test.js` (20).

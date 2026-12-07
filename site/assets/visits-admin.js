@@ -36,8 +36,8 @@
       bad: '조건을 확인해 주세요. 시작이 끝보다 늦거나 숫자가 아닌 값이 있습니다.',
       over: function (x) { return '한 달에 셀 수 있는 조합 수를 넘어 세지 못한 것: ' + x + '번'; },
       more: function (x) { return '그 밖의 ' + x + '곳'; }, noDistrict: '저장된 점수에는 시·군·구가 없습니다.',
-      under: '5명 미만', countSmall: function (total) { return '조건에 맞는 사람 5명 미만 (전체 ' + total + '명 중)'; },
-      smallNote: '시·군·구에서는 1~4명인 칸을 숫자 대신 "5명 미만"으로 보여 주고, 고른 시·군·구가 5명 미만이면 나이·점수의 가장 낮은·가운데·가장 높은 값도 보여 주지 않습니다. 한 사람의 나이나 점수가 드러나지 않게 하려는 것입니다.',
+      under: '가림', countSmall: function (total) { return '조건에 맞는 사람 5명 미만 (전체 ' + total + '명 중)'; },
+      smallNote: '시·군·구에서는 1~4명인 칸을 숫자 대신 "가림"으로 보여 줍니다. 그 옆의 가장 작은 칸도 함께 가려서, 합계에서 나머지를 빼 가린 수를 알아낼 수 없게 합니다(그래서 "가림"인 칸에 5명 이상이 있을 수도 있어요). 고른 시·군·구가 5명 미만이면 나이·점수의 가장 낮은·가운데·가장 높은 값도 보여 주지 않습니다. 한 사람의 나이나 점수가 드러나지 않게 하려는 것입니다.',
       note: '방문자: 지수 기록을 서버에 보관하는 분의 브라우저가 그 달에 한 번 알린 구간입니다. 추적 거부 브라우저와 아직 점수가 없는 방문자는 들어가지 않습니다. ' +
         '저장된 점수: 서버에 점수를 저장한 분(다시 오지 않은 분 포함)이고, 기간은 점수를 마지막으로 저장한 때입니다. 점수는 위험 지수를 반올림한 값이고, 점수대와 유형별 단계는 50·75·100·150·300을 경계로 나눕니다. ' +
         '유형별 단계는 그 유형의 지수를 비중으로 나누어 총점과 같은 잣대로 본 값입니다. 서버에는 이 구간들의 조합별 사람 수만 있고, 영역 지수 값이나 누구인지는 없습니다.',
@@ -76,8 +76,8 @@
       bad: 'Please check the choices: a start is after its end, or a value is not a number.',
       over: function (x) { return 'Not counted because the month’s combinations were full: ' + x; },
       more: function (x) { return x + ' more'; }, noDistrict: 'Saved scores hold no county.',
-      under: 'under 5', countSmall: function (total) { return 'Under 5 people match (of ' + total + ')'; },
-      smallNote: 'In a county, a cell of 1 to 4 people shows "under 5" instead of a number, and when the county picked has under 5 people their lowest, middle and highest age and score are not shown, so that no one person’s age or score can be read.',
+      under: 'hidden', countSmall: function (total) { return 'Under 5 people match (of ' + total + ')'; },
+      smallNote: 'In a county, a cell of 1 to 4 people shows "hidden" instead of a number. The smallest cell beside it is hidden too, so that the hidden number cannot be found by taking the rest from the total (a "hidden" cell may therefore hold 5 or more). When the county picked has under 5 people, their lowest, middle and highest age and score are not shown either, so that no one person’s age or score can be read.',
       note: 'Visitors: the groups a browser said once that month, if its index is kept on our server. Browsers that ask not to be tracked, and visitors without a score, are not in it. ' +
         'Saved scores: everyone who saved a score on the server, including people who never came back; the period is when the score was last saved. The score is the risk index rounded; ' +
         'score bands and type bands split it at 50, 75, 100, 150 and 300, a type’s band reading that type’s index divided by its weight on the same scale as the total. ' +
@@ -211,7 +211,7 @@
       f.appendChild(input('to', T.g.to, 'month', gq.to || r.to || thisMonth, function (v) { ask({ to: v }, 'to'); }));
     }
   }
-  /* a count the server gave as null is 1 to 4 people in a small area: "under 5", and no share */
+  /* a count the server gave as null is hidden: 1 to 4 people in a small area, or a cell hidden beside one; no share */
   function cnt(x) { return x === null ? T.g.under : n(x); }
   function share(x, total) { return x === null || !total ? '–' : pct(x / total); }
   function spreadTable(dim, r) {
