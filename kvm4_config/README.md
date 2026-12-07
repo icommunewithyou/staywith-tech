@@ -341,3 +341,14 @@
   - 개인정보 방침에 "Visit counts" 줄이 있고, 콘솔 오류는 없음.
   - `data_en/visits.json` 에는 합계만 있음. 확인하면서 2명이 세어짐.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207c-20261207-204049.tgz && rm site_en/visits-admin.html site_en/assets/ror-visits.js site_en/assets/visits-admin.js api/visits.js && docker restart ror_api_en`.
+
+## 배포 기록 (2026-12-07, 네 번째) — 방문 횟수·온 날 수·추적 거부(20261207d)
+- 내용: 페이지를 열 때마다 방문 1번, 이번 달 온 날 수, 추적 거부(GPC·DNT) 브라우저는 방문으로만 세기(커밋 `2991ff3`). 버전 20261207d, 저장 이름 `staywith-v34`. 자세한 내용은 `docs/2026-12-07-visit-counts.md`.
+- 올린 파일 12개(지난번과 같은 목록): `api/server.js`, `api/visits.js`, `site_en/` 의 `index.html`, `biz-admin.html`, `business.html`, `feed-admin.html`, `ideas-admin.html`, `privacy.html`, `sw.js`, `visits-admin.html`, `assets/ror-visits.js`, `assets/visits-admin.js`.
+- API가 바뀌어서 `docker restart ror_api_en` 으로 다시 시작함.
+- 올리기 전: 서버 파일 12개가 커밋 `20fea8c` 와 같았음. 고치기 전 사본(`data_en/visits.json` 포함): `/root/backup/staywith-pre-20261207d-20261207-205505.tgz`(600).
+- 올린 뒤:
+  - 서버의 12개 파일 해시가 커밋과 일치하고, `/api/health` 200, 운영자 키 없이 `/api/visits/admin` 403.
+  - 실제 사이트에서 `ror-visits.js?v=20261207d`, `staywith-v34`, 개인정보 방침의 새 문장("Each time you open the site")을 확인함. 콘솔 오류 없음.
+  - 이미 있던 합계가 새 형식으로 옮겨짐(방문자 2명 → 방문 2번, 온 날 2). 확인하면서 추적 거부 방문 1번(`Sec-GPC: 1`)과 방문 2번이 더해짐. 방문자 수는 그대로 2명.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207d-20261207-205505.tgz --exclude=data_en/visits.json && docker restart ror_api_en`. 예전 코드도 새 형식의 `visits.json` 을 읽을 수 있어 합계 파일은 되돌리지 않아도 됨.
