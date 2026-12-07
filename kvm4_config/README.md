@@ -381,3 +381,11 @@
 - 올린 뒤: 서버와 공개 주소의 파일 해시가 커밋과 일치, `/api/health` 200, 실제 사이트에서 `?v=20261207g` 와 창 제목 "My privacy (data receipt)", 콘솔 오류 없음 확인. 로그인한 계정 상자와 동의 줄은 실제 사이트에서 보지 않음(계정을 만들지 않음). 이 PC 미리보기에서 시험 계정으로 확인함.
 - 목록에 넣지 않은 서버 값: 계정 내부 번호(uid), 마지막 수정 시각(upd). 개인정보 처리방침의 문구는 바꾸지 않음.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207g.tgz && docker restart ror_api_en`.
+
+## 배포 기록 (2026-12-07) — ZIP 질문의 긴 버튼 줄바꿈, "Find ZIP" 조회 창(20261207h)
+- 내용: 휴대폰에서 "Outside the U.S., or prefer not to say? Pick an area type instead" 버튼이 상자 밖으로 나가던 것을 상자 안에서 줄바꿈되게 고침. ZIP 입력 칸 옆에 "Find ZIP" 버튼을 두고, 주 → 카운티 → 그 카운티의 ZIP 코드를 고르는 작은 창을 만듦. 고른 코드는 직접 입력한 것처럼 조회됨. 자료는 이미 기기에 내려받는 `zip-county.json`, `regions.json` 만 쓰고, 정확한 주소로 찾는 사람을 위해 USPS 조회 페이지 링크를 둠(커밋 `df76ea9`). 화면 버전 20261207h, 저장 이름 `staywith-v38`.
+- 올린 파일 8개: `site_en/assets/ror-onboard.js`, `index.html`, `biz-admin.html`, `business.html`, `feed-admin.html`, `ideas-admin.html`, `visits-admin.html`, `sw.js`. API·Caddyfile 변경 없음, 컨테이너 재시작 없음.
+- 올리기 전: 서버 파일 8개가 커밋 `e3ce33b` 와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261207h.tgz`(600).
+- 올린 뒤: 서버와 공개 주소의 파일 해시가 커밋과 일치, `/api/health` 200, 실제 사이트에서 `?v=20261207h` 와 새 스타일 규칙(`.ob-b.wrap`, `.ob-zl-m`), 콘솔 오류 없음 확인. ZIP 질문 화면 자체는 가입해야 열려서 실제 사이트에서 보지 않음. 이 PC의 휴대폰 폭(375px) 미리보기에서 확인함.
+- 목록에 안 나오는 곳: 이름이 없는 카운티 11곳, ZIP 이 없는 카운티 16곳. 도시 이름·주소로 찾는 기능은 없음(자료에 없음).
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207h.tgz`.
