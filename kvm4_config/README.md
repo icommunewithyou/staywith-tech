@@ -403,3 +403,10 @@
 - 올리기 전: 서버 파일 10개가 커밋 `6ca1639`(바로 앞 커밋)와 같았음. `data_en/visit-groups/` 는 아직 없음. 고치기 전 사본: `/root/backup/staywith-pre-20261207i-20261207-140024.tgz`(600, `data_en/visits.json` 포함).
 - 올린 뒤: 서버 해시가 커밋과 일치, `/api/health` 200, 운영자 키 없이 구간 조회 403, 잘못된 구간 400, `Sec-GPC: 1` 구간은 세지 않음, 캐시 `staywith-v39`, 운영자 화면 스크립트에 "Under 5" 문구. 서비스 워커·캐시를 지우고 다시 열어 `POST /api/visits` 200, 콘솔 오류 없음.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207i-20261207-140024.tgz --exclude=data_en/visits.json && docker restart ror_api_en`.
+
+## 배포 기록 (2026-12-07, 열한 번째) — 작은 칸 옆도 가리기(20261207j)
+- 내용: 가린 카운티 칸을 빼기로 되살릴 수 없게 옆의 가장 작은 칸도 함께 가리고, 가린 칸은 모두 "hidden"으로 표시(커밋 `4e7fc7d`). 버전 `20261207j`, 캐시 `staywith-v40`.
+- 올린 파일 9개: `api/visit-groups.js`, `site_en/assets/visits-admin.js`, 페이지 7개(`biz-admin`, `business`, `feed-admin`, `ideas-admin`, `index`, `visits-admin`, `sw.js`). `docker restart ror_api_en` 으로 다시 시작함.
+- 올리기 전: 서버 파일 9개가 커밋 `06d8337`(바로 앞 커밋)와 같았음. `data_en/visit-groups/` 는 아직 없음. 고치기 전 사본: `/root/backup/staywith-pre-20261207j-20261207-140908.tgz`(600, `data_en/visits.json` 포함).
+- 올린 뒤: 서버 해시가 커밋과 일치, `/api/health` 200, 운영자 키 없이 구간 조회 403, 잘못된 구간 400, `Sec-GPC: 1` 구간은 세지 않음, 캐시 `staywith-v40`, 운영자 화면 스크립트의 "hidden". 서비스 워커·캐시를 지우고 다시 열어 `POST /api/visits` 200, 콘솔 오류 없음.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207j-20261207-140908.tgz --exclude=data_en/visits.json && docker restart ror_api_en`.
