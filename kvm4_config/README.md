@@ -410,3 +410,10 @@
 - 올리기 전: 서버 파일 9개가 커밋 `06d8337`(바로 앞 커밋)와 같았음. `data_en/visit-groups/` 는 아직 없음. 고치기 전 사본: `/root/backup/staywith-pre-20261207j-20261207-140908.tgz`(600, `data_en/visits.json` 포함).
 - 올린 뒤: 서버 해시가 커밋과 일치, `/api/health` 200, 운영자 키 없이 구간 조회 403, 잘못된 구간 400, `Sec-GPC: 1` 구간은 세지 않음, 캐시 `staywith-v40`, 운영자 화면 스크립트의 "hidden". 서비스 워커·캐시를 지우고 다시 열어 `POST /api/visits` 200, 콘솔 오류 없음.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261207j-20261207-140908.tgz --exclude=data_en/visits.json && docker restart ror_api_en`.
+
+## 배포 기록 (2026-12-07, 열두 번째) — 처리방침에 한국 주소의 시·도 적기
+- 내용: 지수 기록의 그룹 표시와 그룹별 집계에 한국 주소로 답한 결과의 시·도가 들어간다는 것을 처리방침 두 줄과 날짜 안내에 적음(커밋 `5197fe8`). 페이지 버전·캐시는 그대로(서비스 워커가 페이지를 네트워크에서 먼저 받음).
+- 올린 파일 1개: `site_en/privacy.html`. API는 바뀌지 않아 다시 시작하지 않음.
+- 올리기 전: 서버 파일이 커밋 `01ad52d`(바로 앞 커밋)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-privacy-province-20261207-141407.tgz`(600).
+- 올린 뒤: 서버 해시가 커밋과 일치, `https://staywith.tech/privacy.html` 200, 새 문구가 보이고 콘솔 오류 없음.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-privacy-province-20261207-141407.tgz`.
