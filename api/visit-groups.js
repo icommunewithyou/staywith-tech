@@ -1,4 +1,5 @@
-/* ROR Labs — visitors by group (2026-12-07). A score result is put in groups: country, 시·도 (or none), age in years and
+/* ROR Labs — visitors by group (2026-12-07). A score result is put in groups: country, 시·도 or U.S. state (or none), the
+   시·군·구 ("서울특별시 중구") or U.S. county (its FIPS code), or none, age in years and
    its 10-year band, the risk index as a whole number and its score band, the type that costs most, and the band of each
    of the 9 risk types. The 9 type indices themselves are dropped here. Groups are kept as counts of each combination,
    so any of them can be combined later, and ages and scores can be asked for exactly or as a range (visits.js).
@@ -7,14 +8,20 @@
 
 const AGES = ['10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70+'];
 const MODS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
-/* c country, r region, a age band, g score band, t the type that costs most, then each type's band */
-const DIMS = ['c', 'r', 'a', 'g', 't'].concat(MODS);
+/* c country, r region (시·도 or state), d district (시·군·구 or county), a age band, g score band, t the type that costs most,
+   then each type's band */
+const DIMS = ['c', 'r', 'd', 'a', 'g', 't'].concat(MODS);
 /* age in years and the risk index as a whole number: asked for exactly or as a range */
 const NUMS = ['age', 's'];
+/* the order of the values in a stored key. Only ever added to at the end, so a key stored before a value was added
+   still reads (the missing value is unknown). */
+const KEY_FIELDS = ['c', 'r', 'a', 'g', 't'].concat(MODS, ['age', 's', 'd']);
 const COUNTRY = /^[A-Z]{2}$/;
-/* a region is kept only when it is one of the known names (the engine's 17 시·도); anything else, or none, is kept as
-   unknown, so nobody can fill the region list with names of their own */
+/* a region is kept only when it is one of its country's known names (the engine's 17 시·도, the U.S. states), and a county
+   only when it is a known county of that state; anything else, or none, is kept as unknown, so nobody can fill the lists
+   with names of their own */
 const NO_REGION = '?';
+const own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 const MAX_INDEX = 100000;
 const MIN_AGE = 10, MAX_AGE = 120;
 
@@ -33,14 +40,30 @@ function median(pairs) {
   return null;
 }
 
-/* deps: gradeOf(index) → band name, weightsOf(country) → { M1..M9: weight } (the engine's), regions: the known region
-   names (optional: without them every region is unknown) */
+/* deps: gradeOf(index) → band name, weightsOf(country) → { M1..M9: weight } (the engine's); optional:
+   regions { country: [known region names] } and districts { country: { code: [name, region, label?] } }. Without them
+   every region or district is unknown (see koreaPlaces and usPlaces below). */
 function make(deps) {
   const d = deps || {};
   if (typeof d.gradeOf !== 'function' || typeof d.weightsOf !== 'function') throw new Error('visit-groups: gradeOf and weightsOf are needed');
-  const known = new Set(Array.isArray(d.regions) ? d.regions : []);
+  const known = {};
+  Object.keys(d.regions || {}).forEach(c => { if (Array.isArray(d.regions[c])) known[c] = new Set(d.regions[c]); });
+  const districts = d.districts || {};
+  const regionOf = (country, region) => (known[country] && known[country].has(region) ? region : NO_REGION);
+  function districtOf(country, region, district) {
+    const list = own(districts, country) ? districts[country] : null;
+    if (region === NO_REGION || !own(list, district) || !Array.isArray(list[district]) || list[district][1] !== region) return NO_REGION;
+    return district;
+  }
+  /* for the page: the district's name ("Kings, NY", "서울특별시 중구") and its region */
+  function districtLabel(country, code) {
+    const list = own(districts, country) ? districts[country] : null;
+    const e = own(list, code) && Array.isArray(list[code]) ? list[code] : null;
+    return e ? { name: e[2] || e[0] + ', ' + e[1], r: e[1] } : { name: code, r: NO_REGION };
+  }
 
-  /* raw: { country, region, age (years) or age_band, idx, mi: { M1..M9 } } → the groups, or null when anything is strange.
+  /* raw: { country, region, district (optional), age (years) or age_band, idx, mi: { M1..M9 } } → the groups, or null
+     when anything is strange.
      A visitor sends its age; a saved score has only the band (age: null). */
   function group(raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -50,9 +73,11 @@ function make(deps) {
     if (raw.age !== undefined) { if (!ageOk(raw.age)) return null; age = raw.age; band = bandOfAge(age); }
     else { band = raw.age_band; if (AGES.indexOf(band) < 0) return null; }
     if (typeof region !== 'string') return null;
+    if (raw.district !== undefined && typeof raw.district !== 'string') return null;
     if (!finite(idx) || idx <= 0 || idx > MAX_INDEX || !mi || typeof mi !== 'object') return null;
     const w = d.weightsOf(country) || {};
-    const out = { c: country, r: known.has(region) ? region : NO_REGION, a: band, g: d.gradeOf(idx), t: null, age, s: Math.round(idx) };
+    const r = regionOf(country, region);
+    const out = { c: country, r, d: districtOf(country, r, raw.district), a: band, g: d.gradeOf(idx), t: null, age, s: Math.round(idx) };
     let top = -1;
     for (const k of MODS) {
       const v = mi[k];
@@ -64,11 +89,13 @@ function make(deps) {
     return out;
   }
 
-  const FIELDS = DIMS.concat(NUMS);
-  const keyOf = (g) => FIELDS.map(k => (g[k] === null ? '' : g[k])).join('|');
+  const keyOf = (g) => KEY_FIELDS.map(k => (g[k] === null ? '' : g[k])).join('|');
   function fromKey(key) {
     const p = key.split('|'), g = {};
-    FIELDS.forEach((k, i) => { g[k] = NUMS.indexOf(k) >= 0 ? (p[i] === '' || p[i] === undefined ? null : +p[i]) : p[i]; });
+    KEY_FIELDS.forEach((k, i) => {
+      if (NUMS.indexOf(k) >= 0) g[k] = p[i] === '' || p[i] === undefined ? null : +p[i];
+      else g[k] = p[i] === undefined ? NO_REGION : p[i];
+    });
     return g;
   }
 
@@ -108,16 +135,34 @@ function make(deps) {
       DIMS.forEach(k => { by[k].set(g[k], (by[k].get(g[k]) || 0) + c); });
       NUMS.forEach(k => { if (g[k] !== null) nums[k].set(g[k], (nums[k].get(g[k]) || 0) + c); });
     }
-    const out = {}, values = {}, stats = {};
+    const out = {}, values = {}, stats = {}, labels = { d: {} };
     DIMS.forEach(k => { out[k] = Object.fromEntries(by[k]); values[k] = Array.from(seen[k]).sort(); });
+    /* the names of the counties in the source, for the filter list (a county code is the same in every row of a country) */
+    for (const { g } of rows) if (g.d !== NO_REGION && !own(labels.d, g.d)) labels.d[g.d] = districtLabel(g.c, g.d);
     NUMS.forEach(k => {
       const pairs = Array.from(nums[k]).sort((x, y) => x[0] - y[0]);
       stats[k] = pairs.length ? { min: pairs[0][0], median: median(pairs), max: pairs[pairs.length - 1][0], known: pairs.reduce((s, p) => s + p[1], 0) } : null;
     });
-    return { total, n, by: out, values, stats };
+    return { total, n, by: out, values, labels, stats };
   }
 
   return { group, keyOf, fromKey, fromScore, count };
 }
 
-module.exports = { make, AGES, MODS, DIMS, NUMS, NO_REGION, bandOfAge };
+/* the known places, in the shape make() takes. Korea from the engine: 17 시·도 and their 시·군·구, a 시·군·구 named with
+   its 시·도 ("서울특별시 중구"), as several share a name. The U.S. from api/us/counties.json: { FIPS: [county, state] }. */
+function koreaPlaces(E) {
+  const regions = Object.keys(E.KR_REGIONS), districts = {};
+  regions.forEach(sido => E.regionList(sido).forEach(x => { const code = sido + ' ' + x.name; districts[code] = [x.name, sido, code]; }));
+  return { regions, districts };
+}
+function usPlaces(counties) {
+  const districts = {}, states = new Set();
+  Object.keys(counties || {}).forEach(f => {
+    const e = counties[f];
+    if (/^\d{5}$/.test(f) && Array.isArray(e) && typeof e[0] === 'string' && /^[A-Z]{2}$/.test(e[1])) { districts[f] = [e[0], e[1]]; states.add(e[1]); }
+  });
+  return { regions: Array.from(states).sort(), districts };
+}
+
+module.exports = { make, koreaPlaces, usPlaces, AGES, MODS, DIMS, NUMS, NO_REGION, bandOfAge };

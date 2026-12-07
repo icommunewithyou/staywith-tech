@@ -48,7 +48,8 @@ const places = PLACES.init(DATA_DIR, push.cleanPlaces);
 /* 기상특보(경보) → push to people whose registered places are in the warned area; off without DATA_GO_KR_KEY */
 const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '');
 /* U.S. air-quality alerts (National Weather Service, no key) → push to people whose registered U.S. county is named; idle while nobody has one */
-const usAlerts = require('./us-alerts.js').init(DATA_DIR, push, { userAgent: process.env.NWS_USER_AGENT || '', names: usCountyNames() });
+const US_COUNTIES = usCountyNames();
+const usAlerts = require('./us-alerts.js').init(DATA_DIR, push, { userAgent: process.env.NWS_USER_AGENT || '', names: US_COUNTIES });
 const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
 const building = require('./building.js').init(process.env.JUSO_KEY || '', process.env.DATA_GO_KR_KEY || '');
 const mail = MAIL.init();
@@ -94,7 +95,7 @@ const offers = require('./offers.js').init(DATA_DIR);
 const inquiry = require('./inquiry.js').init(DATA_DIR);
 /* visit counts with nobody in them: day and month totals only (visits.js) */
 /* visitors by group use the engine's score bands and each country's weights, and can also group the saved scores */
-const visits = require('./visits.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'America/New_York', gradeOf: E.gradeOf, weightsOf: (country) => E.weights(country), regions: Object.keys(E.KR_REGIONS), scores: () => Object.values(store) });
+const visits = require('./visits.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'America/New_York', gradeOf: E.gradeOf, weightsOf: (country) => E.weights(country), places: { US: require('./visit-groups.js').usPlaces(US_COUNTIES) }, scores: () => Object.values(store) });
 /* who is writing, when a signed-in browser names its account: the account's lookup key if its token checks out */
 function senderOf(b) {
   const a = b && b.account;

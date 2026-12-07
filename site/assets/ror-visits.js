@@ -5,8 +5,9 @@
    it, and that first month.
    A browser that asks not to be tracked (Global Privacy Control, Do Not Track) keeps nothing and only says "one visit":
    it is counted as a visit, never as a person.
-   Once a month, a browser whose score is kept on the server also says which groups it falls in: its country, 시·도, age
-   in years and the index values the score already sends, without its token. The server keeps only how many fell in each
+   Once a month, a browser whose score is kept on the server also says which groups it falls in: its country, 시·도 and
+   시·군·구 (or U.S. state and county code, never the ZIP code), age in years and the index values the score already sends,
+   without its token. The server keeps only how many fell in each
    group (api/visit-groups.js). A browser that asks not to be tracked never does this.
    Nothing else is read or sent: no ID, cookie, account or device detail. The server only adds to day and month totals
    (api/visits.js). */
@@ -68,7 +69,13 @@
     if (!r || !s1 || !st.synced || typeof r.idx !== 'number' || !r.mi) return null;
     var age = Math.floor(+s1.age);
     if (!(age > 0)) return null;
-    return { country: s1.country || 'KR', region: s1.sido || s1.regionName || '', age: age, idx: r.idx, mi: r.mi };
+    /* a U.S. answer: its state and county code, found from the ZIP code on this device (the ZIP code itself is never
+       sent); a Korean answer: its 시·도 and 시·군·구 */
+    var us = s1.us && typeof s1.us === 'object' ? s1.us : null;
+    var g = { country: s1.country || 'KR', region: us ? String(us.st || '') : (s1.sido || s1.regionName || ''), age: age, idx: r.idx, mi: r.mi };
+    if (us && us.fips) g.district = String(us.fips);
+    else if (!us && s1.sido && s1.sgg) g.district = s1.sido + ' ' + s1.sgg;
+    return g;
   }
 
   /* once a month. The month is written down before sending, so a page closing mid-way can lose one but never count

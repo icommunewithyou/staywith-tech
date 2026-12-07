@@ -73,15 +73,18 @@ test('only the operator reads the totals', async () => {
 
 test('a browser that has a score says its groups; only the operator reads them', async () => {
   const mi = { M1: 16, M2: 14, M3: 10, M4: 16, M5: 10, M6: 10, M7: 8, M8: 8, M9: 8 };
-  const said = await call('POST', '/api/visits', { body: { group: { country: 'KR', region: '서울특별시', age: 47, idx: 100, mi }, app: false }, headers: { Origin: 'https://staywith.tech' } });
+  const said = await call('POST', '/api/visits', { body: { group: { country: 'US', region: 'NY', district: '36047', age: 47, idx: 100, mi }, app: false }, headers: { Origin: 'https://staywith.tech' } });
   assert.strictEqual(said.status, 200);
   assert.strictEqual(said.data.counted, true);
-  const refused = await call('POST', '/api/visits', { body: { group: { country: 'KR', region: '서울특별시', age: 47, idx: 100, mi }, app: false }, headers: { Origin: 'https://staywith.tech', 'Sec-GPC': '1' } });
+  const refused = await call('POST', '/api/visits', { body: { group: { country: 'US', region: 'NY', district: '36047', age: 47, idx: 100, mi }, app: false }, headers: { Origin: 'https://staywith.tech', 'Sec-GPC': '1' } });
   assert.strictEqual(refused.data.counted, false);
   const r = await call('GET', '/api/visits/admin/groups?source=visitors&a=40-49&ageFrom=40&ageTo=50&scoreFrom=90&scoreTo=110', { headers: { 'X-Admin-Key': KEY } });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(r.data.n, 1);
-  assert.deepStrictEqual(r.data.by.r, { '서울특별시': 1 });
+  assert.deepStrictEqual(r.data.by.r, { NY: 1 }, 'the state');
+  assert.deepStrictEqual(r.data.by.d, { '36047': 1 }, "the county, from the server's own county list");
+  assert.strictEqual(r.data.labels.d['36047'].name, 'Kings, NY');
+  assert.strictEqual((await call('GET', '/api/visits/admin/groups?source=visitors&d=36047', { headers: { 'X-Admin-Key': KEY } })).data.n, 1);
   const s = await call('GET', '/api/visits/admin/groups?source=scores', { headers: { 'X-Admin-Key': KEY } });
   assert.strictEqual(s.status, 200);
   assert.strictEqual(s.data.source, 'scores');

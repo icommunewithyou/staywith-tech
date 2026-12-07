@@ -75,3 +75,16 @@ A code review found nothing serious. Three things were fixed: the address list i
 ## Deployed (2026-12-07, 20261207c)
 
 Uploaded to KVM4 together with a restart of the API container. Details, backup and rollback are in `kvm4_config/README.md` (2026-12-07, 세 번째). On the live site the counter sends its visit (200), the operator route refuses without a key, and the saved file holds totals only.
+
+## States, counties and 시·군·구 (added the same day, 20261207f)
+
+The operator asked for "state and county" and then "시·군·구 in Korea too".
+
+- **New value `d`** (district). On this site: the county's FIPS code (`36047` = Kings, NY), found from the ZIP code on the device; the ZIP code never leaves the browser. The region is the state's two letters. (rorlabs.ai keeps a Korean district as `"서울특별시 중구"`, since several 시·도 have a 중구.)
+- **Only known values are kept**: states and counties from `api/us/counties.json` (56 states and territories, 3,232 counties), and a county only when it lies in the state sent. Anything else is `?`. The server passes `places: { US: usPlaces(US_COUNTIES) }`.
+- **Older counts**: keys only grow at the end (`KEY_FIELDS`), so a key from before counties reads as county `?`.
+- **Asking**: `d=36047`; the answer's `labels.d` gives the name and its state (`{name, r}`). The operator page lists only the chosen state's counties, lets go of the county when the state changes, and shows the 50 commonest counties.
+- **Limits**: saved scores hold no state or county (they show as `?`). The score record's group label was left alone so that group comparisons (50 people or more) are not split by state.
+- **Privacy**: county, exact age and score together can leave a cell of one person in a small county. Only the operator sees it, and nothing says who. The "Visitor groups" row, the ZIP code paragraph (where the county goes) and the note at the top were updated.
+- Version `20261207e` → `20261207f`, cache `staywith-v35` → `staywith-v36`.
+- Tests: `tools/us/visit-groups.test.js` (15), `visits-routes.test.js` checks a New York county end to end.

@@ -391,7 +391,8 @@
   var OPT_KEY=['','','occ','house','','health','','housing'];
   /* U.S. lookups (tools/us/build-us-data.js): zip-county.json {zip: county FIPS} and regions.json {meta, c: counties, s: states}.
      Both are downloaded whole, once, so the lookup sends neither the ZIP code nor the county to a server.
-     (Only if the user turns on alerts is the county code, never the ZIP code, stored with the push subscription: ror-places.js.) */
+     (Only if the user turns on alerts is the county code, never the ZIP code, stored with the push subscription: ror-places.js.
+     A browser whose index is kept on the server also says its state and county code once a month for the visitor counts: ror-visits.js.) */
   var usLoad=null;
   function usJson(u){return fetch(u,{credentials:'omit'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();});}
   function usData(){

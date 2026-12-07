@@ -18,8 +18,12 @@ const MODS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
 /* rorlabs.ai has one set of weights; staywith.tech has one per country */
 const weightsOf = (country) => (typeof E.weights === 'function' ? E.weights(country) : E.W);
 const W = weightsOf('KR');
-const REGIONS = Object.keys(E.KR_REGIONS);
-const G = GROUPS.make({ gradeOf: E.gradeOf, weightsOf, regions: REGIONS });
+/* the known places, as the servers pass them: Korea's 시·도 and 시·군·구 from the engine; U.S. states and counties
+   (api/us/counties.json: FIPS → [county, state]) */
+const KOREA = GROUPS.koreaPlaces(E);
+const US = GROUPS.usPlaces({ '36047': ['Kings', 'NY'], '36061': ['New York', 'NY'], '48201': ['Harris', 'TX'] });
+const PLACES = { KR: KOREA, US };
+const G = GROUPS.make({ gradeOf: E.gradeOf, weightsOf, regions: { KR: KOREA.regions, US: US.regions }, districts: { KR: KOREA.districts, US: US.districts } });
 const at = (iso) => () => Date.parse(iso);
 /* a visitor's result whose total and every type sit at the given index */
 function raw(idx, over) {
@@ -28,7 +32,7 @@ function raw(idx, over) {
 }
 function fresh(scores, nowFn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'visit-groups-'));
-  return { dir, v: VISITS.init(dir, { now: nowFn || at('2026-12-07T15:00:00Z'), tz: 'America/New_York', gradeOf: E.gradeOf, weightsOf, regions: REGIONS, scores: scores || (() => []) }) };
+  return { dir, v: VISITS.init(dir, { now: nowFn || at('2026-12-07T15:00:00Z'), tz: 'America/New_York', gradeOf: E.gradeOf, weightsOf, places: PLACES, scores: scores || (() => []) }) };
 }
 const q = (s) => new URLSearchParams(s);
 
@@ -57,6 +61,47 @@ test('strange values are not believed', () => {
     assert.strictEqual(G.group(raw(80, { region: odd })).r, '?', 'only a known 시·도 is kept as a region: ' + JSON.stringify(odd));
   }
   assert.strictEqual(GROUPS.make({ gradeOf: E.gradeOf, weightsOf }).group(raw(80)).r, '?', 'no list, no regions');
+  assert.strictEqual(G.group(raw(80, { country: 'US', region: '서울특별시' })).r, '?', "a region counts only in its own country");
+});
+
+test('a U.S. visitor is counted by state and county; a county that is not in its state is not believed', () => {
+  const us = (over) => raw(80, Object.assign({ country: 'US', region: 'NY', district: '36047' }, over));
+  const g = G.group(us());
+  assert.strictEqual(g.r, 'NY');
+  assert.strictEqual(g.d, '36047', 'the county code, never a ZIP code');
+  assert.strictEqual(G.group(us({ district: '48201' })).d, '?', 'Harris County is in Texas, not New York');
+  assert.strictEqual(G.group(us({ region: 'ZZ' })).d, '?', 'no state, no county');
+  for (const odd of ['10001', '3604', 'constructor', '__proto__', '', undefined]) assert.strictEqual(G.group(us({ district: odd })).d, '?', String(odd));
+  assert.strictEqual(G.group(us({ district: 36047 })), null, 'a county is a code in words, not a number');
+  assert.strictEqual(G.group(raw(80)).d, '?', 'a Korean visitor who gave no 시·군·구');
+  const rows = [{ g, n: 2 }, { g: G.group(us({ district: '36061' })), n: 1 }, { g: G.group(us({ region: 'TX', district: '48201' })), n: 4 }];
+  const all = G.count(rows, {});
+  assert.deepStrictEqual(all.by.r, { NY: 3, TX: 4 });
+  assert.deepStrictEqual(all.by.d, { '36047': 2, '36061': 1, '48201': 4 });
+  assert.deepStrictEqual(all.labels.d, { '36047': { name: 'Kings, NY', r: 'NY' }, '36061': { name: 'New York, NY', r: 'NY' }, '48201': { name: 'Harris, TX', r: 'TX' } }, 'county names for the page');
+  assert.strictEqual(G.count(rows, { r: 'NY', d: '36061' }).n, 1);
+});
+
+test('a Korean visitor is counted by 시·도 and 시·군·구; a 중구 is told apart by its 시·도', () => {
+  const kr = (over) => raw(80, Object.assign({ region: '서울특별시', district: '서울특별시 중구' }, over));
+  assert.strictEqual(G.group(kr()).d, '서울특별시 중구');
+  assert.strictEqual(G.group(kr({ region: '부산광역시', district: '부산광역시 중구' })).d, '부산광역시 중구');
+  assert.strictEqual(G.group(kr({ district: '부산광역시 중구' })).d, '?', 'a 시·군·구 of another 시·도 is not believed');
+  assert.strictEqual(G.group(kr({ district: '중구' })).d, '?', 'the bare name is not enough');
+  assert.strictEqual(G.group(kr({ region: '경기도', district: '경기도 수원시' })).d, '경기도 수원시');
+  const rows = [{ g: G.group(kr()), n: 2 }, { g: G.group(kr({ region: '부산광역시', district: '부산광역시 중구' })), n: 1 }];
+  assert.deepStrictEqual(G.count(rows, {}).by.d, { '서울특별시 중구': 2, '부산광역시 중구': 1 });
+  assert.deepStrictEqual(G.count(rows, {}).labels.d['부산광역시 중구'], { name: '부산광역시 중구', r: '부산광역시' });
+  assert.strictEqual(Object.keys(KOREA.districts).length, 229, "every 시·군·구 the engine knows");
+  assert.strictEqual(KOREA.regions.length, 17);
+  assert.deepStrictEqual(GROUPS.usPlaces({ '36047': ['Kings', 'NY'], bad: ['x', 'NY'], '99999': ['x', 'zz'] }), { regions: ['NY'], districts: { '36047': ['Kings', 'NY'] } }, 'only well-formed counties');
+});
+
+test('a count kept before counties were counted still reads, as an unknown county', () => {
+  const g = G.group(raw(120));
+  const old = G.keyOf(g).split('|').slice(0, -1).join('|');
+  assert.deepStrictEqual(G.fromKey(old), Object.assign({}, g, { d: '?' }));
+  assert.deepStrictEqual(G.fromKey(G.keyOf(g)), g);
 });
 
 test('groups can be counted alone, combined, and by exact or ranged age and score', () => {
@@ -164,7 +209,14 @@ test('the day count keeps the month the groups were said, and lets it go in a ne
 test('the browser sends its groups only for a score kept on the server, and never its token', () => {
   const st = { s1: { age: 47, sido: '서울특별시', country: 'KR' }, r1: { idx: 120, mi: raw(120).mi, top: ['M1'], shares: { M1: 0.2 }, stage: 1 }, synced: { t: 1, stage: 1 }, token: 'secret' };
   const w = { RORLabs: { _: { state: st } } };
-  assert.deepStrictEqual(page.groupOf(w), { country: 'KR', region: '서울특별시', age: 47, idx: 120, mi: raw(120).mi });
+  assert.deepStrictEqual(page.groupOf(w), { country: 'KR', region: '서울특별시', age: 47, idx: 120, mi: raw(120).mi }, 'no 시·군·구, none sent');
+  const krSt = Object.assign({}, st, { s1: { age: 47, sido: '부산광역시', sgg: '중구', country: 'KR' } });
+  assert.strictEqual(page.groupOf({ RORLabs: { _: { state: krSt } } }).district, '부산광역시 중구');
+  assert.strictEqual(G.group(page.groupOf({ RORLabs: { _: { state: krSt } } })).d, '부산광역시 중구', 'what the browser sends is what the server takes');
+  const usSt = Object.assign({}, st, { s1: { age: 52, country: 'US', zip: '11201', us: { fips: '36047', name: 'Kings', st: 'NY', d: 0.4 } } });
+  const usG = page.groupOf({ RORLabs: { _: { state: usSt } } });
+  assert.deepStrictEqual(usG, { country: 'US', region: 'NY', district: '36047', age: 52, idx: 120, mi: raw(120).mi }, 'state and county code, never the ZIP code');
+  assert.ok(!JSON.stringify(usG).includes('11201'));
   assert.ok(G.group(page.groupOf(w)), 'what the browser sends is what the server takes');
   assert.strictEqual(page.groupOf({ RORLabs: { _: { state: Object.assign({}, st, { synced: null }) } } }), null, 'a score not kept on the server is not sent');
   assert.strictEqual(page.groupOf({ RORLabs: { _: { state: { s1: null, r1: null } } } }), null, 'no score, nothing to say');

@@ -67,7 +67,13 @@ function init(dataDir, opts) {
   if (!data.months || typeof data.months !== 'object') data.months = {};
   carryOver(data);
   /* the engine's bands and weights (server.js); without them group pings are refused */
-  const G = typeof o.gradeOf === 'function' && typeof o.weightsOf === 'function' ? GROUPS.make({ gradeOf: o.gradeOf, weightsOf: o.weightsOf, regions: o.regions }) : null;
+  /* o.places: { country: { regions, districts } } (visit-groups.js koreaPlaces, usPlaces) */
+  function placesOf(places) {
+    const regions = {}, districts = {};
+    Object.keys(places || {}).forEach(c => { regions[c] = places[c].regions; districts[c] = places[c].districts; });
+    return { regions, districts };
+  }
+  const G = typeof o.gradeOf === 'function' && typeof o.weightsOf === 'function' ? GROUPS.make(Object.assign({ gradeOf: o.gradeOf, weightsOf: o.weightsOf }, placesOf(o.places))) : null;
   const scores = typeof o.scores === 'function' ? o.scores : () => [];
 
   let capDay = '', perAddress = new Map();
