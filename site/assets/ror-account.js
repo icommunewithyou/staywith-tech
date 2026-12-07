@@ -33,7 +33,7 @@
     suNext:'다음에 접속하면 비밀구절을 잊었을 때를 위한 질문 5개를 받아요.',
     rqTitle:'비밀구절 찾기 설정', rqLead:'비밀구절을 잊어도 다시 들어올 수 있게 질문 5개에 답해 주세요. 계속하려면 꼭 필요해요.', rqSave:'저장', rqDone:'찾기 설정을 저장했어요', rqForgot:'비밀구절이 기억나지 않으면 내 자료에서 “전부 삭제”를 하고 새로 시작해 주세요.',
     cardPw:'비밀구절', cardT:'가입하기', cardD:'아이디와 비밀구절만 넣으면 돼요. 이메일도 전화번호도 필요 없어요.', cardGo:'가입하기', cardIn:'가입한 아이디', tabIn:'로그인', tabUp:'가입하기', inGo:'로그인', inCode:'코드 6자리 (예전 기기가 있을 때)', inD:'다른 기기에서 가입했다면, 그 기기의 “다른 기기에서 쓰기”에서 만든 코드 6자리와 같은 비밀구절을 넣어 주세요. 예전 기기가 없고 잠근 사본을 맡겨 두었다면 코드 칸을 비워 두세요.',
-    keep:'잠근 사본을 서버에 맡겨 두기 (선택). 휴대폰을 바꾸거나 잃어버려도 아이디와 비밀구절로 답을 되찾아요. 사본은 이 기기에서 비밀구절로 잠가서 보내고, 우리는 열 수 없어요. 이걸 켜려면 비밀구절이 10자 이상이어야 해요.', keepOff:'잠근 사본 맡겨 두기 (기기 변경) · 꺼짐', keepOn:'잠근 사본 맡겨 두기 (기기 변경) · 켜짐', keepStale:'잠근 사본 · 비밀구절을 다시 넣어 주세요', cardMk:'기업의 마케팅 알림 받기', mkOn:'기업 알림을 켰어요', mkOff:'기업 알림을 껐어요', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.',
+    keep:'잠근 사본을 서버에 맡겨 두기 (선택). 휴대폰을 바꾸거나 잃어버려도 아이디와 비밀구절로 답을 되찾아요. 사본은 이 기기에서 비밀구절로 잠가서 보내고, 우리는 열 수 없어요. 이걸 켜려면 비밀구절이 10자 이상이어야 해요.', keepOff:'잠근 사본 맡겨 두기 (기기 변경) · 꺼짐', keepOn:'잠근 사본 맡겨 두기 (기기 변경) · 켜짐', keepStale:'잠근 사본 · 비밀구절을 다시 넣어 주세요', cardPv:'내 개인정보', pvTerms:'이용약관·개인정보 처리방침 동의', pvAgreed:function(d){return '동의함 · '+d;}, pvAgreedPlain:'동의함', pvMk:'기업의 마케팅 알림 받기', pvMkOn:function(d){return '동의함 · '+d;}, pvMkOff:'동의 안 함', pvMkOffAt:function(d){return '그만 받음 · '+d;}, pvMkStop:'마케팅 알림 그만 받기', pvMkStart:'마케팅 알림 받기', pvId:'아이디 (암호화해서 보관)', pvDev:'기기 확인용 값 (기기마다 하나. 기기가 둘 이상이면 기기 종류와 마지막으로 쓴 날도)', pvDevN:function(n){return '기기 '+n+'대';}, pvRec:'비밀구절 복구용 자료 (보안 질문의 답으로 잠근 것)', pvWhen:'가입한 날·약관에 동의한 날', pvMkRec:'마케팅 알림 동의·철회 기록', pvPush:'마케팅 알림을 받는 브라우저 정보', pvYes:'있음', pvNo:'없음', pvAsk:'서버에 확인 중', mkOn:'기업 알림을 켰어요', mkOff:'기업 알림을 껐어요', mkFail:'지금은 바꿀 수 없어요. 잠시 뒤에 다시 해 주세요.',
     have:'이미 계정이 있어요', other:'다른 기기에서 쓰기', cpOther:'다른 기기의 비밀구절은 바뀌지 않아요. 기기마다 따로 잠겨 있어요.'
   }:{
     title:'Sign up and lock my data', lead:'Your ID is the name other people see when you post in the feed. The passphrase locks your data on this device. Your ID is stored encrypted on the server. Your passphrase and email never are.',
@@ -57,7 +57,7 @@
     suNext:'On your next visit we’ll ask five questions, so you can get back in if you forget your passphrase.',
     rqTitle:'Set up passphrase recovery', rqLead:'Answer five questions so you can get back in if you forget your passphrase. You need to do this to continue.', rqSave:'Save', rqDone:'Recovery is set up', rqForgot:'Can’t remember your passphrase? Use “Delete everything” under My data and start again.',
     cardPw:'Passphrase', cardT:'Sign up', cardD:'Just an ID and a passphrase. No email, no phone number.', cardGo:'Sign up', cardIn:'Signed up as', tabIn:'Log in', tabUp:'Sign up', inGo:'Log in', inCode:'6-digit code (if you have your old device)', inD:'Signed up on another device? Make a 6-digit code there under “Use on another device”, then enter it here with the same passphrase. No old device, and you kept a locked copy? Leave the code empty.',
-    keep:'Keep a locked copy on our server (optional). If you replace or lose your phone, your ID and passphrase bring your answers back. The copy is locked on this device with your passphrase before it is sent, and we can’t open it. This needs a passphrase of 10 or more characters.', keepOff:'Keep a locked copy (new device) · off', keepOn:'Keep a locked copy (new device) · on', keepStale:'Locked copy · type your passphrase again', cardMk:'Marketing alerts from businesses', mkOn:'Business alerts are on', mkOff:'Business alerts are off', mkFail:'Couldn’t change that right now. Try again in a moment.',
+    keep:'Keep a locked copy on our server (optional). If you replace or lose your phone, your ID and passphrase bring your answers back. The copy is locked on this device with your passphrase before it is sent, and we can’t open it. This needs a passphrase of 10 or more characters.', keepOff:'Keep a locked copy (new device) · off', keepOn:'Keep a locked copy (new device) · on', keepStale:'Locked copy · type your passphrase again', cardPv:'My privacy', pvTerms:'Terms and Privacy Policy', pvAgreed:function(d){return 'Agreed on '+d;}, pvAgreedPlain:'Agreed', pvMk:'Marketing alerts from businesses', pvMkOn:function(d){return 'Agreed on '+d;}, pvMkOff:'Not agreed', pvMkOffAt:function(d){return 'Stopped on '+d;}, pvMkStop:'Stop marketing alerts', pvMkStart:'Get marketing alerts', pvId:'ID (stored encrypted)', pvDev:'A value that recognizes each device (with two or more devices, also the kind of device and the day it was last used)', pvDevN:function(n){return n+(n===1?' device':' devices');}, pvRec:'Passphrase recovery data (locked with your security answers)', pvWhen:'The day you signed up and accepted the terms', pvMkRec:'Record of your choice about marketing alerts', pvPush:'The browser that gets the marketing alerts', pvYes:'Yes', pvNo:'None', pvAsk:'Checking with the server', mkOn:'Business alerts are on', mkOff:'Business alerts are off', mkFail:'Couldn’t change that right now. Try again in a moment.',
     have:'I already have an account', other:'Use on another device', cpOther:'This changes the passphrase on this device only. Your other devices keep theirs.'
   };
   var css='.ac-q{display:grid;gap:8px;margin-top:6px}.ac-id{display:flex;justify-content:space-between;gap:10px;background:var(--surface-2,#F6F6F6);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}.ac-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.ac-ck{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.45;cursor:pointer}.ac-ck input{flex:none;width:20px;height:20px;margin-top:1px;accent-color:var(--navy,#1B2A4A)}.ac-ck a{text-decoration:underline}.ac-pop{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.45);border-radius:inherit}.ac-pop>div{max-width:340px;background:var(--surface,#fff);color:var(--ink,#111);border-radius:18px;padding:22px;display:grid;gap:16px;font-size:15px;line-height:1.5;box-shadow:0 18px 50px rgba(0,0,0,.3)}.ac-pop button{justify-self:end}.ac-ck+.ob-h{margin-top:14px}';
@@ -86,6 +86,8 @@
   /* a small notice on top of the open dialog; focus goes to its button and comes back to what was focused */
   function popup(m,msg,back){var p=el('div','ac-pop');p.setAttribute('role','alertdialog');p.setAttribute('aria-modal','true');var b=el('div','');var t=el('p','');t.textContent=msg;t.id='acPopMsg';p.setAttribute('aria-describedby','acPopMsg');
     var ok=el('button','ob-b pri',T.ok);ok.type='button';ok.onclick=function(){p.remove();if(back)try{back.focus();}catch(e){}};b.appendChild(t);b.appendChild(ok);p.appendChild(b);m.style.position='relative';m.appendChild(p);try{ok.focus();}catch(e){}}
+  /* a day as people write it */
+  function ymd(ms){var d=new Date(ms),two=function(n){return (n<10?'0':'')+n;};return KO?d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일':d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());}
   function linkButton(cls,label,onTap){var b=el('button',cls,'');b.type='button';b.textContent=label;b.onclick=onTap;return b;}
   function firstVisit(){try{return sessionStorage.getItem('ror-new')==='1';}catch(e){return false;}}
   /* the five questions are owed from the second visit on: an account made in an earlier visit that still has no recovery seal */
@@ -184,20 +186,37 @@
     box.appendChild(f);
     if(login)box.appendChild(linkButton('su-link',T.forgotPass,function(){recoverPass(null);}));
   }
-  /* ---- the box on the first screen: log in or sign up, or the signed-up state with the marketing switch ---- */
+  /* saves the choice about marketing alerts, on the server when the account is there, and draws the box again */
+  function setMarketing(on){var a=account();if(!a)return;
+    var done=function(){a.mk=on;a.mkAt=Date.now();a.mkPush=on?pushEndpoint():null;ls('ror-account',a);toast(on?T.mkOn:T.mkOff);renderCard();offersRefresh();};
+    if(!a.registered)return done();   /* not on the server yet: the choice travels with the registration */
+    I.api('/account/marketing',{id:a.id,token:a.token,on:on,endpoint:on?pushEndpoint()||undefined:undefined},'PUT').then(done,function(){toast(T.mkFail);renderCard();});}
+  /* ---- "My privacy": the account's part of that window. Dates and counts are the server's; this device remembers the last answer. ---- */
+  function privacy(){var a=account();if(!a||!a.id)return null;var on=a.mk===true,at=typeof a.mkAt==='number'?ymd(a.mkAt):null;
+    var rec=a.hasRec===true?T.pvYes:a.hasRec===false?T.pvNo:T.pvAsk;
+    return {label:on?T.pvMkStop:T.pvMkStart,
+      consents:[[T.pvTerms,typeof a.tosAt==='number'?T.pvAgreed(ymd(a.tosAt)):T.pvAgreedPlain],
+        [T.pvMk,on?(at?T.pvMkOn(at):T.pvAgreedPlain):(at?T.pvMkOffAt(at):T.pvMkOff)]],
+      /* an account that has not reached the server yet has nothing there */
+      server:a.registered===true?[[T.pvId,a.id],[T.pvDev,T.pvDevN(a.devN||1)],[T.pvRec,rec],[T.pvWhen,T.pvYes],[T.pvMkRec,(on||at)?T.pvYes:T.pvNo]].concat(on&&a.mkPush?[[T.pvPush,T.pvYes]]:[]):[],
+      /* turning it off takes one tap */
+      toggle:function(){setMarketing(!on);}};}
+  function privacyRefresh(cb){var a=account();if(!a||a.registered!==true)return;
+    I.api('/account/status',{id:a.id,token:a.token},'POST',true).then(function(r){if(!r||r.error)return;var b=account();if(!b)return;
+      b.tosAt=r.termsAt;b.devN=r.devices;b.hasRec=r.recovery===true;
+      /* the date is taken only when the server and this device agree on the choice itself */
+      if(typeof r.marketingAt==='number'&&(r.marketing===true)===(b.mk===true)){b.mkAt=r.marketingAt;}
+      ls('ror-account',b);if(cb)cb();},function(){/* offline: the window shows what this device remembers */});}
+  /* ---- the box on the first screen: log in or sign up, or the signed-up state with its links ---- */
   function renderCard(){
     var box=document.getElementById('signup');if(!box)return;box.textContent='';var acc=account();
     if(!acc||!acc.id){authBox(box);return;}
     var who=el('p','su-in');who.appendChild(document.createTextNode(T.cardIn+' '));var b=el('b','');b.textContent=acc.id;who.appendChild(b);box.appendChild(who);
-    var l=el('label','su-mk');var c=document.createElement('input');c.type='checkbox';c.checked=acc.mk===true;l.appendChild(c);l.appendChild(el('span','',T.cardMk));box.appendChild(l);
-    /* the two ways to have the answers on another device sit side by side */
+    /* two ways to have the answers on another device, and the window that says what was agreed to and what is kept where */
     var links=el('div','su-links');box.appendChild(links);
     links.appendChild(linkButton('su-link',T.other,function(){if(window.RORLink)window.RORLink.share(null);}));
     if(window.RORKeep)links.appendChild(linkButton('su-link',window.RORKeep.stale()?T.keepStale:window.RORKeep.isOn()?T.keepOn:T.keepOff,function(){if(state.vault&&state.locked)return unlock(function(){window.RORKeep.panel();});window.RORKeep.panel();}));
-    c.onchange=function(){var on=c.checked,a=account();if(!a)return;c.disabled=true;
-      var done=function(){a.mk=on;a.mkPush=on?pushEndpoint():null;ls('ror-account',a);c.disabled=false;toast(on?T.mkOn:T.mkOff);offersRefresh();};
-      if(!a.registered)return done();   /* not on the server yet: the choice travels with the registration */
-      I.api('/account/marketing',{id:a.id,token:a.token,on:on,endpoint:on?pushEndpoint()||undefined:undefined},'PUT').then(done,function(){c.checked=!on;c.disabled=false;toast(T.mkFail);});};
+    links.appendChild(linkButton('su-link',T.cardPv,function(){I.receipt();}));
   }
 
   /* ---- existing vault without an account: create the ID with the passphrase just used ---- */
@@ -279,5 +298,5 @@
   renderCard();setTimeout(syncPush,4000);
   if(needRecovery())setTimeout(function(){if(!document.querySelector('.ob-ov')&&needRecovery())recoverySetup(null);},900);
 
-  window.RORAccount={prove:proveAndOpen,needRecovery:needRecovery,recoverySetup:recoverySetup,renderCard:renderCard,setup:setup,unlock:unlock,syncPush:syncPush,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
+  window.RORAccount={prove:proveAndOpen,needRecovery:needRecovery,recoverySetup:recoverySetup,renderCard:renderCard,privacy:privacy,privacyRefresh:privacyRefresh,setup:setup,unlock:unlock,syncPush:syncPush,changePass:changePass,recoverPass:recoverPass,ensureAccount:ensureAccount,id:id,account:account,sealPass:sealPass,unsealPass:unsealPass};
 })();

@@ -88,7 +88,7 @@
     cmSeed:[['서울 · 40대 · 사무직','주 2회 재택으로 바꾸고 다음 달에 +9 나왔어요.'],['경기 · 30대 · 운전·배달','저는 야간만 줄였는데 +7. 낮 운전은 그대로.'],['서울 · 50대 · 사무직','기차 통근 3주째. 아직 재계산 전이라 기다리는 중.']],
     addDone:'내 할 일에 담았어요', addDup:'이미 담겨 있어요', listTitle:'내 할 일', listEmpty:'아직 담은 게 없어요.', listNote:'이 목록은 이 브라우저에만 있어요.', listBtn:'할 일',
     saveDone:'저장했어요', saveUndo:'저장을 취소했어요', shareDone:'링크를 복사했어요', shareTitleEv:'ROR Labs · 근거 글',
-    rcTitle:'내 데이터 영수증', rcLeft:'서버로 간 것', rcStay:'이 기기에만 있는 것', rcNone:'아직 없음',
+    rcTitle:'내 개인정보 (데이터 영수증)', rcAgree:'동의한 내용', rcLeft:'서버가 보관하는 것', rcStay:'이 기기에만 있는 것', rcNone:'아직 없음',
     rcLeftRows:function(s){return s.synced?[['가명 토큰','····'+s.token.slice(-4)],['점수·오차 범위 ('+(s.stage2?'1·2단계':'1단계')+')','있음'],['영역 지수','9개'],['위험 구간 (금액 아님)','상위 3개'],['그룹 표시 (나라·나이대·직업군)','있음'],['소득·건강·상세 주소·입력값','없음'],['2단계 입력값','보내지 않음']]:[];},
     rcStayRows:function(s){return [['1단계 답변',s.s1?'있음':'없음'],['2단계 연결·입력값',s.s2?'있음':'없음'],['계산된 점수',s.res?'있음':'없음'],['내 할 일',s.list+'개'],['저장한 글',s.saved+'개'],['공감·댓글',s.reacts+'개']];},
     rcNote:'소득·건강 정보와 상세 주소는 서버에 가지 않아요. 알림이나 장소 연결을 켜면 카운티 코드와 주 이름이 저장돼요. 알림을 켜면 알림 받는 브라우저 정보 옆에 익명 번호가 함께 저장돼요. 이 번호는 알림과 제휴 안내를 모두 켰을 때만 서버에서 계정과 이어져요.',
@@ -178,7 +178,7 @@
     cmSeed:[['Sample · 40s · office','Two remote days a week, +9 the next month.'],['Sample · 30s · delivery','I just cut back on night driving: +7.'],['Sample · 50s · office','Week three on the train. Waiting for the recalculation.']],
     addDone:'Added to my list', addDup:'Already on your list', listTitle:'My list', listEmpty:'Nothing here yet.', listNote:'This list is saved only in this browser.', listBtn:'List',
     saveDone:'Saved', saveUndo:'Removed from saved', shareDone:'Link copied', shareTitleEv:'ROR Labs · The research',
-    rcTitle:'Your data receipt', rcLeft:'Sent to the server', rcStay:'Only on this device', rcNone:'Nothing yet',
+    rcTitle:'My privacy (data receipt)', rcAgree:'What you agreed to', rcLeft:'Kept on our server', rcStay:'Only on this device', rcNone:'Nothing yet',
     rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Index & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area indices','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, age range, type of work)','yes'],['Income, health, street address, your entries','never'],['Stage 2 entries','never']]:[];},
     rcStayRows:function(s){return [['Stage 1 answers',s.s1?'yes':'none'],['Stage 2 data',s.s2?'yes':'none'],['Calculated results',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts]];},
     rcNote:'Your income, health details and street address never reach the server. If you turn on alerts or sync places, a county code and state are stored (never a ZIP code or coordinates). With alerts on, your anonymous number is stored next to the browser that gets them. The number is tied to your account there only if you turn on both alerts and business offers.',
@@ -763,26 +763,42 @@
   /* ------------------------------------------------------------------ receipt + delete */
   function openReceipt(){
     open(function(m){
-      var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.rcTitle));
-      var s={synced:!!state.synced,token:state.token,stage2:!!state.r2,s1:!!state.s1||state.locked,s2:!!state.s2||state.locked,res:!!(state.r1||state.r2),list:state.list.length,saved:Object.keys(state.saved).length,reacts:Object.keys(state.ups).length+Object.keys(state.cm).reduce(function(a,k){return a+state.cm[k].length;},0)};
-      body.appendChild(el('h3','ob-q',T.rcLeft));
-      var rows=T.rcLeftRows(s);if(window.RORKeep&&window.RORKeep.isOn())rows=rows.concat([[window.RORKeep.words.row,window.RORKeep.words.rowOn]]);if(rows.length){var t1=el('table','ob-tbl');rows.forEach(function(r){t1.appendChild(el('tr','','<td>'+r[0]+'</td><td class="r">'+r[1]+'</td>'));});body.appendChild(t1);}else body.appendChild(el('div','ob-note ok',T.rcNone));
-      body.appendChild(el('h3','ob-q',T.rcStay));
-      var tb=el('table','ob-tbl');T.rcStayRows(s).forEach(function(r){tb.appendChild(el('tr','','<td>'+r[0]+'</td><td class="r">'+r[1]+'</td>'));});
-      tb.appendChild(el('tr','','<td>'+T.vRow+'</td><td class="r" style="color:'+(state.vault?'var(--good)':'var(--warn)')+'">'+(state.vault?T.vOn:(CRYPTO?T.vOff:T.vNoCrypto))+'</td>'));body.appendChild(tb);
-      body.appendChild(el('div','ob-note',T.rcNote));
-      var hcT=el('table','ob-tbl');hcT.appendChild(el('tr','','<td>'+T.hcRow+'</td><td class="r" style="color:'+(hcOK()?'var(--good)':'var(--muted)')+'">'+(hcOK()?T.hcOn:T.hcOff)+'</td>'));body.appendChild(hcT);
-      var ft=el('div','ob-ft');ft.style.justifyContent='center';
-      var hcBtn=el('button','ob-b gh',hcOK()?T.hcWithdraw:T.hcGrant);hcBtn.type='button';hcBtn.onclick=function(){hcBtn.disabled=true;
-        if(hcOK()){var gone=state.token&&state.synced?api('/scores/'+state.token,null,'DELETE'):Promise.resolve();gone.then(function(){hcSet(false);hcChoice=false;state.synced=null;ls('ror-synced',null);toast(T.hcWithdrawn);close();},function(){hcBtn.disabled=false;toast(T.hcFail);});}
-        else{hcSet(true);hcChoice=true;sync(cur()).then(function(){toast(T.hcGranted);close();});}};
-      ft.appendChild(hcBtn);
-      if(state.vault&&!state.locked){var lk=el('button','ob-b gh',T.vLockNow);lk.type='button';lk.onclick=function(){vaultLock();toast(T.vLocked);close();};var cp=el('button','ob-b gh',T.vChange);cp.type='button';cp.onclick=openChangePass;ft.appendChild(lk);ft.appendChild(cp);}
-      else if(!state.vault&&CRYPTO&&(state.s1||state.s2)){var mk=el('button','ob-b nv',T.vTitle);mk.type='button';mk.onclick=function(){openSetup(null,true);};ft.appendChild(mk);}
-      var bu=el('button','ob-b gh',T.backup);bu.type='button';bu.onclick=downloadBackup;var rs=el('button','ob-b gh',T.restore);rs.type='button';rs.onclick=restoreBackup;
-      var d=el('button','ob-b bad',T.delYes.replace(/^(네, |Yes, )/,''));d.type='button';d.onclick=openDelete;
-      if(window.RORKeep&&state.vault&&!state.locked&&window.RORAccount&&window.RORAccount.id()){var kp=el('button','ob-b gh','');kp.type='button';kp.textContent=window.RORKeep.words.title;kp.onclick=function(){window.RORKeep.panel();};ft.appendChild(kp);}
-      ft.appendChild(bu);ft.appendChild(rs);ft.appendChild(d);body.appendChild(ft);m.appendChild(body);
+      var body=el('div','ob-body');m.appendChild(body);
+      /* a row is written as text: an ID is something a person typed */
+      function tbl(rows){var t=el('table','ob-tbl');rows.forEach(function(r){var tr=document.createElement('tr'),k=document.createElement('td'),v=document.createElement('td');k.textContent=r[0];v.className='r';v.textContent=r[1];if(r[2])v.style.color=r[2];tr.appendChild(k);tr.appendChild(v);t.appendChild(tr);});return t;}
+      function draw(){
+        body.textContent='';body.appendChild(el('div','ob-eb',T.rcTitle));
+        var pv=window.RORAccount&&window.RORAccount.privacy?window.RORAccount.privacy():null;
+        var s={synced:!!state.synced,token:state.token,stage2:!!state.r2,s1:!!state.s1||state.locked,s2:!!state.s2||state.locked,res:!!(state.r1||state.r2),list:state.list.length,saved:Object.keys(state.saved).length,reacts:Object.keys(state.ups).length+Object.keys(state.cm).reduce(function(a,k){return a+state.cm[k].length;},0)};
+        /* 1. what was agreed to */
+        var agreed=pv?pv.consents.slice():[];
+        agreed.push([T.hcRow,hcOK()?T.hcOn:T.hcOff,hcOK()?'var(--good)':'var(--muted)']);
+        if(agreed.length){body.appendChild(el('h3','ob-q',T.rcAgree));body.appendChild(tbl(agreed));}
+        /* 2. what the server keeps: the index record, then the account, then a locked copy */
+        body.appendChild(el('h3','ob-q',T.rcLeft));
+        var rows=T.rcLeftRows(s);if(pv)rows=rows.concat(pv.server);if(window.RORKeep&&window.RORKeep.isOn())rows=rows.concat([[window.RORKeep.words.row,window.RORKeep.words.rowOn]]);
+        if(rows.length)body.appendChild(tbl(rows));else body.appendChild(el('div','ob-note ok',T.rcNone));
+        /* 3. what stays on this device */
+        body.appendChild(el('h3','ob-q',T.rcStay));
+        body.appendChild(tbl(T.rcStayRows(s).concat([[T.vRow,state.vault?T.vOn:(CRYPTO?T.vOff:T.vNoCrypto),state.vault?'var(--good)':'var(--warn)']])));
+        body.appendChild(el('div','ob-note',T.rcNote));
+        var ft=el('div','ob-ft');ft.style.justifyContent='center';
+        var hcBtn=el('button','ob-b gh',hcOK()?T.hcWithdraw:T.hcGrant);hcBtn.type='button';hcBtn.onclick=function(){hcBtn.disabled=true;
+          if(hcOK()){var gone=state.token&&state.synced?api('/scores/'+state.token,null,'DELETE'):Promise.resolve();gone.then(function(){hcSet(false);hcChoice=false;state.synced=null;ls('ror-synced',null);toast(T.hcWithdrawn);close();},function(){hcBtn.disabled=false;toast(T.hcFail);});}
+          else{hcSet(true);hcChoice=true;sync(cur()).then(function(){toast(T.hcGranted);close();});}};
+        ft.appendChild(hcBtn);
+        if(state.vault&&!state.locked){var lk=el('button','ob-b gh',T.vLockNow);lk.type='button';lk.onclick=function(){vaultLock();toast(T.vLocked);close();};var cp=el('button','ob-b gh',T.vChange);cp.type='button';cp.onclick=openChangePass;ft.appendChild(lk);ft.appendChild(cp);}
+        else if(!state.vault&&CRYPTO&&(state.s1||state.s2)){var mk=el('button','ob-b nv',T.vTitle);mk.type='button';mk.onclick=function(){openSetup(null,true);};ft.appendChild(mk);}
+        var bu=el('button','ob-b gh',T.backup);bu.type='button';bu.onclick=downloadBackup;var rs=el('button','ob-b gh',T.restore);rs.type='button';rs.onclick=restoreBackup;
+        var d=el('button','ob-b bad',T.delYes.replace(/^(네, |Yes, )/,''));d.type='button';d.onclick=openDelete;
+        if(window.RORKeep&&state.vault&&!state.locked&&window.RORAccount&&window.RORAccount.id()){var kp=el('button','ob-b gh','');kp.type='button';kp.textContent=window.RORKeep.words.title;kp.onclick=function(){window.RORKeep.panel();};ft.appendChild(kp);}
+        ft.appendChild(bu);ft.appendChild(rs);ft.appendChild(d);
+        if(pv){var mb=el('button','ob-b gh','');mb.type='button';mb.textContent=pv.label;mb.onclick=function(){close();pv.toggle();};ft.insertBefore(mb,d);}
+        body.appendChild(ft);
+      }
+      draw();
+      /* dates and counts come from the server while the window is open. A button at work there is left alone, and the focus stays on the same button. */
+      if(window.RORAccount&&window.RORAccount.privacyRefresh)window.RORAccount.privacyRefresh(function(){if(!document.body.contains(body)||body.querySelector('button:disabled'))return;var bs=[].slice.call(body.querySelectorAll('button')),n=bs.indexOf(document.activeElement);draw();if(n>=0){var nb=body.querySelectorAll('button')[n];if(nb)nb.focus();}});
     });
   }
   /* "Delete everything" also clears what the server holds besides the score (the account, the alert subscription, a linked place list) and the files kept in this browser.
@@ -879,5 +895,5 @@
   if(state.needsMigration){setTimeout(function(){openSetup(null,true);},800);}
   if(healthStale()){askHealthSoon(1500);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
+  window.RORLabs={_:{receipt:openReceipt,keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
 })();
