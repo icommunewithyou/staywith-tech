@@ -466,3 +466,22 @@
 - 올리기 전: 서버 파일 12개가 커밋 `3845470`(바로 앞 배포)과 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208h-20261208-211335.tgz`(600, `site_en` 기준 경로).
 - 올린 뒤: 서버 해시 12개가 커밋과 일치, `/api/health` 200, 첫 화면 `?v=` 23곳이 모두 `20261208h`, 캐시 `staywith-v48`, 공개 주소의 `ror-feed.js`가 커밋과 일치. 서비스 워커·캐시를 지우고 다시 열어 `ror-feed.js?v=20261208h`가 실렸고 콘솔 오류 없음. 실제 피드에 글이 없어 버튼 숨김은 테스트로만 확인. 실제 휴대폰·Safari·Firefox 미확인.
 - 되돌리기: `cd /root/ror_sites/site_en && tar xzf /root/backup/staywith-pre-20261208h-20261208-211335.tgz --no-same-owner`.
+
+## 배포 기록 (2026-12-08, 스무 번째) — 한국 주소를 받지도 싣지도 않기(20261208i)
+- 내용: 커밋 `2a4ece3`.
+  - 서버는 알림·장소 맞추기에 미국 카운티만 받고, 예전에 저장된 한국 장소는 시작할 때 지운다.
+  - 점수 그룹 지역은 미국 주 이름이나 빈 값만 받는다.
+  - 한국 도로 날씨·건물 확인 주소는 더는 응답하지 않는다.
+  - 브라우저용 엔진에서 한국 시·군·구 목록을 뺐고, 사이트 JS에서 한국 시·도 선택기·목록과 한국 전용 참고 정보를 지웠다.
+  - 처리방침에서 "한국 주소면 시·도" 문장 세 곳을 고쳤다.
+  - 버전 `20261208i`, 캐시 `staywith-v49`.
+- 올린 파일 22개: `api/`의 engine·places·push·server `.js`, `site_en/assets/`의 ror-core·ror-family·ror-feed·ror-onboard·ror-places·ror-risk·ror-visits·ror-week `.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`). `docker restart ror_api_en`.
+- 올리기 전: 서버 파일 22개가 커밋 `b689e7a`(바로 앞 배포)와 같았다. 고치기 전 사본: `/root/backup/staywith-pre-20261208i-20261208-214520.tgz`(600, `/root/ror_sites` 기준 경로, `data_en/scores.json` 포함).
+- 올린 뒤:
+  - 서버 해시 22개가 커밋과 일치했고, 공개 주소의 ror-core·feed·risk·onboard·places `.js`도 커밋과 일치했다.
+  - `/api/health` 200, 첫 화면 `?v=` 23곳이 모두 `20261208i`, 캐시 `staywith-v49`.
+  - `/api/road-weather`, `/api/building/search`는 404이고, 시·도가 담긴 점수는 `cohort:region`으로 거부된다.
+  - 저장된 점수 7건 가운데 한국 시·도가 있던 것은 0건이었다. 서버에 `push.json`·`places.json`은 없다.
+  - 서비스 워커·캐시를 지우고 다시 열었을 때 장소 화면(미국용), 위험 상세 M1·M3·M7·M9, 피드 지역 51개가 정상이었고 콘솔 오류는 없었다.
+- 남은 한국어 글자: ror-core의 지역 유형 판별식(`광역시|세종`)과 ror-risk 한국어 문구의 "광역시·세종·특례시" 유형 이름. 둘 다 특정 지역 주소는 아니다.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208i-20261208-214520.tgz --no-same-owner && docker restart ror_api_en`.
