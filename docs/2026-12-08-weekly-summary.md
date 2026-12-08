@@ -51,7 +51,7 @@ The Monday push (`week` topic, "Weekly summary (Monday morning)" in the places p
 
 ## Version
 
-`20261208a` → `20261208b` for every `?v=` in `site/` (the legal pages and the operator text file, still on older numbers, move too), cache `staywith-v41` → `staywith-v42`.
+`20261208b` → `20261208c` for every `?v=` in `site/`, cache `staywith-v42` → `staywith-v43`.
 
 ## Tests
 

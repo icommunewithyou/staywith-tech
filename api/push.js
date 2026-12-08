@@ -18,6 +18,7 @@ function init(dataDir, opts) {
   const native = require("./push-native.js").init(dataDir, opts.env);
   const VFILE = path.join(dataDir, 'vapid.json');
   const PFILE = path.join(dataDir, 'push.json');
+  const SEND_TIMEOUT_MS = Number.isInteger(opts.sendTimeoutMs) && opts.sendTimeoutMs > 0 ? opts.sendTimeoutMs : 10000;
   const SUBJECT = opts.subject || 'https://staywith.tech';
 
   /* ---- VAPID key pair, generated once and kept next to the data ---- */
@@ -104,7 +105,11 @@ function init(dataDir, opts) {
         headers: { 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'aes128gcm', 'Content-Length': body.length, 'TTL': String(ttl || 86400), 'Urgency': 'normal', 'Authorization': vapidAuth(sub.endpoint) }
       }, res => { res.resume(); res.on('end', () => resolve(res.statusCode || 0)); });
       req.on('error', () => resolve(0));
-      req.setTimeout(10000, () => { req.destroy(); resolve(-1); });   /* -1: no answer in time, the push service may still have accepted it */
+      req.setTimeout(SEND_TIMEOUT_MS, () => {
+        /* -1: connected but no answer in time, so the push service may have accepted it. Still connecting (DNS or TCP hang): 0, nothing was sent, retry */
+        const connected = !!req.socket && !req.socket.connecting;
+        req.destroy(); resolve(connected ? -1 : 0);
+      });
       req.end(body);
     });
   }
