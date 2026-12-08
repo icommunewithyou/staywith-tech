@@ -71,3 +71,11 @@ Washington DC, Denver and Seattle were added to the crash hotspots (`?v=20261208
 - Denver: City and County of Denver open data, "Traffic Accidents" (provided as is, no warranty).
 - Seattle: Seattle Department of Transportation, City of Seattle open data (no use restrictions, provided without warranty).
 - A city whose request fails (including an `{error}` body with HTTP 200) is left out with a warning, as before.
+
+## Deploy record (2026-12-08, 20261208d) — Washington DC, Denver, Seattle
+
+- KVM4 (2.25.243.236), `/root/ror_sites/site_en/`. Before the upload the 12 server files equalled commit 7494678 (the previous deploy).
+- Backup: `/root/backup/staywith-pre-20261208d-20261208-021115.tgz` (600).
+- Uploaded from commit 86931da (`git archive`, LF, mode 644): `assets/hotspot-points.js`, `assets/ror-week.js`, pages `biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`. No API file changed, so the API was not restarted. All 12 server hashes equal the commit.
+- Checked on staywith.tech after clearing the service worker and caches: version `20261208d`, cache `staywith-v44`, 4,671 points (Washington, DC 72, Denver 83, Seattle 49 'ksi' points), the privacy page names the three sources with the Open Data DC credit, the Chicago sentence is unchanged, `#week` opens the summary, no console errors, `/api/health` 200.
+- Undo: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208d-20261208-021115.tgz`.

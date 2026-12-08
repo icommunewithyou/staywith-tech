@@ -431,3 +431,10 @@
 - 올리기 전: 서버 파일 18개가 커밋 `33848f0`(바로 앞 배포)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208c-20261208-015417.tgz`(600, `data_en/*.json` 포함).
 - 올린 뒤: 서버 해시 22개가 커밋과 일치, `/api/health` 200, 빈 `POST /api/push/week` 400(경로 있음), 캐시 `staywith-v43`. 서비스 워커·캐시를 지우고 다시 열어 `RORWeek`·`RORSealed` 가 실렸고, `#week` 로 요약이 열림. 콘솔 오류는 그 400 하나뿐.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208c-20261208-015417.tgz --exclude='data_en/*' && rm api/week.js site_en/assets/ror-week.js site_en/assets/ror-sealed.js site_en/assets/hotspot-points.js && docker restart ror_api_en`.
+
+## 배포 기록 (2026-12-08, 열다섯 번째) — 도시 3곳 추가: 워싱턴 DC·덴버·시애틀(20261208d)
+- 내용: 위험한 곳 점에 워싱턴 DC(72)·덴버(83)·시애틀(49) 중상·사망 사고 지점 추가(ArcGIS 공개자료, 커밋 `b5574f5`, `86931da`). 모두 4,671곳. 버전 `20261208d`, 캐시 `staywith-v44`.
+- 올린 파일 12개: `site_en/assets/hotspot-points.js`·`ror-week.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`). API는 바뀌지 않아 다시 시작하지 않음.
+- 올리기 전: 서버 파일 12개가 커밋 `7494678`(바로 앞 배포)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208d-20261208-021115.tgz`(600).
+- 올린 뒤: 서버 해시 12개가 커밋과 일치, `/api/health` 200, 캐시 `staywith-v44`, 처리방침에 세 도시 출처와 Open Data DC 출처 표기, 시카고 문장 그대로, `#week` 요약 열림, 콘솔 오류 없음.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208d-20261208-021115.tgz`.
