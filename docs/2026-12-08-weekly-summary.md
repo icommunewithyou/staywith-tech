@@ -57,6 +57,10 @@ The Monday push (`week` topic, "Weekly summary (Monday morning)" in the places p
 
 `tools/us/week.test.js` (New York time, with the November and March clock changes), `week-routes.test.js`, `sealed.test.js`, `week-page.test.js` (from rorlabs.ai, with this site's copy, points and pages), record tests in `us-alerts.test.js` and `wrn-family.test.js`; version pins in `feed-page.test.js` and `link-page.test.js`, the story tile in `coming-soon.test.js`, the wipe list in `keep-page.test.js`. `node --test tools/us/`: 942 pass.
 
-## Deploy record
+## Deploy record (2026-12-08, 20261208c)
 
-(empty: not deployed yet)
+- KVM4 (2.25.243.236), `/root/ror_sites/`. Before the upload the 18 server files equalled commit 33848f0 (the previous deploy). `api/model.js` was not uploaded.
+- Backup: `/root/backup/staywith-pre-20261208c-20261208-015417.tgz` (600, the 18 changed files and `data_en/*.json`).
+- Uploaded from commit 7494678 (`git archive`, LF, mode 644): `api/push.js`, `api/server.js`, `api/us-alerts.js`, `api/week.js` (new), `api/wrn.js`, `site_en/assets/` `hotspot-points.js`, `ror-sealed.js`, `ror-week.js` (new) and `ror-account.js`, `ror-actions.js`, `ror-onboard.js`, `ror-places.js`, pages `biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`. `docker restart ror_api_en`; all 22 server hashes equal the commit.
+- Checked on staywith.tech: `/api/health` 200, empty `POST /api/push/week` 400 (route exists), `hotspot-points.js?v=20261208c` 200, cache `staywith-v43`, privacy has the Chicago sentence and the sent-alert title row. After clearing the service worker and caches, `RORWeek` and `RORSealed` load and `#week` opens the summary on an open page. The only console error is that 400. `data_en/week.json` is created on the first record.
+- Undo: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208c-20261208-015417.tgz --exclude='data_en/*' && rm api/week.js site_en/assets/ror-week.js site_en/assets/ror-sealed.js site_en/assets/hotspot-points.js && docker restart ror_api_en`.

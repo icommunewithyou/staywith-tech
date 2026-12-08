@@ -424,3 +424,10 @@
 - 올리기 전: 서버 파일 13개가 커밋 `3e6b21c`(바로 앞 배포)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208a-20261208-081812.tgz`(600, 바뀐 파일 13개와 `data_en/*.json` 포함).
 - 올린 뒤: 서버 해시가 커밋과 일치, `/api/health` 200, 계정 없이 `/api/family/view`·`/api/family/join` 403, `ror-family.js?v=20261208a` 200, 처리방침에 December 8, 2026 안내, 캐시 `staywith-v41`. 서비스 워커·캐시를 지우고 다시 열어 `RORFamily` 가 실렸고 콘솔 오류 없음, API 로그 오류 없음. 실제 사이트에서는 계정을 만들지 않음. `data_en/family.json` 은 첫 가족이 생길 때 만들어짐.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208a-20261208-081812.tgz --exclude='data_en/*' && rm api/family.js site_en/assets/ror-family.js && docker restart ror_api_en`.
+
+## 배포 기록 (2026-12-08, 열네 번째) — 이번 주 요약·주간 알림·위험한 곳 방문 기록(20261208c)
+- 내용: 이번 주 요약, 월요일 주간 알림(동부 11시부터), 위험한 곳 방문 기록(FARS + 4개 도시 4,467곳), 최종 리뷰 수정(커밋 `7494678`까지). 버전 `20261208c`, 캐시 `staywith-v43`. 자세한 내용은 `docs/2026-12-08-weekly-summary.md`.
+- 올린 파일 22개: `api/` 의 `push.js`·`server.js`·`us-alerts.js`·`week.js`(새 파일)·`wrn.js`, `site_en/assets/` 의 `hotspot-points.js`·`ror-sealed.js`·`ror-week.js`(새 파일)·`ror-account.js`·`ror-actions.js`·`ror-onboard.js`·`ror-places.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`). `docker restart ror_api_en` 으로 다시 시작함. `api/model.js` 는 올리지 않음.
+- 올리기 전: 서버 파일 18개가 커밋 `33848f0`(바로 앞 배포)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208c-20261208-015417.tgz`(600, `data_en/*.json` 포함).
+- 올린 뒤: 서버 해시 22개가 커밋과 일치, `/api/health` 200, 빈 `POST /api/push/week` 400(경로 있음), 캐시 `staywith-v43`. 서비스 워커·캐시를 지우고 다시 열어 `RORWeek`·`RORSealed` 가 실렸고, `#week` 로 요약이 열림. 콘솔 오류는 그 400 하나뿐.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208c-20261208-015417.tgz --exclude='data_en/*' && rm api/week.js site_en/assets/ror-week.js site_en/assets/ror-sealed.js site_en/assets/hotspot-points.js && docker restart ror_api_en`.
