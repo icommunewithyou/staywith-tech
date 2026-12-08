@@ -139,7 +139,7 @@ function message(p) {
     : { t: p.w.name + ' · ' + where, b: '등록한 ' + role + ' 지역에 ' + p.w.name + '가 발효 중이에요. ' + tip };
 }
 
-function init(dataDir, push, key, log, family) {
+function init(dataDir, push, key, log, family, week) {
   log = log || console.log;
   const SFILE = path.join(dataDir, 'wrn-state.json');
   let state = {}; try { state = JSON.parse(fs.readFileSync(SFILE, 'utf8')); } catch (e) { state = {}; }
@@ -172,7 +172,11 @@ function init(dataDir, push, key, log, family) {
       if (st.n >= cap) { res.cap++; status.skippedCap++; continue; }
       if (dry) { res.sent++; continue; }
       const m = compose(p), r = await push.deliver(p.id, { t: m.t, b: m.b, u: p.lang === 'en' ? '/' : 'https://rorlabs.ai/ko/', tag: tagOf(p), topic: 'risk' }, 6 * 3600);
-      if (r === 'sent') { st.n++; st.sent[p.key] = now; res.sent++; status.sent++; } else res.failed++;
+      if (r === 'sent') {
+        st.n++; st.sent[p.key] = now; res.sent++; status.sent++;
+        /* the weekly summary remembers what was sent (week.js): warning name, place, family or not, title */
+        if (week) week.record(p.id, { k: p.w.name, a: p.fam ? p.from : placeName(p.place), fam: !!p.fam, t: m.t });
+      } else res.failed++;
     }
     if (!dry) save();
     return res;
@@ -203,7 +207,7 @@ function init(dataDir, push, key, log, family) {
     const res = await deliverPlan(items, true);
     return { warnings: warnings, wouldSend: res, sample: items.slice(0, 5).map(p => Object.assign({ place: p.place, exact: p.exact }, message(p))) };
   }
-  return { status: () => status, poll: poll, dryRun: dryRun, deliverFamily: deliverFamily };
+  return { status: () => status, poll: poll, dryRun: dryRun, deliverPlan: deliverPlan, deliverFamily: deliverFamily };
 }
 
 module.exports = { init: init, parse: parse, covers: covers, planFamily: planFamily, familyMessage: familyMessage, message: message, ownTag: ownTag, familyTag: familyTag };

@@ -136,3 +136,36 @@ test('a Korean family push links to rorlabs.ai/ko/, an English one to this site'
   await a.w.deliverFamily([item('호우'), Object.assign(item('대설'), { lang: 'en' })], false);
   assert.deepStrictEqual(a.calls.map(c => c.data.u), ['https://rorlabs.ai/ko/', '/']);
 });
+
+/* ---- weekly summary: what was sent is remembered, and only what was sent ---- */
+function withWeek(result) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wrn-week-'));
+  const records = [];
+  const week = { record: (id, e) => records.push({ id, e }) };
+  const push = { list: () => [], deliver: async () => result };
+  return { w: wrn.init(dir, push, '', () => {}, undefined, week), records };
+}
+const ownItem = (kind) => ({ id: 'r1', lang: 'ko', key: 'own|' + kind, w: warning(kind), place: GANGNAM, exact: true });
+
+test('a sent own warning and a sent family warning are each recorded once', async () => {
+  const a = withWeek('sent');
+  await a.w.deliverPlan([ownItem('호우')], false);
+  await a.w.deliverFamily([item('대설')], false);
+  assert.strictEqual(a.records.length, 2);
+  const [own, fam] = a.records.map(r => r.e);
+  assert.strictEqual(own.fam, false);
+  assert.strictEqual(own.k, '호우경보');
+  assert.strictEqual(own.a, '서울 강남구');
+  assert.strictEqual(own.t, wrn.message(ownItem('호우')).t);
+  assert.strictEqual(fam.fam, true);
+  assert.strictEqual(fam.k, '대설경보');
+  assert.strictEqual(fam.a, '엄마');
+  assert.strictEqual(fam.t, wrn.familyMessage(item('대설')).t);
+});
+
+test('a failed delivery records nothing', async () => {
+  const a = withWeek('removed');
+  await a.w.deliverPlan([ownItem('호우')], false);
+  await a.w.deliverFamily([item('대설')], false);
+  assert.strictEqual(a.records.length, 0);
+});

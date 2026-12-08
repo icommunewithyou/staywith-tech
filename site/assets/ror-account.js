@@ -127,7 +127,7 @@
           .then(function(){if(!kp.box.checked||!window.RORKeep)return;/* the passphrase was made a moment ago on this form */return window.RORKeep.turnOn(a,{trusted:true}).then(null,function(){notes.push(window.RORKeep.words.later);});})
           /* one message stays on screen: what could not be done is said in it, not in one that the next replaces */
           .then(function(){I.updateLockBadge();renderCard();offersRefresh();toast(notes.length?notes.join(' '):T0.vSaved);close();cb&&cb();})
-          .catch(function(e){if(e==='taken'){/* undo only what this try made; anything that was on the device before stays */if(made){made=false;state.key=null;state.vault=null;state.locked=false;ls('ror-vault',null);ls('ror-account',null);ls('ror-recover',null);}return fail(err,go,T.idTaken);}fail(err,go,T0.vNoCrypto);});}
+          .catch(function(e){if(e==='taken'){/* undo only what this try made; anything that was on the device before stays */if(made){made=false;state.key=null;state.vault=null;state.locked=false;ls('ror-vault',null);ls('ror-account',null);ls('ror-recover',null);if(I.sealed)I.sealed.resealAll();}return fail(err,go,T.idTaken);}fail(err,go,T0.vNoCrypto);});}
       go.onclick=submit;p2.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
       /* saving without an account stays only for the old-data migration prompt; starting the questions needs an account */
       if(migrating===true){var sk=el('button','ob-b gh sm',T0.vSkip);sk.type='button';sk.onclick=function(){state.skipVault=true;ls('ror-s1',state.s1);ls('ror-s2',I.keptS2());state.plain=true;state.needsMigration=false;close();cb&&cb();};ft.appendChild(sk);}else ft.style.justifyContent='flex-end';

@@ -48,11 +48,13 @@ const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
 const places = PLACES.init(DATA_DIR, push.cleanPlaces);
 /* families (family.js): small groups of accounts that share what each turned on */
 const family = require('./family.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'America/New_York', gradeOf: E.gradeOf, liveIds: () => new Set(push.list().map(x => x.id)) });
+/* the weekly summary's memory (week.js): what was sent to each subscription, and the week the weekly push last went */
+const week = require('./week.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'America/New_York', versions: { engine: E.VERSION, model: MODEL.version() } });
 /* 기상특보(경보) → push to people whose registered places are in the warned area; off without DATA_GO_KR_KEY */
-const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '', undefined, family);
+const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '', undefined, family, week);
 /* U.S. air-quality alerts (National Weather Service, no key) → push to people whose registered U.S. county is named; idle while nobody has one */
 const US_COUNTIES = usCountyNames();
-const usAlerts = require('./us-alerts.js').init(DATA_DIR, push, { userAgent: process.env.NWS_USER_AGENT || '', names: US_COUNTIES, family });
+const usAlerts = require('./us-alerts.js').init(DATA_DIR, push, { userAgent: process.env.NWS_USER_AGENT || '', names: US_COUNTIES, family, week });
 const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
 const building = require('./building.js').init(process.env.JUSO_KEY || '', process.env.DATA_GO_KR_KEY || '');
 const mail = MAIL.init();
@@ -108,7 +110,7 @@ function senderOf(b) {
 /* where an alert can reach this browser, when it sends its push address along */
 function pushIdOf(b) { return b && typeof b.endpoint === 'string' && b.endpoint.length < 1024 ? push.idOf(b.endpoint) : undefined; }
 /* a stop request: write everything that is still waiting to disk, then leave */
-function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['feed', feed], ['family', family], ['offers', offers], ['inquiry', inquiry], ['visits', visits]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
+function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['feed', feed], ['family', family], ['week', week], ['offers', offers], ['inquiry', inquiry], ['visits', visits]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { saveAll(); setTimeout(() => process.exit(0), 200); });
 const LINK_ROUTES = { '/api/account/link/start': 'linkStart', '/api/account/link/check': 'linkCheck', '/api/account/link/claim': 'linkClaim', '/api/account/devices': 'devices', '/api/account/devices/remove': 'deviceRemove' };
 const LINK_STATUS = { auth: 403, code: 403, proof: 403, token: 403, rate: 429, full: 409 };
@@ -408,7 +410,8 @@ const server = http.createServer(async (req, res) => {
     /* ---- web push: the only channel that reaches a user who is not on the site ---- */
     if (req.method === 'GET' && url.pathname === '/api/push/key') return json(res, 200, { key: push.publicKey });
     if (req.method === 'POST' && url.pathname === '/api/push/subscribe') { const b = await readBody(req); const r = push.subscribe(b || {}); return json(res, r.error ? 400 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' }); suggest.dropPush(push.idOf(b.endpoint)); account.dropPush(push.idOf(b.endpoint)); return json(res, 200, push.unsubscribe(b.endpoint)); }
+    if (req.method === 'POST' && url.pathname === '/api/push/week') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string' || !b.endpoint || b.endpoint.length > 1024) return json(res, 400, { error: 'endpoint' }); return json(res, 200, { items: week.recent(push.idOf(b.endpoint), 7) }); }
+    if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' }); suggest.dropPush(push.idOf(b.endpoint)); account.dropPush(push.idOf(b.endpoint)); week.drop(push.idOf(b.endpoint)); return json(res, 200, push.unsubscribe(b.endpoint)); }
     if (req.method === 'POST' && url.pathname === '/api/push/test') {
       const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' });
       const r = await push.deliver(push.idOf(b.endpoint), { t: 'ROR Labs', b: b.lang === 'en' ? 'Alerts are on. This is a test.' : '알림이 켜졌어요. 테스트 알림입니다.', u: '/', tag: 'test' }, 600);
@@ -460,4 +463,20 @@ const server = http.createServer(async (req, res) => {
     return json(res, 500, { error: 'server' });
   }
 });
+/* the weekly push: every 10 minutes, first look a minute after start; one bad run is logged and the next one tries again */
+const WEEK_EVERY_MS = 10 * 60 * 1000, WEEK_FIRST_MS = 60 * 1000, WEEK_TTL_S = 6 * 3600;
+async function weeklyPush() {
+  try {
+    week.prune(new Set(push.list().map(s => s.id)));
+    if (!week.due(Date.now())) return;
+    let sent = 0, failed = 0;
+    for (const item of week.plan(push.list())) {
+      const r = await push.deliver(item.id, week.message(item, item.lang), WEEK_TTL_S);
+      if (r === 'sent') { week.markSent(item.id); sent++; } else failed++;
+    }
+    if (sent || failed) console.log('week: ' + JSON.stringify({ sent, failed }));
+  } catch (e) { console.log('week push failed: ' + (e && e.message || e)); }
+}
+setTimeout(weeklyPush, WEEK_FIRST_MS).unref();
+setInterval(weeklyPush, WEEK_EVERY_MS).unref();
 server.listen(PORT, () => console.log('ror api on ' + PORT + ' · engine ' + E.VERSION));

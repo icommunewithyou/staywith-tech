@@ -58,7 +58,7 @@ function init(dataDir, opts) {
       native: isNative ? { platform: b.native.platform, token: b.native.token } : null,
       token: typeof b.token === 'string' && b.token.length <= 40 ? b.token : null,
       places: cleanPlaces(b.places),
-      topics: { risk: b.topics ? !!b.topics.risk : true, news: b.topics ? !!b.topics.news : false },
+      topics: { risk: b.topics ? !!b.topics.risk : true, news: b.topics ? !!b.topics.news : false, week: b.topics ? !!b.topics.week : false },
       lang: b.lang === 'en' ? 'en' : 'ko',
       at: Date.now()
     };

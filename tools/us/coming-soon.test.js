@@ -15,7 +15,7 @@ function tile(cls) {
 }
 
 test('each unbuilt feature is marked "Coming soon"', () => {
-  for (const cls of ['t-story', 't-pulse', 't-mind']) assert.match(tile(cls), /class="tag soon">[^<]*coming soon/i, cls);
+  for (const cls of ['t-pulse', 't-mind']) assert.match(tile(cls), /class="tag soon">[^<]*coming soon/i, cls);
   assert.match(tile('t-score'), /class="tag soon">Coming soon<\/span> Your own 12-month trend/);
   const app = page.slice(page.indexOf('<section class="app"'), page.indexOf('</section>', page.indexOf('<section class="app"')));
   assert.match(app, /class="tag soon">Mobile app · coming soon/);
@@ -45,7 +45,13 @@ test('income ranges are ascending and do not overlap', () => {
 });
 
 test('built features are not marked "Coming soon"', () => {
-  for (const cls of ['t-ask', 't-share', 't-future']) assert.ok(!/tag soon/.test(tile(cls)), cls);
+  for (const cls of ['t-ask', 't-share', 't-future', 't-story']) assert.ok(!/tag soon/.test(tile(cls)), cls);
+});
+
+test('the story tile (weekly summary, 2026-12-08) describes the example summary it opens', () => {
+  const t = tile('t-story');
+  assert.ok(!/\$43|Five quick cards/.test(t));
+  assert.match(t, /Six cards/);
 });
 
 test('the sample article cannot be upvoted or saved', () => {

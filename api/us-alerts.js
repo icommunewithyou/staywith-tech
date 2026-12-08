@@ -7,7 +7,9 @@
    Families (family.js, opts.family): an alert at the home county of a member who turned family alerts on also goes to
    the other such members' family alert devices, at most 3 a day per device, counted apart from the device's own alerts.
    State (api_data/us-alerts-state.json): per subscription id → {day, n, sent:{eventKey: ts}}, and 'fam:' + id for
-   family alerts; nothing else. */
+   family alerts; nothing else.
+   Weekly summary (opts.week, week.js): each alert actually sent, own or family, is recorded for that subscription as
+   {k: event, a: 'County, ST', fam, t: title as sent}; a failed, duplicate or capped one is not. */
 'use strict';
 const fs = require('fs');
 const crypto = require('crypto');
@@ -103,7 +105,7 @@ function familyMessage(item, names) {
 function init(dataDir, push, opts) {
   const o = opts || {}, log = o.log || console.log, fetchImpl = o.fetch || fetch;
   const userAgent = typeof o.userAgent === 'string' && o.userAgent.trim() ? o.userAgent.trim().slice(0, 120) : DEFAULT_USER_AGENT;
-  const names = o.names || {}, family = o.family || null;
+  const names = o.names || {}, family = o.family || null, week = o.week || null;
   const SFILE = path.join(dataDir, 'us-alerts-state.json');
   let state = {};
   try { state = JSON.parse(fs.readFileSync(SFILE, 'utf8')); } catch (e) { state = {}; }
@@ -148,7 +150,10 @@ function init(dataDir, push, opts) {
       if (dry) { res.sent++; continue; }
       const m = how.compose(item, names), r = await push.deliver(item.id, { t: m.t, b: m.b, u: '/', tag: how.tag(item), topic: 'risk' }, PUSH_TTL_S);
       /* saved after every send, so a crash or a later failure in this run cannot cause the same alert to go out twice */
-      if (r === 'sent') { state = { ...state, [sk]: { day, n: st.n + 1, sent: { ...st.sent, [item.key]: now } } }; save(); res.sent++; status.sent++; } else res.failed++;
+      if (r === 'sent') {
+        state = { ...state, [sk]: { day, n: st.n + 1, sent: { ...st.sent, [item.key]: now } } }; save(); res.sent++; status.sent++;
+        if (week) week.record(item.id, { k: item.alert.event, a: countyOf(item.place, names, item.place.st || ''), fam: !!item.fam, t: m.t });
+      } else res.failed++;
     }
     return res;
   }
@@ -201,7 +206,7 @@ function init(dataDir, push, opts) {
   }
 
   if (o.timers !== false) { setTimeout(poll, FIRST_POLL_MS).unref(); setInterval(poll, EVERY_MS).unref(); }
-  return { status: () => status, poll, dryRun, deliverFamily };
+  return { status: () => status, poll, dryRun, deliverPlan, deliverFamily };
 }
 
 module.exports = { init, parse, plan, message, planFamily, familyMessage };

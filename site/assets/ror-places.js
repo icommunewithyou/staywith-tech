@@ -31,7 +31,7 @@
     noS1:'1단계 답변이 없어 기준 인물(40세)로 비교해요. 질문 8개에 답하면 내 기준으로 바뀌어요.',
     alTitle:'알림', alLead:'앱을 열지 않아도 알림을 받으려면 켜 두세요. 서버에는 알림 주소와 동네 이름(시·군·구)만 저장돼요. 이름·좌표·입력값은 안 가요.',
     alOn:'위험 알림 켜기', alOff:'알림 끄기', alOnNow:'알림이 켜졌어요', alOffNow:'알림을 껐어요', alTest:'테스트 알림 보내기', alTestSent:'보냈어요. 잠시 뒤 알림이 와요.',
-    alRisk:'내 장소에 기상 경보가 나면 알림 (하루 최대 2번)', alNews:'참여·혜택 소식도 받기 (선택)', alNA:'이 브라우저는 알림을 지원하지 않아요.', alIOS:'아이폰은 공유 → 홈 화면에 추가한 뒤 앱에서 켜야 알림이 와요.',
+    alRisk:'내 장소에 기상 경보가 나면 알림 (하루 최대 2번)', alNews:'참여·혜택 소식도 받기 (선택)', alWeek:'이번 주 요약 받기 (월요일 아침)', visTitle:'사고 다발 지점 방문 기록', visNote:'위치는 이 기기에서만 다루고, 지난 지점 이름과 시각만 기기에 남아요. 앱을 열어 둔 동안만 기록돼요.', visSrc:'자료 출처', alNA:'이 브라우저는 알림을 지원하지 않아요.', alIOS:'아이폰은 공유 → 홈 화면에 추가한 뒤 앱에서 켜야 알림이 와요.',
     alDenied:'알림이 차단돼 있어요. 브라우저 설정에서 허용해 주세요.', alErr:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
     alStatusOn:'켜짐', alStatusOff:'꺼짐', save:'저장', saved:'저장했어요', localAlert:function(n){return '지금 있는 곳은 집보다 위험 지수가 '+n+' 높아요.';}
   }:{
@@ -53,7 +53,7 @@
     noS1:'No stage-1 answers yet, so this uses a reference person (age 40). Answer the 8 questions to personalize it.',
     alTitle:'Alerts', alLead:'Turn this on to get alerts without opening the app. The server stores your push address, your area (district names, or the U.S. county found from your ZIP code), your anonymous ID, the alerts you chose and their language. No name, ZIP code, coordinates, or answers.',
     alOn:'Turn on risk alerts', alOff:'Turn off alerts', alOnNow:'Alerts are on', alOffNow:'Alerts are off', alTest:'Send a test alert', alTestSent:'Sent. It should arrive shortly.',
-    alRisk:'Air-quality alerts for my places (up to 2 a day)', alNews:'Also send news on ways to participate and offers (optional)', alNA:'This browser doesn’t support notifications.', alIOS:'On iPhone, add to Home Screen first (Share → Add to Home Screen), then turn alerts on from the app.',
+    alRisk:'Air-quality alerts for my places (up to 2 a day)', alNews:'Also send news on ways to participate and offers (optional)', alWeek:'Weekly summary (Monday morning)', visTitle:'Log crash hotspots I pass', visNote:'Your location is handled only on this device; only the hotspot name and time are kept here. Recorded only while the app is open.', visSrc:'Data sources', alNA:'This browser doesn’t support notifications.', alIOS:'On iPhone, add to Home Screen first (Share → Add to Home Screen), then turn alerts on from the app.',
     alDenied:'Notifications are blocked. Allow them in your browser settings.', alErr:'Couldn’t reach the server. Try again later.',
     alStatusOn:'on', alStatusOff:'off', save:'Save', saved:'Saved', localAlert:function(n){return 'Where you are now, your risk index is '+n+' higher than at home.';},
     usLead:'Home is the county found from the ZIP code in your 8 answers. Add a work ZIP code to compare the two and to get alerts for both. The work ZIP code is looked up on this device and is not saved: only its county is.',
@@ -152,7 +152,7 @@
   function pushOn(){var p=ls('ror-push');return !!(p&&p.endpoint);}
   function u8(b64){var s=(b64+'='.repeat((4-b64.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');var raw=atob(s);var out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;}
   function syncSub(topics){
-    var p=ls('ror-push')||{};topics=topics||p.topics||{risk:true,news:false};
+    var p=ls('ror-push')||{};topics=topics||p.topics||{risk:true,news:false,week:false};
     if(NP)return NP.sync({token:state.token||null,places:placeList(getPlaces()),topics:topics,lang:KO?'ko':'en'}).then(function(ep){ls('ror-push',{endpoint:ep,topics:topics,at:Date.now()});return true;});
     return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(sub){
       if(!sub)return false;
@@ -228,12 +228,13 @@
   function alertsBlock(body){
     /* alerts */
     body.appendChild(el('div','ob-lbl','<i class="ph ph-bell" aria-hidden="true"></i> '+T.alTitle));body.appendChild(el('p','ob-h',T.alLead));
-    var al=el('div','pl-al');var pushRec=ls('ror-push')||{};var topics={risk:true,news:!!(pushRec.topics&&pushRec.topics.news)};
+    var al=el('div','pl-al');var pushRec=ls('ror-push')||{};var topics={risk:true,news:!!(pushRec.topics&&pushRec.topics.news),week:!!(pushRec.topics&&pushRec.topics.week)};
     var stt=el('div','pl-st','');function drawSt(){stt.innerHTML=(KO?'상태: ':'Status: ')+'<b class="'+(pushOn()?'on':'')+'">'+(pushOn()?T.alStatusOn:T.alStatusOff)+'</b>';}drawSt();
     if(!PUSH_OK){al.appendChild(el('div','ob-note warn',IOS&&!STANDALONE?T.alIOS:T.alNA));}
     else{
       var l1=el('label','');var c1=document.createElement('input');c1.type='checkbox';c1.checked=true;c1.disabled=true;l1.appendChild(c1);l1.appendChild(document.createTextNode(T.alRisk));al.appendChild(l1);
       var l2=el('label','');var c2=document.createElement('input');c2.type='checkbox';c2.checked=topics.news;c2.onchange=function(){topics.news=c2.checked;if(pushOn())syncSub(topics).catch(function(){});};l2.appendChild(c2);l2.appendChild(document.createTextNode(T.alNews));al.appendChild(l2);
+      var l3=el('label','');var c3=document.createElement('input');c3.type='checkbox';c3.checked=topics.week;c3.onchange=function(){topics.week=c3.checked;if(pushOn())syncSub(topics).catch(function(){});};l3.appendChild(c3);l3.appendChild(document.createTextNode(T.alWeek));al.appendChild(l3);
       if(IOS&&!STANDALONE)al.appendChild(el('div','ob-note',T.alIOS));
       al.appendChild(stt);
       var row=el('div','ob-ft');row.style.marginTop='6px';
@@ -243,6 +244,19 @@
       row.appendChild(tb);row.appendChild(on);al.appendChild(row);
     }
     body.appendChild(al);
+    visitsSwitch(body);
+  }
+  /* crash-hotspot visit log: off by default; the points file and the readings stay on this device (ror-week.js) */
+  function visitsSwitch(body){
+    var RW=window.RORWeek;
+    if(!RW||!RW.visitsAvailable||!RW.visitsAvailable())return;
+    var vl=el('label','pl-vis');vl.style.cssText='display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700';
+    var vc=document.createElement('input');vc.type='checkbox';vc.checked=RW.isVisitsOn();
+    vc.onchange=function(){if(vc.checked){vc.disabled=true;Promise.resolve(window.RORWeek.visitsOn()).then(function(ok){vc.checked=!!ok;vc.disabled=false;});}else{window.RORWeek.visitsOff();}};
+    vl.appendChild(vc);vl.appendChild(document.createTextNode(T.visTitle));body.appendChild(vl);
+    var note=el('p','ob-h','');note.appendChild(document.createTextNode(T.visNote+' '));
+    var src=document.createElement('a');src.href='/privacy.html#data-sources';src.target='_blank';src.rel='noopener';src.textContent=T.visSrc;note.appendChild(src);
+    body.appendChild(note);
   }
   /* ------------------------------------------------------------------ U.S. screen: places are counties found from ZIP codes.
      Home is the county of the ZIP code given in the 8 questions; work is a second ZIP code typed here. The ZIP code is looked up
@@ -359,5 +373,7 @@
   function addNav(){var nav=document.querySelector('.nav .wrap');if(!nav||nav.querySelector('.ob-placebtn'))return;var b=el('button','ob-placebtn','<i class="ph ph-map-pin" aria-hidden="true"></i><span class="lbl"> '+T.nav+'</span>');b.type='button';b.setAttribute('aria-label',T.nav);b.style.cssText='border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';b.onclick=openPlaces;var ref=nav.querySelector('.ob-lockbtn,.ob-listbtn,.theme,.lang');nav.insertBefore(b,ref||null);}
   addNav();
   if(PUSH_OK&&pushOn()&&!state.locked){setTimeout(function(){syncSub().catch(function(){});},4000);}
-  window.RORPlaces={open:openPlaces,compare:compare,locate:locate,infer:infer,sample:sampleNow,isMobile:IS_MOBILE};
+  /* setTopic: used by the weekly summary to switch the Monday push on; the other topics stay as they are */
+  function setTopic(name,on){if(state.locked||!pushOn())return Promise.resolve(false);var t=Object.assign({risk:true,news:false,week:false},(ls('ror-push')||{}).topics||{});t[name]=!!on;return syncSub(t);}
+  window.RORPlaces={setTopic:setTopic,open:openPlaces,compare:compare,locate:locate,infer:infer,sample:sampleNow,isMobile:IS_MOBILE};
 })();

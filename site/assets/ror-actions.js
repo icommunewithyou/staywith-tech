@@ -341,6 +341,6 @@
     '.ra-x{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--muted,#5C5C66);padding:4px 6px}';
   if (doc.head && doc.head.appendChild) doc.head.appendChild(css);
 
-  root.RORActions = { resultBlock: resultBlock, areaBlock: areaBlock, addNote: addNote, adopt: adopt, openList: openList, badge: badge };
+  root.RORActions = { resultBlock: resultBlock, areaBlock: areaBlock, addNote: addNote, addItem: addItem, CHECKS: CHECKS, adopt: adopt, openList: openList, badge: badge };
   adopt();
 })(typeof window !== 'undefined' ? window : globalThis);

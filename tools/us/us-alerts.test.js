@@ -89,3 +89,42 @@ test('the state of someone who unsubscribed is dropped at the next poll', async 
   await new Promise(r => setTimeout(r, 150));
   assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(file, 'utf8'))), ['a']);
 });
+
+/* ---- weekly summary: what was sent is remembered for the summary and the Monday push, and only what was sent ---- */
+function withWeek(result) {
+  const records = [], sent = [];
+  const week = { record: (id, e) => records.push({ id, e }) };
+  const push = { list: () => [], deliver: async (id, data) => { sent.push({ id, data }); return result; } };
+  return { svc: A.init(tmp(), push, { timers: false, log: () => {}, names: { '36047': ['Kings', 'NY'], '17031': ['Cook', 'IL'] }, week }), records, sent };
+}
+const ownItem = { id: 'r1', key: 'Air Quality Alert|36047|2026-12-08', alert: { event: 'Air Quality Alert', counties: ['36047'] }, place: { role: 'home', us: '36047', st: 'NY' } };
+const famItem = { id: 'r1', key: 'fam|Air Quality Alert|17031|2026-12-08|k1', alert: { event: 'Air Quality Alert', counties: ['17031'] }, place: { role: 'home', us: '17031', st: 'IL' }, from: 'mom', src: 'abcd1234', fam: true };
+
+test('a sent air-quality alert adds one record {k, a, fam, t}, a sent family alert one more', async () => {
+  const a = withWeek('sent');
+  await a.svc.deliverPlan([ownItem], false);
+  assert.equal(a.records.length, 1);
+  assert.deepEqual(a.records[0], { id: 'r1', e: { k: 'Air Quality Alert', a: 'Kings, NY', fam: false, t: 'Air Quality Alert · Kings, NY' } });
+  assert.equal(a.records[0].e.t, a.sent[0].data.t, 'the title as sent');
+  await a.svc.deliverFamily([famItem], false);
+  assert.equal(a.records.length, 2);
+  assert.deepEqual(a.records[1].e, { k: 'Air Quality Alert', a: 'Cook, IL', fam: true, t: 'Air Quality Alert · family mom' });
+  await a.svc.deliverPlan([ownItem], false);
+  assert.equal(a.records.length, 2, 'a duplicate is not sent, so not recorded');
+});
+
+test('a failed delivery adds no record, and a dry run none either', async () => {
+  const a = withWeek('removed');
+  await a.svc.deliverPlan([ownItem], false);
+  await a.svc.deliverFamily([famItem], false);
+  assert.equal(a.records.length, 0);
+  const b = withWeek('sent');
+  await b.svc.deliverPlan([ownItem], true);
+  assert.equal(b.records.length, 0);
+});
+
+test('a record names the state when the county name is unknown', async () => {
+  const a = withWeek('sent');
+  await a.svc.deliverPlan([{ ...ownItem, place: { role: 'home', us: '06037', st: 'CA' }, key: 'x' }], false);
+  assert.equal(a.records[0].e.a, 'CA');
+});
