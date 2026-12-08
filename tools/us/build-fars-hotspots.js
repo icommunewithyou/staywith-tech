@@ -82,8 +82,8 @@ function farsPoints(rows) {
   }));
 }
 
-/* sort by key, then name (code-unit order) */
-const byKeyThenName = (a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+/* sort by key, then name (code-unit order), then lat, lon */
+const byKeyThenName = (a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : a.lat - b.lat || a.lon - b.lon);
 const toRow = (p, i) => [i + 1, p.name, p.lat, p.lon, p.crashes, p.deaths, p.key, p.kind, p.radius];
 
 /** FARS first, then each city in the order given; each group sorted; ids sequential from 1. */

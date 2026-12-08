@@ -2,7 +2,8 @@
    cluster(crashes, {radiusM, min}) → hotspots, each {lat, lon, crashes, deaths, name}.
    crashes: [{lat, lon, deaths?, name?}]. For every crash the crashes within radiusM are counted (itself included, grid index);
    crashes with at least `min` are taken in descending count order (ties by input order); each takes its not-yet-used
-   neighbours and becomes a hotspot when at least `min` remain. lat/lon are the mean of the hotspot's crashes; name and seed are the seed crash's. */
+   neighbours and becomes a hotspot when at least `min` remain. lat/lon are the mean of the hotspot's crashes; seed is the seed crash; name is the name of the named member nearest the centre
+   (equal distance: the most common name, then alphabetical), '' when no member has one. */
 'use strict';
 
 const EARTH_RADIUS_M = 6371008.8;
@@ -46,6 +47,17 @@ function buildGrid(crashes, radiusM) {
 
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 
+/** Name of the named crash nearest (lat, lon); ties: most common name, then alphabetical. */
+function nearestName(members, lat, lon) {
+  const named = members.filter(c => c.name).map(c => ({ name: c.name, d: distanceM(lat, lon, c.lat, c.lon) }));
+  if (!named.length) return '';
+  const best = Math.min(...named.map(c => c.d));
+  const tied = named.filter(c => c.d - best < 1e-6).map(c => c.name);
+  const count = {};
+  for (const n of named) count[n.name] = (count[n.name] || 0) + 1;
+  return tied.sort((a, b) => count[b] - count[a] || (a < b ? -1 : a > b ? 1 : 0))[0];
+}
+
 function cluster(crashes, opts) {
   const radiusM = opts && opts.radiusM, min = opts && opts.min;
   if (!isNumber(radiusM) || radiusM <= 0 || !isNumber(min) || min < 1) throw new Error('cluster needs radiusM > 0 and min >= 1');
@@ -61,7 +73,8 @@ function cluster(crashes, opts) {
     if (members.length < min) continue;
     let sLat = 0, sLon = 0, deaths = 0;
     for (const j of members) { used[j] = 1; sLat += rows[j].lat; sLon += rows[j].lon; deaths += rows[j].deaths || 0; }
-    out.push({ lat: sLat / members.length, lon: sLon / members.length, crashes: members.length, deaths, name: rows[s].name || '', seed: rows[s] });
+    const lat = sLat / members.length, lon = sLon / members.length;
+    out.push({ lat, lon, crashes: members.length, deaths, name: nearestName(members.map(j => rows[j]), lat, lon), seed: rows[s] });
   }
   return out;
 }

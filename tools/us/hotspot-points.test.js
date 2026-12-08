@@ -48,6 +48,24 @@ test('cluster: neighbours are used once, densest first', () => {
   assert.strictEqual(out.reduce((s, h) => s + h.crashes, 0) <= 6, true);
 });
 
+test('cluster: a seed without a name takes the nearest named member name', () => {
+  const out = cluster([at(28, 0, -82.5, ''), at(28, 5, -82.5, ''), at(28, 10, -82.5, 'Main St'), at(28, 40, -82.5, 'Far St')], { radiusM: 150, min: 3 });
+  assert.strictEqual(out.length, 1);
+  assert.strictEqual(out[0].name, 'Main St');
+});
+
+test('cluster: an all-unnamed cluster has an empty name, and cityPoints falls back to the generic one', () => {
+  const rows = near100(3).map(c => ({ ...c, name: '' }));
+  assert.strictEqual(cluster(rows, { radiusM: 100, min: 3 })[0].name, '');
+  assert.strictEqual(city.cityPoints('NYC', near100(20).map(c => ({ ...c, name: '' })))[0].name, 'New York crash hotspot');
+});
+
+test('assemble: same key and name sort by lat then lon', () => {
+  const mk = (lat, lon) => ({ name: 'A', lat, lon, crashes: 3, deaths: 0, key: 'K', kind: 'fatal', radius: 150 });
+  const p = require('./build-fars-hotspots.js').assemble([mk(2, 1), mk(1, 5), mk(1, 2)], []);
+  assert.deepStrictEqual(p.map(r => [r[2], r[3]]), [[1, 2], [1, 5], [2, 1]]);
+});
+
 test('cluster: rejects bad options and skips bad rows', () => {
   assert.throws(() => cluster([], { radiusM: 0, min: 3 }));
   assert.deepStrictEqual(cluster([{ lat: 'x', lon: 1 }, null], { radiusM: 150, min: 1 }), []);
