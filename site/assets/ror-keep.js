@@ -23,7 +23,7 @@
     en: {
       title: 'Keep a locked copy on our server',
       lead: 'If this is your only device and you replace or lose it, your answers are gone with it. Turn this on and we keep a copy, locked on this device with your passphrase before it is sent. We can’t open it. On a new device, log in with your ID and passphrase to get it back.',
-      what: 'What is kept: your answers, the numbers you confirmed from records, your to-do list and your anonymous score number, all inside the locked copy. Original files are never sent. Anyone who knows your ID and passphrase can get the copy and use your account, so pick a passphrase others can’t guess.',
+      what: 'What is kept: your answers, the numbers you confirmed from records, your to-do list, your weekly goal and streak, and your anonymous score number, all inside the locked copy. Original files are never sent. Anyone who knows your ID and passphrase can get the copy and use your account, so pick a passphrase others can’t guess.',
       one: 'One copy per account. If you turn this on from another device, that device’s answers replace the copy.',
       pass: 'Passphrase', turnOn: 'Turn on', turnOff: 'Turn off and delete the copy', offSure: 'Tap again to delete the copy',
       onNow: 'On. Your locked copy is kept.', lastKept: 'Last kept {day}.', notSent: 'A newer copy is waiting to be sent.',
@@ -49,7 +49,7 @@
     ko: {
       title: '잠근 사본을 서버에 맡겨 두기',
       lead: '기기가 이것 하나뿐인데 바꾸거나 잃어버리면 답도 함께 사라져요. 이걸 켜면 이 기기에서 비밀구절로 잠근 사본을 서버에 맡겨 둬요. 우리는 열어 볼 수 없어요. 새 기기에서 아이디와 비밀구절로 로그인하면 되찾아요.',
-      what: '맡기는 것: 질문의 답, 기록에서 확인한 숫자, 할 일 목록, 익명 지수 번호. 모두 잠근 사본 안에 들어 있어요. 원본 파일은 보내지 않아요. 아이디와 비밀구절을 아는 사람은 사본을 받고 계정을 쓸 수 있으니, 남이 짐작하기 어려운 비밀구절을 써 주세요.',
+      what: '맡기는 것: 질문의 답, 기록에서 확인한 숫자, 할 일 목록, 이번 주 목표와 연속 기록, 익명 지수 번호. 모두 잠근 사본 안에 들어 있어요. 원본 파일은 보내지 않아요. 아이디와 비밀구절을 아는 사람은 사본을 받고 계정을 쓸 수 있으니, 남이 짐작하기 어려운 비밀구절을 써 주세요.',
       one: '사본은 계정마다 하나예요. 다른 기기에서 켜면 그 기기의 답으로 바뀌어요.',
       pass: '비밀구절', turnOn: '켜기', turnOff: '끄고 사본 지우기', offSure: '한 번 더 누르면 사본을 지워요',
       onNow: '켜져 있어요. 잠근 사본을 맡아 두고 있어요.', lastKept: '{day}에 마지막으로 맡겼어요.', notSent: '새 사본이 보내지기를 기다리고 있어요.',

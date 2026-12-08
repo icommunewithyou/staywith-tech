@@ -464,7 +464,9 @@ test('delete-all removes ror-streak; the streak goes nowhere but the backup', ()
   assert.ok(lines.every((l) => /function (backupData|adoptBackup|restoreBackup)\(|'ror-streak'/.test(l)), 'streak only in the backup functions and the delete list');
   for (const f of ['ror-places.js', 'ror-feed.js', 'ror-account.js', 'ror-link.js', 'ror-family.js', 'ror-visits.js', 'ror-mine.js', 'ror-keep.js']) {
     if (!fs.existsSync(path.join(SITE, 'assets', f))) continue;
-    assert.ok(!/streak/i.test(read('assets/' + f)), f);
+    /* the locked-copy consent text names what is inside the copy; only the code must not touch the streak */
+    const code = read('assets/' + f).split('\n').filter((l) => !/^\s*what: '/.test(l)).join('\n');
+    assert.ok(!/streak/i.test(code), f);
   }
 });
 
@@ -490,4 +492,12 @@ test('privacy: the locked copy is refreshed when the answers, the to-do list or 
   assert.ok(pr.includes('<td>When you turn it on, and while it is on, each time your answers change or when your to-do list or weekly goal changes. To give'), 'section 3 row');
   assert.ok(!pr.includes('when your answers change. Turning') && !pr.includes('each time your answers change while it is on'), 'the old answers-only wording is gone');
   assert.ok(!pr.includes('added to section 2 on December 8, 2026. They stay'), 'the dated notice names both sections');
+});
+
+/* ---------------- consent text for the locked copy (2026-12-08) */
+test('turning on the locked copy says the weekly goal and streak are inside it', () => {
+  const keep = read('assets/ror-keep.js');
+  assert.ok(keep.includes('your to-do list, your weekly goal and streak, and your anonymous score number'), 'English');
+  assert.ok(keep.includes('할 일 목록, 이번 주 목표와 연속 기록, 익명 지수 번호'), 'Korean');
+  assert.ok(!keep.includes('your to-do list and your anonymous score number'), 'old English wording gone');
 });
