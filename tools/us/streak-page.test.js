@@ -478,8 +478,16 @@ test('the page loads ror-streak.js after ror-onboard.js and right before ror-act
 /* ---------------- the privacy page */
 test('privacy names the weekly goal and streak: a dated notice, the on-device list, and the locked copy', () => {
   const pr = read('privacy.html');
-  assert.ok(pr.includes('<p class="eff">The weekly goal and streak were added to section 2 on December 8, 2026. They stay on this device only and are never sent to our server. If you use a backup file or the locked copy, they are inside it.</p>'));
+  assert.ok(pr.includes('<p class="eff">The weekly goal and streak were added to sections 2 and 3 on December 8, 2026. They stay on this device only and are never sent to our server. If you use a backup file or the locked copy, they are inside it. If you keep a locked copy, a newer one is also sent when your to-do list or weekly goal changes.</p>'));
   assert.ok(pr.includes('<li>Your to-do list, your weekly goal and streak, saved items, reactions, display settings and IDs you blocked in the feed.'));
   assert.ok(/<tr><td>Locked copy<\/td><td>[^<]*your to-do list, your weekly goal and streak and your anonymous ID\./.test(pr), 'locked-copy row');
   assert.ok(pr.includes('(your answers, the numbers you confirmed from records with their file names, your to-do list, your weekly goal and streak and your anonymous ID)'), 'locked-copy paragraph');
+});
+
+test('privacy: the locked copy is refreshed when the answers, the to-do list or the weekly goal change', () => {
+  const pr = read('privacy.html');
+  assert.ok(pr.includes('A newer copy replaces the old one when your answers change, or when your to-do list or weekly goal changes.'), 'section 2');
+  assert.ok(pr.includes('<td>When you turn it on, and while it is on, each time your answers change or when your to-do list or weekly goal changes. To give'), 'section 3 row');
+  assert.ok(!pr.includes('when your answers change. Turning') && !pr.includes('each time your answers change while it is on'), 'the old answers-only wording is gone');
+  assert.ok(!pr.includes('added to section 2 on December 8, 2026. They stay'), 'the dated notice names both sections');
 });
