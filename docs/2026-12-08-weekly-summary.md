@@ -47,7 +47,7 @@ The Monday push (`week` topic, "Weekly summary (Monday morning)" in the places p
 - `site/assets/ror-places.js`: Monday checkbox, the hotspot switch, `RORPlaces.setTopic` (refused while locked).
 - `site/assets/ror-actions.js`: exports `addItem` and `CHECKS`. `site/assets/ror-account.js`: the sign-up rollback after "ID taken" reseals the lists.
 - `site/index.html`: `ror-sealed.js` before `ror-onboard.js`, `ror-week.js` after `ror-actions.js`; the story tile is live and describes the example summary.
-- `site/privacy.html`: the December 8, 2026 note, the on-device history and hotspot log in section 2, the "Data sources" note (FARS and the seven city datasets, with the City of Chicago's required sentence), and a "Sent-alert record" row in section 3.
+- `site/privacy.html`: the December 8, 2026 note, the on-device history and hotspot log in section 2, the "Data sources" note (FARS and the four city datasets, with the City of Chicago's required sentence), and a "Sent-alert record" row in section 3.
 
 ## Version
 

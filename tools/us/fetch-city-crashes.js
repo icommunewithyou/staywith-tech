@@ -5,6 +5,7 @@
    Denver: City and County of Denver open data, "Traffic Accidents" (provided as is, no warranty).
    fetchCityRows(code) pages through the API (Socrata 50,000 rows a page ordered by :id; ArcGIS 1,000 or 2,000 a page ordered by the OBJECTID field;
    4 tries with 5 s waits on a 503) and keeps the raw rows. rowToCrash(code, row) turns a row into {lat, lon, deaths, name}.
+   ArcGIS DATE filters compare in the service's time zone (UTC), so a few crashes near the window edges may move.
    cityPoints(code, crashes) clusters one city (100 m; 3 crashes for 'ksi', 20 for 'inj'). Nothing personal is sent: public GET requests only. */
 'use strict';
 const { cluster } = require('./cluster.js');
@@ -14,6 +15,7 @@ const PAGE_SIZE = 50000, TRIES = 4, RETRY_WAIT_MS = 5000, TIMEOUT_MS = 120000;
 const FROM = '2023-01-01T00:00:00', TO = '2025-12-31T23:59:59', YEARS = '2023–2025';
 const RADIUS_M = 100, MIN_KSI = 3, MIN_INJ = 20;
 const LAT_RANGE = [15, 72], LON_RANGE = [-180, -60];
+const MAX_ARCGIS_PAGES = 200;
 const ARCGIS_FROM = '2023-01-01', ARCGIS_TO = '2026-01-01';   /* half-open: FIELD >= FROM AND FIELD < TO */
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -47,14 +49,14 @@ const ARCGIS = {
     url: 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Public_Safety_WebMercator/MapServer/24',
     where: '(' + DC_MAJOR.concat(DC_FATAL).join('+') + ')>0 AND ' + dateWindow('REPORTDATE'),
     oid: 'OBJECTID', pageSize: 1000, lat: 'LATITUDE', lon: 'LONGITUDE', deaths: DC_FATAL, fields: ['ADDRESS', 'NEARESTINTSTREETNAME'],
-    name: (a) => joinNames([String(a.ADDRESS || '').split(/[\r\n,]/)[0].trim().replace(/^\d+\s+/, ''), a.NEARESTINTSTREETNAME])
+    name: (a) => joinNames(String(a.ADDRESS || '').split(/[\r\n,]/)[0].trim().replace(/^\d+\s+/, '').split(/\s*&\s*/).concat(a.NEARESTINTSTREETNAME))
   },
   DEN: {
     label: 'Denver', key: 'Denver, CO', kind: 'ksi', type: 'arcgis',
     url: 'https://services1.arcgis.com/zdB7qR0BtYrg0Xpl/arcgis/rest/services/ODC_CRIME_TRAFFICACCIDENTS5YR_P/FeatureServer/325',
     where: '(SERIOUSLY_INJURED>0 OR FATALITIES>0) AND ' + dateWindow('first_occurrence_date'),
     oid: 'object_id', pageSize: 2000, lat: 'geo_lat', lon: 'geo_lon', deaths: ['FATALITIES'], fields: ['incident_address'],
-    name: (a) => joinNames(String(a.incident_address || '').replace(/^\s*\d+\s+BLOCK\s+/i, '').split(/\s+\/\s+/))
+    name: (a) => joinNames(String(a.incident_address || '').replace(/^\s*\d+(\s+BLOCK)?\s+/i, '').split(/\s+\/\s+/))
   },
   SEA: {
     label: 'Seattle', key: 'Seattle, WA', kind: 'ksi', type: 'arcgis',
@@ -66,14 +68,18 @@ const ARCGIS = {
 };
 Object.assign(CITIES, ARCGIS);
 const CITY_CODES = ['CHI', 'SF', 'AUS', 'NYC', 'DC', 'DEN', 'SEA'];
-const NO_STREET = /^(NOT REPORTED|UNKNOWN|N\/A|NONE|)$/i;
+const NO_STREET = /^(NOT REPORTED|ROUTE NOT FOUND|UNKNOWN|N\/A|NONE|)$/i;
+
+const SUFFIX = { STREET: 'ST', AVENUE: 'AVE', ROAD: 'RD', PLACE: 'PL', DRIVE: 'DR', BOULEVARD: 'BLVD', TERRACE: 'TER', PARKWAY: 'PKWY', COURT: 'CT', LANE: 'LN' };
+/** Comparison key: upper case with street suffixes shortened ("16th Street NW" = "16th St NW"). */
+const sameStreetKey = (t) => t.toUpperCase().split(' ').map(w => SUFFIX[w] || w).join(' ');
 
 /** Title-cased parts joined as "A & B"; empty and placeholder parts are skipped, repeats collapsed. */
 function joinNames(parts) {
-  const seen = [];
+  const seen = [], keys = [];
   for (const p of parts) {
     const t = titleCase(String(p == null ? '' : p).trim().replace(/\s+/g, ' '));
-    if (t && !NO_STREET.test(t) && !seen.includes(t)) seen.push(t);
+    if (t && !NO_STREET.test(t) && !keys.includes(sameStreetKey(t))) { seen.push(t); keys.push(sameStreetKey(t)); }
   }
   return seen.join(' & ');
 }
@@ -160,13 +166,21 @@ async function fetchCityRows(code, fetchFn, waitMs) {
 /** Every matching feature of one ArcGIS city; an {error} body (even with HTTP 200) throws. */
 async function fetchArcgisRows(code, fetchFn, waitMs) {
   const c = CITIES[code], rows = [];
-  for (let offset = 0; ; offset += c.pageSize) {
+  let offset = 0, previous = '';
+  for (let n = 0; n < MAX_ARCGIS_PAGES; n++) {
     const page = await fetchPage(pageUrl(code, offset), fetchFn, waitMs);
     if (page && page.error) throw new Error(code + ': ' + (page.error.message || 'ArcGIS error ' + (page.error.code || '')));
     if (!page || !Array.isArray(page.features)) throw new Error(code + ': unexpected response');
+    const got = page.features.length;
+    if (page.exceededTransferLimit && !got) throw new Error(code + ': empty page while exceededTransferLimit is true (offset ignored?)');
+    const sig = JSON.stringify(page.features);
+    if (got && sig === previous) throw new Error(code + ': a page repeated (server ignores resultOffset?)');
+    previous = sig;
     rows.push(...page.features);
-    if (!page.features.length || (!page.exceededTransferLimit && page.features.length < c.pageSize)) return rows;
+    if (!got || (!page.exceededTransferLimit && got < c.pageSize)) return rows;
+    offset += got;   /* a capped page can hold fewer rows than asked: move by what came back */
   }
+  throw new Error(code + ': more than ' + MAX_ARCGIS_PAGES + ' pages');
 }
 
 /** loader(code) → crashes; a city whose loader throws is left out with a warning (the build goes on). */

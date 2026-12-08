@@ -83,6 +83,20 @@ test('rowToCrash DEN: attributes, slash intersections, BLOCK addresses', () => {
   assert.strictEqual(city.rowToCrash('DEN', { attributes: { geo_lat: 0, geo_lon: 0, incident_address: 'X' } }), null);
 });
 
+test('rowToCrash DC: route-not-found, "A & B" addresses and street-suffix repeats', () => {
+  const mk = (address, cross) => ({ attributes: { LATITUDE: 38.9, LONGITUDE: -77.0, ADDRESS: address, NEARESTINTSTREETNAME: cross } });
+  assert.strictEqual(city.rowToCrash('DC', mk('14TH STREET NW', 'Route Not Found')).name, '14th Street NW');
+  assert.strictEqual(city.rowToCrash('DC', mk('ROUTE NOT FOUND', 'K ST NW')).name, 'K St NW');
+  assert.strictEqual(city.rowToCrash('DC', mk('M STREET NW & 9TH STREET NW', '9TH ST NW')).name, 'M Street NW & 9th Street NW');
+  assert.strictEqual(city.rowToCrash('DC', mk('1600 16TH STREET NW', '16TH ST NW')).name, '16th Street NW');
+});
+
+test('rowToCrash DEN: a leading house number is dropped', () => {
+  const d = (addr) => city.rowToCrash('DEN', { attributes: { geo_lat: 39.6, geo_lon: -104.8, incident_address: addr } }).name;
+  assert.strictEqual(d('6700 N TOWER RD'), 'N Tower Rd');
+  assert.strictEqual(d('8000 BLOCK E HAMPDEN AVE'), 'E Hampden Ave');
+});
+
 test('rowToCrash DC: house number dropped, cross street joined, deaths summed', () => {
   const row = { attributes: { LATITUDE: 38.9, LONGITUDE: -77.02, ADDRESS: '251 H STREET NW', NEARESTINTSTREETNAME: '3RD ST NW', FATAL_BICYCLIST: 1, FATAL_DRIVER: 0, FATAL_PEDESTRIAN: 1, FATALPASSENGER: null, FATALOTHER: 0 } };
   assert.deepStrictEqual(city.rowToCrash('DC', row), { lat: 38.9, lon: -77.02, deaths: 2, name: 'H Street NW & 3rd St NW' });
@@ -106,18 +120,24 @@ test('fetchCityRows ArcGIS: a short page stops; the rows are the features', asyn
 
 test('fetchCityRows ArcGIS: a full page continues with the next offset; stops on a short one', async () => {
   const urls = [];
-  const pages = [feats(1000), feats(1000), feats(7)];
+  const pages = [feats(1000), feats(1000).map(x => ({ attributes: { i: x.attributes.i + 1000 } })), feats(7)];
   const rows = await city.fetchCityRows('DC', async (u) => { urls.push(u); const f = pages.shift(); return { ok: true, status: 200, json: async () => ({ features: f }) }; }, 0);
   assert.strictEqual(rows.length, 2007);
   assert.deepStrictEqual(urls.map(u => params(u).get('resultOffset')), ['0', '1000', '2000']);
 });
 
-test('fetchCityRows ArcGIS: exceededTransferLimit continues even on a short page; empty page ends it', async () => {
-  const pages = [{ features: feats(10), exceededTransferLimit: true }, { features: feats(3), exceededTransferLimit: true }, { features: [], exceededTransferLimit: true }];
-  let calls = 0;
-  const rows = await city.fetchCityRows('SEA', async () => { const b = pages[calls++]; return { ok: true, status: 200, json: async () => b }; }, 0);
-  assert.strictEqual(rows.length, 13);
-  assert.strictEqual(calls, 3);
+test('fetchCityRows ArcGIS: a capped short page moves the offset by the rows returned', async () => {
+  const shift = (n, k) => feats(n).map(x => ({ attributes: { i: x.attributes.i + k } }));
+  const pages = [{ features: feats(10), exceededTransferLimit: true }, { features: shift(3, 50), exceededTransferLimit: true }, { features: shift(2, 90) }];
+  const offsets = [];
+  const rows = await city.fetchCityRows('SEA', async (u) => { offsets.push(params(u).get('resultOffset')); const b = pages[offsets.length - 1]; return { ok: true, status: 200, json: async () => b }; }, 0);
+  assert.strictEqual(rows.length, 15);
+  assert.deepStrictEqual(offsets, ['0', '10', '13']);
+});
+
+test('fetchCityRows ArcGIS: an empty page with exceededTransferLimit, or a repeated page, throws', async () => {
+  await assert.rejects(city.fetchCityRows('SEA', respond({ features: [], exceededTransferLimit: true }), 0), /empty page/);
+  await assert.rejects(city.fetchCityRows('SEA', respond({ features: feats(4), exceededTransferLimit: true }), 0), /repeated/);
 });
 
 test('fetchCityRows ArcGIS: an {error} body with HTTP 200 throws', async () => {
