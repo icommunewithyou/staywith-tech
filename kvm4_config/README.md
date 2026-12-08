@@ -485,3 +485,18 @@
   - 서비스 워커·캐시를 지우고 다시 열었을 때 장소 화면(미국용), 위험 상세 M1·M3·M7·M9, 피드 지역 51개가 정상이었고 콘솔 오류는 없었다.
 - 남은 한국어 글자: ror-core의 지역 유형 판별식(`광역시|세종`)과 ror-risk 한국어 문구의 "광역시·세종·특례시" 유형 이름. 둘 다 특정 지역 주소는 아니다.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208i-20261208-214520.tgz --no-same-owner && docker restart ror_api_en`.
+
+## 배포 기록 (2026-12-08, 스물한 번째) — 이번 주 목표와 연속 기록(20261208j)
+- 내용: 커밋 `ed484e0`.
+  - 이번 주 요약 마지막 카드에 이번 주 목표(미국 공공 출처의 반복할 일 13개 중 하나). Done / Something else / Not yet. 목표를 했거나 할 일을 끝낸 주가 채워지고 연속 주 수를 센다(뉴욕 시간 월~일). 할 일 창에 "N-week streak · Longest: N weeks".
+  - 기록은 이 기기의 `ror-streak`에만 있고, 백업 파일과 잠근 사본 안에만 함께 들어간다. 모두 지우기에 포함.
+  - 이번 주 요약 카드의 왼쪽 터치 영역이 첫 버튼과 출처 링크를 덮던 문제를 고쳤다.
+  - 처리방침 2·3절과 잠근 사본 안내 문구에 이번 주 목표와 연속 기록을 적었다.
+  - 버전 `20261208j`, 캐시 `staywith-v50`.
+- 올린 파일 15개: `site_en/assets/`의 ror-actions·ror-keep·ror-onboard·ror-streak(새 파일)·ror-week `.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`). API는 바뀌지 않아 다시 시작하지 않았다.
+- 올리기 전: 서버 파일 14개가 커밋 `2a4ece3`(바로 앞 배포)와 같았다. 고치기 전 사본: `/root/backup/staywith-pre-20261208j-20261208-233429.tgz`(600, `/root/ror_sites` 기준 경로).
+- 올린 뒤:
+  - 서버 해시 15개가 커밋과 일치했고, 공개 주소의 `ror-streak.js`도 커밋과 일치했다.
+  - `/api/health` 200, 첫 화면 `?v=` 24곳이 모두 `20261208j`, 캐시 `staywith-v50`.
+  - 서비스 워커·캐시를 지우고 다시 열었을 때 `ror-streak.js?v=20261208j`가 실렸고 콘솔 오류는 없었다. 목표 카드 버튼·할 일 창 줄은 미리보기에서 눌러 봤다. 실제 휴대폰은 미확인.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208j-20261208-233429.tgz --no-same-owner && rm site_en/assets/ror-streak.js`.
