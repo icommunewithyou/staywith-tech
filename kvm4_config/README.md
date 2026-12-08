@@ -438,3 +438,10 @@
 - 올리기 전: 서버 파일 12개가 커밋 `7494678`(바로 앞 배포)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208d-20261208-021115.tgz`(600).
 - 올린 뒤: 서버 해시 12개가 커밋과 일치, `/api/health` 200, 캐시 `staywith-v44`, 처리방침에 세 도시 출처와 Open Data DC 출처 표기, 시카고 문장 그대로, `#week` 요약 열림, 콘솔 오류 없음.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208d-20261208-021115.tgz`.
+
+## 배포 기록 (2026-12-08, 열여섯 번째) — 내 기준 위험지수(My own risk index)(20261208e)
+- 내용: 로그인 박스 아래에 손잡이 9개로 가중치를 직접 정하는 카드(커밋 `02aeb83`). 내 지수 = 영역 지수 × (내 가중치 ÷ 사이트 가중치)의 합, 가중치 합은 늘 100%. 가중치는 기기에만 저장(`ror-myw`). 버전 `20261208e`, 캐시 `staywith-v45`.
+- 올린 파일 14개: `site_en/assets/ror-mine.js`(새 파일)·`ror-onboard.js`·`ror-site.css`·`ror-week.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`). API는 바뀌지 않아 다시 시작하지 않음.
+- 올리기 전: 서버 파일 13개가 커밋 `674753e`(바로 앞 배포)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208e.tgz`(600).
+- 올린 뒤: 서버 해시 14개가 커밋과 일치, 공개 주소의 `ror-mine.js`·`index.html`·`ror-site.css` 가 커밋과 일치, `/api/health` 200. 실제 사이트 화면은 열어 보지 않음(미리보기에서만 확인). 실제 휴대폰·Safari·Firefox 미확인.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208e.tgz && rm site_en/assets/ror-mine.js`.
