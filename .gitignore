@@ -1,6 +1,7 @@
 .env
 api_data/
 tools/us/raw/
+tools/us/data/
 
 # local scratch
 node_modules/
