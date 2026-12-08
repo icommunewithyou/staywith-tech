@@ -598,6 +598,34 @@ section.block{padding:112px 0}
 /* sign-up box on the first screen */
 .signup{max-width:560px;margin:0 auto 18px;padding:16px 18px;border-radius:var(--radius-card);background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;gap:12px;text-align:left}
 .signup:empty{display:none}
+/* ── "My own risk index" (ror-mine.js): under the account box. Nine columns of one size, an up-and-down slider in each;
+   the person's own index stands in the middle, coloured, with the site's index beside it. ── */
+.mine{max-width:560px;margin:0 auto 18px;padding:16px 18px;border-radius:var(--radius-card);background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;gap:10px;text-align:left;pointer-events:auto}
+.mine[hidden]{display:none}
+.mine{position:relative}
+.mine-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mine h2{font-size:17px;font-weight:800;line-height:1.2}
+.mine-s,.mine-note{font-size:13px;color:var(--muted);line-height:1.45}
+.mine-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.mine-l{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.mine-site .num{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.mine-me{min-width:132px;padding:10px 18px;border-radius:18px;text-align:center;background:var(--navy);color:#fff}
+.mine-me .mine-l{color:#fff;opacity:.9}
+.mine-me .num{display:block;font-family:Sora,var(--kr);font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1.05}
+.mine-smp{display:inline-block;margin-left:5px;vertical-align:1px;font-style:normal;font-size:10px;font-weight:700;background:rgba(20,16,110,.45);border-radius:var(--radius-pill);padding:1px 7px}
+.mine-smp[hidden]{display:none}
+.mine-diff{justify-self:end;text-align:right;font-size:13px;font-weight:700;color:var(--muted)}
+.mine-diff.up{color:var(--bad)}
+.mine-diff.down{color:var(--good)}
+.mine-eq{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.mine-c{display:grid;justify-items:center;gap:6px;padding:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0;cursor:pointer}
+.mine-p{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.mine-n{max-width:100%;font-size:10.5px;font-weight:700;letter-spacing:-.02em;color:var(--muted);line-height:1.2;text-align:center;white-space:nowrap}
+.mine-c input{writing-mode:vertical-lr;direction:rtl;width:100%;max-width:44px;height:132px;margin:0;accent-color:var(--navy);cursor:pointer;touch-action:pan-x pinch-zoom}
+.mine-c input:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:8px}
+.mine-r{justify-self:center;min-height:44px;padding:0 6px;border:0;background:none;font:inherit;font-size:14px;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mine-r:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:6px}
+@media (max-width:560px){.mine{margin-bottom:12px;padding:12px 10px}.mine-eq{gap:3px}.mine-c{border-radius:10px}.mine-n{writing-mode:vertical-rl;height:66px;font-size:11px;text-align:left}.mine-p{font-size:12px}.mine-me{min-width:112px;padding:8px 12px}.mine-me .num{font-size:34px}}
 .signup .su-h{display:grid;gap:2px}
 .signup h2{font-size:17px;font-weight:800;line-height:1.2}
 .signup .su-h p{font-size:14px;color:var(--muted);line-height:1.45}

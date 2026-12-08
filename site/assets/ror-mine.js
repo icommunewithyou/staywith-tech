@@ -1,0 +1,133 @@
+/* ROR Labs — "My own risk index": the person's own weights for the nine areas, next to the site's index.
+   The site's index is the sum of nine area indices, each already multiplied by the site's weight for that area. So with other
+   weights the index is  Σ area index × (my weight ÷ site weight)  — with the site's weights it is the site's index again.
+   The nine weights always make 100%: moving one slider moves the others in proportion.
+   The weights are kept on this device only (localStorage 'ror-myw') and are never sent anywhere.
+   The pure functions are exported for node tests. */
+(function (root) {
+  'use strict';
+  var AREAS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
+  var MAX = 100, TOTAL = 100, SUM_SLACK = 0.01, GRAIN = 1e6, NOTHING = 1e-9, SAY_AFTER_MS = 500;
+
+  /* the site's weights as per cent */
+  function defaults(siteW) { var o = {}; AREAS.forEach(function (k) { o[k] = (siteW && siteW[k] > 0 ? siteW[k] : 0) * TOTAL; }); return o; }
+  function totalOf(w) { return AREAS.reduce(function (a, k) { return a + w[k]; }, 0); }
+  /* nine sound numbers that make 100, or null */
+  function clean(saved) {
+    if (!saved || typeof saved !== 'object') return null;
+    var o = {}, ok = AREAS.every(function (k) { var v = saved[k]; o[k] = Math.min(MAX, v); return typeof v === 'number' && isFinite(v) && v >= 0 && v <= MAX + SUM_SLACK; });
+    return ok && Math.abs(totalOf(o) - TOTAL) < SUM_SLACK ? o : null;
+  }
+  /* a new set of weights with area k at v; the others keep their proportions and take what is left.
+     "The others" is what the other eight really hold, not 100 minus this one: after many moves the two differ by a hair, and a hair
+     over nothing would lose them all. The result is cut to six decimals and the largest of the others takes the crumb, so the
+     total is 100 again after every move and nothing drifts. */
+  function rebalance(w, k, v) {
+    if (AREAS.indexOf(k) < 0 || typeof v !== 'number' || isNaN(v)) return w;
+    var to = Math.max(0, Math.min(MAX, v)), rest = TOTAL - to, o = {}, big = null, sum = 0;
+    var others = AREAS.reduce(function (a, x) { return x === k ? a : a + w[x]; }, 0);
+    AREAS.forEach(function (a) {
+      o[a] = Math.round((a === k ? to : others > NOTHING ? w[a] * rest / others : rest / (AREAS.length - 1)) * GRAIN) / GRAIN;
+      sum += o[a];
+      if (a !== k && (big === null || o[a] > o[big])) big = a;
+    });
+    o[big] = Math.max(0, Math.min(MAX, Math.round((o[big] + TOTAL - sum) * GRAIN) / GRAIN));
+    return o;
+  }
+  /* whole per cent that add up to exactly 100 (largest remainders get the spare points) */
+  function percents(w) {
+    var o = {}, left = TOTAL, parts = AREAS.map(function (k) { var f = Math.floor(w[k]); o[k] = f; left -= f; return [k, w[k] - f]; });
+    parts.sort(function (a, b) { return b[1] - a[1]; });
+    for (var i = 0; i < parts.length && left > 0; i++, left--) o[parts[i][0]] += 1;
+    return o;
+  }
+  function myIndex(mi, siteW, w) {
+    if (!mi || !siteW || !w) return null;
+    var s = 0, any = false, k;
+    for (k in mi) if (siteW[k] > 0 && typeof w[k] === 'number') { s += mi[k] * (w[k] / TOTAL) / siteW[k]; any = true; }
+    return any ? s : null;
+  }
+
+  var API = { AREAS: AREAS, MAX: MAX, defaults: defaults, clean: clean, rebalance: rebalance, percents: percents, myIndex: myIndex };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  if (typeof document === 'undefined') return;
+
+  var box = document.getElementById('mine'), E = root.ROREngine, L = root.RORLabs && root.RORLabs._;
+  if (!box || !E || !L) return;
+  var KEY='ror-myw';
+  var KO = /^ko/i.test(document.documentElement.lang || '') || /[가-힣]/.test((document.querySelector('.hero h1') || {}).textContent || '');
+  var T = KO ? {
+    title:'내 기준 위험지수', sub:'내가 생각하는 나의 위험지수예요. 영역마다 얼마나 무겁게 볼지 손잡이를 위아래로 움직여 정해 보세요. 합은 늘 100%예요.',
+    site:'사이트 지수', me:'내 지수', sample:'샘플', same:'사이트와 같아요',
+    diff:function(d){return '사이트보다 '+(d>0?'+':'−')+Math.abs(d);},
+    weightOf:function(n){return n+' 가중치';}, valueText:function(n,p){return n+' '+p+'%';},
+    reset:'사이트 기준으로 되돌리기',
+    note:'내 지수는 내가 중요하게 보는 정도를 반영한 숫자예요. 등급과 안전 순위는 사이트 지수로 매겨요. 가중치는 이 기기에만 저장하고 보내지 않아요.'
+  } : {
+    title:'My own risk index', sub:'Your index, weighed your way. Move a slider up or down to say how much each area matters to you. Together they always make 100%.',
+    site:'Site index', me:'My index', sample:'sample', same:'Same as the site',
+    diff:function(d){return (d>0?'+':'−')+Math.abs(d)+' vs. the site';},
+    weightOf:function(n){return n+' weight';}, valueText:function(n,p){return n+', '+p+'%';},
+    reset:'Back to the site’s weights',
+    note:'My index reflects how much each area matters to you. The grade and the safety rank use the site index. Your weights are saved on this device only and are never sent.'
+  };
+  var NAMES = (L.T && L.T.mods) || {};
+
+  function siteW() { return (E.weights ? E.weights(KO ? 'KR' : 'US') : E.W) || {}; }
+  function save(v) { try { if (v === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode: the weights last for this visit only */ } }
+  function load() { try { return clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return null; } }
+  function node(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+  var w = load() || defaults(siteW()), r = null;
+  var head = node('h2', '', T.title); head.id = 'mine-t';
+  var top = node('div', 'mine-top');
+  var siteBox = node('div', 'mine-site'), siteLbl = node('span', 'mine-l', T.site), siteNum = node('b', 'num');
+  var meBox = node('div', 'mine-me'), meLbl = node('span', 'mine-l', T.me), meNum = node('b', 'num'), tag = node('i', 'mine-smp', T.sample);
+  var diffBox = node('div', 'mine-diff');
+  siteBox.appendChild(siteLbl); siteBox.appendChild(siteNum);
+  meLbl.appendChild(tag); meBox.appendChild(meLbl); meBox.appendChild(meNum);
+  /* read out a moment after the last move, with the difference: not on every step of a drag */
+  var live = node('p', 'mine-live'), sayTimer = null;
+  live.setAttribute('aria-live','polite');
+  top.appendChild(siteBox);top.appendChild(meBox);top.appendChild(diffBox);
+  var eq = node('div', 'mine-eq'), cols = {};
+  AREAS.forEach(function (k) {
+    var name = NAMES[k] || k, c = node('label', 'mine-c'), pc = node('span', 'mine-p'), s = document.createElement('input'), nm = node('span', 'mine-n', name);
+    s.type='range';s.min='0';s.max=String(MAX);s.step='1';
+    s.setAttribute('aria-label',T.weightOf(name));
+    s.setAttribute('orient','vertical');
+    s.oninput = function () { w = rebalance(w, k, Number(s.value)); save(w); paint(k); };
+    c.appendChild(pc); c.appendChild(s); c.appendChild(nm); eq.appendChild(c);
+    cols[k] = { s: s, pc: pc, name: name };
+  });
+  var reset = node('button', 'mine-r', T.reset); reset.type = 'button';
+  reset.onclick=function(){w=defaults(siteW());save(null);paint();live.textContent=T.me+' '+meNum.textContent+'. '+diffBox.textContent;};
+  [head, node('p', 'mine-s', T.sub), top, eq, reset, node('p', 'mine-note', T.note), live].forEach(function (n) { box.appendChild(n); });
+
+  /* moving: the slider under the finger keeps the value the browser gave it */
+  function paint(moving) {
+    var p = percents(w);
+    AREAS.forEach(function (k) {
+      var c = cols[k];
+      if (k !== moving) c.s.value = String(p[k]);
+      c.pc.textContent = p[k] + '%';
+      c.s.setAttribute('aria-valuetext', T.valueText(c.name, p[k]));
+    });
+    if (!r || !r.mi) { box.hidden = true; return; }
+    var mine = myIndex(r.mi, siteW(), w);
+    if (mine === null) { box.hidden = true; return; }
+    var a = Math.round(r.idx), b = Math.round(mine), d = b - a;
+    siteNum.textContent = String(a); meNum.textContent = String(b);
+    diffBox.textContent = d ? T.diff(d) : T.same;
+    diffBox.className = 'mine-diff' + (d > 0 ? ' up' : d < 0 ? ' down' : '');
+    tag.hidden = true;
+    if(!r.stage) tag.hidden = false;
+    box.hidden = false;
+    if (moving) { clearTimeout(sayTimer); sayTimer = setTimeout(function () { live.textContent = T.me + ' ' + b + '. ' + diffBox.textContent; }, SAY_AFTER_MS); }
+  }
+  function set(res) { if (res && res.mi) r = res; paint(); }
+  try { set(L.cur()); } catch (e) { box.hidden = true; }
+  /* a new result, or the vault opening: the event carries the same fields this card reads */
+  document.addEventListener('ror:score', function (e) { set(e.detail); });
+  root.RORMine = { set: set };
+})(typeof window !== 'undefined' ? window : this);
