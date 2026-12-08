@@ -168,7 +168,11 @@
   }
 
   /* ---- the list in storage */
-  function setList(list) { state.list = list; I.ls('ror-list', list); badge(); }
+  /* the streak counts a tick in this week; it keeps its own record (ror-streak.js) */
+  function setList(list) {
+    state.list = list; I.ls('ror-list', list); badge();
+    if (root.RORStreak && typeof root.RORStreak.onListChange === 'function') root.RORStreak.onListChange(list);
+  }
   function adopt() { setList(normalize(state.list)); }
   function addItem(item) {
     var res = add(state.list, Object.assign({ added: Date.now() }, item));
@@ -283,6 +287,7 @@
   function openList() {
     I.open(function (m) {
       var body = el('div', 'ob-body'); body.appendChild(el('div', 'ob-eb', esc(T.listTitle || '')));
+      if (root.RORStreak && typeof root.RORStreak.line === 'function') body.appendChild(el('div', 'ra-streak', esc(root.RORStreak.line(KO))));
       if (!state.list.length) body.appendChild(el('div', 'ob-note', esc(T.listEmpty || '')));
       group(body, W.todo, state.list.filter(function (x) { return !x.done; }));
       group(body, W.done, state.list.filter(function (x) { return x.done; }));
@@ -338,6 +343,7 @@
     '.ra-src{font-size:12px;color:var(--muted,#5C5C66)}.ra-src a{color:inherit;text-decoration:underline}.ra-card .ob-note{margin-top:0;width:100%;box-sizing:border-box;background:var(--surface,#fff)}' +
     '.ra-left{margin-top:10px;border:0;background:none;padding:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);text-decoration:underline;cursor:pointer}' +
     '.ra-li li{align-items:flex-start}.ra-words{display:grid;gap:2px;flex:1;min-width:0}.ra-li li .ra-words span{font-size:12px;color:var(--muted,#5C5C66);font-weight:500;white-space:normal}.ra-done b{text-decoration:line-through;opacity:.7}' +
+    '.ra-streak{font-size:13px;font-weight:700;margin:4px 0 6px}' +
     '.ra-x{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--muted,#5C5C66);padding:4px 6px}';
   if (doc.head && doc.head.appendChild) doc.head.appendChild(css);
 

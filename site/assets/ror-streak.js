@@ -167,4 +167,66 @@
   var API = { ZONE: ZONE, BADGES: BADGES, REPEATS: REPEATS, weekOf: weekOf, normalize: normalize, filled: filled, count: count, settle: settle,
     pickGoal: pickGoal, ensureGoal: ensureGoal, swapGoal: swapGoal, markGoal: markGoal, merge: merge };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
+
+  /* ================= page part =================
+     Runs after ror-onboard.js and ror-keep.js, and before ror-actions.js and ror-week.js. Keeps the record in localStorage['ror-streak'];
+     the only way it leaves this device is inside backupData() (the backup file and the encrypted locked copy).
+     This site is English only: the words below have no Korean copy. */
+  var doc = root.document, R = root.RORLabs;
+  if (!doc || !R || !R._) { root.RORStreak = API; return; }
+  var I = R._, KEY = 'ror-streak';
+  var WORDS = {
+    run: function (n) { return n + '-week streak'; }, best: function (n) { return 'Longest: ' + n + (n === 1 ? ' week' : ' weeks'); },
+    badge: function (b) { return b + '-week badge'; }, earned: function (b) { return b + ' weeks in a row! You earned the ' + b + '-week badge.'; }
+  };
+
+  function stored() { return normalize(I.ls(KEY)); }
+  function list() { return (I.state && Array.isArray(I.state.list)) ? I.state.list : []; }
+  function wkNow() { return weekOf(Date.now()); }
+  /* writes only when the record really changed, so a page load does not wake the locked copy */
+  function save(s) {
+    var next = normalize(s);
+    if (JSON.stringify(next) === JSON.stringify(stored())) return;
+    I.ls(KEY, next);
+    if (root.RORKeep && typeof root.RORKeep.changed === 'function') root.RORKeep.changed();
+  }
+  /* settle against the list, save, and cheer each badge reached for the first time */
+  function settleSave(s, items) {
+    var r = settle(s, items || list(), Date.now());
+    save(r.s);
+    r.newBadges.forEach(function (b) { if (I.toast) I.toast(WORDS.earned(b)); });
+    return r.s;
+  }
+  function repeatOf(id) { return REPEATS.filter(function (r) { return r.id === id; })[0] || null; }
+
+  function get() { return stored(); }
+  function adopt(raw) {
+    if (raw === undefined || raw === null) return;
+    settleSave(merge(stored(), normalize(raw)));
+  }
+  function onListChange(items) { settleSave(stored(), items); }
+  /* this week's goal: settle first (last week's goal goes into past), then pick one if there is none yet */
+  function goal(top) {
+    var wk = wkNow(), s = settleSave(stored());
+    s = ensureGoal(s, top, REPEATS, wk);
+    save(s);
+    var g = s.goal, rep = g && g.wk === wk ? repeatOf(g.id) : null;
+    if (!rep) return null;
+    return { repeat: rep, done: g.doneAt > 0, filled: filled(s, list(), wk), count: count(s, wk) };
+  }
+  function setGoal(done) {
+    var s = settleSave(stored());
+    if (s.goal && s.goal.wk === wkNow()) settleSave(markGoal(s, done, Date.now()));
+  }
+  /* with nothing left to swap to, swapGoal returns the record unchanged: the goal stays as it is */
+  function swap(top) { settleSave(swapGoal(settleSave(stored()), top, REPEATS, wkNow())); }
+  /* the line in the list window; the argument (Korean or not) is taken for the shared call in ror-actions.js and not used here */
+  function line() {
+    var s = settle(stored(), list(), Date.now()).s;
+    return [WORDS.run(count(s, wkNow())), WORDS.best(s.best)].concat(s.badges.length ? [s.badges.map(WORDS.badge).join(', ')] : []).join(' · ');
+  }
+
+  root.RORStreak = Object.assign({}, API, { get: get, adopt: adopt, onListChange: onListChange, goal: goal,
+    markGoal: setGoal, swapGoal: swap, line: line });
+  settleSave(stored());
 })(typeof window !== 'undefined' ? window : globalThis);

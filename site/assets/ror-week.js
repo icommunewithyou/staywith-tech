@@ -2,7 +2,7 @@
    Everything here runs on this device from its own records; the page part below makes one request (the alerts sent to this device). */
 (function(root,factory){if(typeof module==='object'&&module.exports){module.exports=factory();}else{root.RORWeek=factory();}})(typeof self!=='undefined'?self:this,function(){
   var DAY=86400000,HOUR=3600000;
-  var POINTS_URL='/assets/hotspot-points.js?v=20261208i';   /* this site's points file; '' on a site without one: then no switch and no offer card */
+  var POINTS_URL='/assets/hotspot-points.js?v=20261208j';   /* this site's points file; '' on a site without one: then no switch and no offer card */
   var VISIT_MAX_ACCURACY=100,GEO_OPTS={enableHighAccuracy:true,maximumAge:30000,timeout:60000};
   var HIST_DAYS=400,VISIT_DAYS=90,WEEK_DAYS=7,BASE_MAX_DAYS=60,MAX_CARDS=6,MAX_PLACES=3,R_EARTH=6371000;
 
@@ -13,7 +13,7 @@
       area:{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'},
       crash:{fatal:'사망 사고 {n}건 (2020–2024년)',ksi:'중상·사망 사고 {n}건 (2023–2025년)',inj:'부상 사고 {n}건 (2023–2025년)'},
       crashOne:{fatal:'사망 사고 {n}건 (2020–2024년)',ksi:'중상·사망 사고 {n}건 (2023–2025년)',inj:'부상 사고 {n}건 (2023–2025년)'},
-      k:{index:'지수',risky:'위험한 곳',local:'우리 동네 특보',family:'가족',mine:'내 할 일',tryOne:'이번 주 해 볼 일'},
+      k:{index:'지수',risky:'위험한 곳',local:'우리 동네 특보',family:'가족',mine:'내 할 일',goal:'이번 주 목표'},
       today:'오늘',
       start:'기록을 시작했어요. 다음 주부터 비교해요',
       same:'지수 {v}, 그대로예요',
@@ -38,7 +38,7 @@
       familyTitleOne:'지난 7일 가족에게 온 특보 {n}건',
       mineTitle:'이번 주 담은 일 {a}개, 한 일 {b}개',
       mineBody:'이번 주 담은 일 {a}개, 한 일 {b}개예요',
-      tryTitle:'이번 주 해 볼 일 하나',
+      streak:'연속 {n}주',
       exampleNotice:'예시예요. 질문에 답하면 내 요약이 돼요',
       ex:{
         indexTitle:'지수가 3.0 올랐어요',indexBody:'11월 30일 97.0 → 오늘 100.0 · 가장 많이 움직인 영역은 돈 · 답을 바꿨어요',
@@ -46,14 +46,14 @@
         localTitle:'지난 7일 우리 동네 특보 2건',localBody:'12월 3일 · 대기질 경보 · 예시 카운티 / 12월 5일 · 대기질 경보 · 예시 카운티',
         familyTitle:'지난 7일 가족에게 온 특보 1건',familyBody:'12월 4일 · 대기질 경보 · 예시 카운티',
         mineTitle:'이번 주 담은 일 2개, 한 일 1개',mineBody:'이번 주 담은 일 2개, 한 일 1개예요',
-        tryTitle:'이번 주 해 볼 일 하나',tryBody:'화재 경보기를 매달 시험하기'
+        goalTitle:'모든 화재 경보기의 시험 버튼 눌러 보기',goalBody:'미국 소방청'
       }
     },
     en:{
       area:{M1:'Health',M2:'Accidents',M3:'Driving',M4:'Money',M5:'Home',M6:'Crime',M7:'Disaster',M8:'Mind',M9:'Legal'},
       crash:{fatal:'{n} fatal crashes 2020–2024',ksi:'{n} serious or fatal crashes 2023–2025',inj:'{n} injury crashes 2023–2025'},
       crashOne:{fatal:'{n} fatal crash 2020–2024',ksi:'{n} serious or fatal crash 2023–2025',inj:'{n} injury crash 2023–2025'},
-      k:{index:'Index',risky:'Risky places',local:'Local alerts',family:'Family',mine:'My to-do',tryOne:'One thing to try'},
+      k:{index:'Index',risky:'Risky places',local:'Local alerts',family:'Family',mine:'My to-do',goal:'This week’s goal'},
       today:'today',
       start:'Recording has started. We compare from next week',
       same:'Index {v}, unchanged',
@@ -78,7 +78,7 @@
       familyTitleOne:'{n} family alert in the last 7 days',
       mineTitle:'Added {a}, done {b} this week',
       mineBody:'You added {a} and finished {b} this week',
-      tryTitle:'One thing to try this week',
+      streak:'{n}-week streak',
       exampleNotice:'This is an example. Answer the questions to make it yours.',
       ex:{
         indexTitle:'Index rose 3.0',indexBody:'Nov 30 97.0 → 100.0 today · Biggest move: Money · You changed your answers',
@@ -86,7 +86,7 @@
         localTitle:'2 local alerts in the last 7 days',localBody:'Dec 3 · Air Quality Alert · Sample County, ST / Dec 5 · Air Quality Alert · Sample County, ST',
         familyTitle:'1 family alert in the last 7 days',familyBody:'Dec 4 · Air Quality Alert · Sample County, ST',
         mineTitle:'Added 2, done 1 this week',mineBody:'You added 2 and finished 1 this week',
-        tryTitle:'One thing to try this week',tryBody:'Test your smoke alarms every month'
+        goalTitle:'Press the test button on every smoke alarm',goalBody:'U.S. Fire Administration'
       }
     }
   };
@@ -204,15 +204,12 @@
     if(!a&&!b)return null;
     return {k:w.k.mine,v:String(b),t:fill(w.mineTitle,{a:a,b:b}),d:fill(w.mineBody,{a:a,b:b})};
   }
-  function tryCard(top,checks,list,ko,w){
-    var haveT={},haveI={};(list||[]).forEach(function(x){haveT[x.title]=true;if(x.id)haveI[x.id]=true;});
-    for(var i=0;i<(top||[]).length;i++){
-      for(var j=0;j<(checks||[]).length;j++){
-        var c=checks[j],title=ko?c.ko:c.en;
-        if(c.area===top[i]&&!haveT[title]&&!haveI[c.id])return {k:w.k.tryOne,v:'',t:w.tryTitle,d:title,add:{id:c.id,kind:'check',title:title,area:c.area}};
-      }
-    }
-    return null;
+  /* this week's goal (from RORStreak.goal): the streak in the big number, the goal as the title, its source below.
+     The repeatable actions on this site are English only (no ko text): the title falls back to English. */
+  function goalCard(goal,ko,w){
+    var r=goal&&goal.repeat;
+    if(!r)return null;
+    return {k:w.k.goal,v:fill(w.streak,{n:goal.count||0}),t:(ko&&r.ko)||r.en,d:r.org,goal:{id:r.id,done:!!goal.done}};
   }
   function examples(ko){
     var w=W(ko),x=w.ex,k=w.k;
@@ -222,7 +219,7 @@
       {k:k.local,v:'2',t:x.localTitle,d:x.localBody},
       {k:k.family,v:'1',t:x.familyTitle,d:x.familyBody},
       {k:k.mine,v:'1',t:x.mineTitle,d:x.mineBody},
-      {k:k.tryOne,v:'',t:x.tryTitle,d:x.tryBody}
+      {k:k.goal,v:fill(w.streak,{n:3}),t:x.goalTitle,d:x.goalBody}
     ];
     return cards.map(function(c){c.ex=true;return c;});
   }
@@ -236,7 +233,7 @@
     cards.push(alertCard(o.alerts,false,now,ko,w));
     cards.push(alertCard(o.alerts,true,now,ko,w));
     cards.push(mineCard(o.list,now,w));
-    cards.push(tryCard(o.top,o.checks,o.list,ko,w));
+    cards.push(goalCard(o.goal,ko,w));
     return cards.filter(Boolean).slice(0,MAX_CARDS);
   }
 
@@ -245,14 +242,14 @@
     return (cards||[]).filter(function(c){return c.offer!=='visits'||(o.pointsOk&&!o.closed);});
   }
 
-  var pure={filterOffer:filterOffer,fingerprint:fingerprint,dayEntry:dayEntry,addDay:addDay,baseline:baseline,indexCard:indexCard,near:near,addVisit:addVisit,buildCards:buildCards,WORDS:WORDS};
+  var pure={filterOffer:filterOffer,fingerprint:fingerprint,dayEntry:dayEntry,addDay:addDay,baseline:baseline,indexCard:indexCard,near:near,addVisit:addVisit,buildCards:buildCards,goalCard:goalCard,WORDS:WORDS};
 
   /* ================= page part =================
      Runs only in the browser, after ror-onboard.js. Reads this device's own records; the one request it makes
      asks the server for the alerts it sent this device (POST /push/week, the push address only). */
   var PAGE={
-    ko:{title:'이번 주 요약',example:'예시',add:'담기',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',no:'괜찮아요',noPos:'위치를 확인하지 못했어요. 위치 권한을 허용했는지 확인해 주세요.',permOff:'위치 권한이 꺼져서 방문 기록을 멈췄어요',tile:'이번 주 요약 보기',tileBody:'지난 7일 내 기록으로 만든 요약이에요. 카드를 넘겨 봐요.'},
-    en:{title:'Your week',example:'Example',add:'Add',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',no:'No thanks',noPos:'Could not get your location. Check that location is allowed.',permOff:'Location access was turned off, so visit logging stopped',tile:'See this week\u2019s summary',tileBody:'A summary made from your own records of the last 7 days.'}
+    ko:{title:'이번 주 요약',example:'예시',did:'했어요',other:'다른 일로',undo:'아직이에요',filled:'이번 주 채웠어요',source:'출처: ',noChange:'이건 지수를 바꾸지 않아요.',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',no:'괜찮아요',noPos:'위치를 확인하지 못했어요. 위치 권한을 허용했는지 확인해 주세요.',permOff:'위치 권한이 꺼져서 방문 기록을 멈췄어요',tile:'이번 주 요약 보기',tileBody:'지난 7일 내 기록으로 만든 요약이에요. 카드를 넘겨 봐요.'},
+    en:{title:'Your week',example:'Example',did:'Done',other:'Something else',undo:'Not yet',filled:'This week is done',source:'Source: ',noChange:'This doesn’t change your index.',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',no:'No thanks',noPos:'Could not get your location. Check that location is allowed.',permOff:'Location access was turned off, so visit logging stopped',tile:'See this week\u2019s summary',tileBody:'A summary made from your own records of the last 7 days.'}
   };
   function page(){
     var win=typeof window!=='undefined'?window:null;
@@ -289,10 +286,13 @@
 
     function hasScore(){return !!result();}
     function visitsIsOn(){return !!(win.RORWeek&&typeof win.RORWeek.isVisitsOn==='function'&&win.RORWeek.isVisitsOn());}
+    function top(){var r=result();return (r&&r.top)||[];}
+    /* the goal is picked only for a visitor with a score; without one the summary shows examples only */
+    function streakGoal(){var St=win.RORStreak;return hasScore()&&St&&typeof St.goal==='function'?St.goal(top()):null;}
     function cards(alerts){
-      var r=result(),A=win.RORActions,pts=win.RORHotspotPoints;
+      var pts=win.RORHotspotPoints;
       var cs=buildCards({hist:sealed.get('hist'),visits:sealed.get('visits'),visitsOn:visitsIsOn(),points:(pts&&pts.p)||null,alerts:alerts||[],list:state.list||[],
-        top:(r&&r.top)||[],checks:(A&&A.CHECKS)||[],now:Date.now(),ko:KO,hasScore:hasScore()});
+        goal:streakGoal(),now:Date.now(),ko:KO,hasScore:hasScore()});
       return cs.some(function(c){return c.ex;})?cs:filterOffer(cs,{pointsOk:!!POINTS_URL,closed:ls(OFFER_KEY)===true});
     }
 
@@ -301,6 +301,25 @@
       return {k:I.esc(c.k||''),v:I.esc(c.v||''),t:I.esc(c.t||''),d:I.esc(c.d||''),card:c,last:i===n-1};
     }
     function button(label,fn,cls){var b=I.el('button',cls||'ob-b pri',I.esc(label));b.type='button';b.onclick=function(){b.disabled=true;fn(b);};return b;}
+    /* the goal card is painted here, not by the story viewer: its source is a link and it changes when a button is pressed.
+       It reads the goal again each time, so going back to the card shows what was last pressed. */
+    function goalBody(bd){
+      var G=streakGoal();
+      if(!G)return null;
+      var r=G.repeat;
+      bd.innerHTML='<div class="ob-stv">'+I.esc(fill(W(KO).streak,{n:G.count}))+'</div><div class="ob-stt">'+I.esc((KO&&r.ko)||r.en)+'</div>';
+      var src=I.el('div','ob-std ob-stsrc',I.esc(P.source)),a=I.el('a','',I.esc(r.org));
+      a.href=r.url;a.target='_blank';a.rel='noopener';src.appendChild(a);bd.appendChild(src);
+      bd.appendChild(I.el('div','ob-std',I.esc(P.noChange)));
+      if(G.filled)bd.appendChild(I.el('div','ob-std',I.esc(P.filled)));
+      return G;
+    }
+    function goalButtons(row,G,again){
+      var St=win.RORStreak;
+      if(G.done){row.appendChild(button(P.undo,function(){St.markGoal(false);again();},'ob-b gh'));return;}
+      row.appendChild(button(P.did,function(){St.markGoal(true);again();}));
+      row.appendChild(button(P.other,function(){St.swapGoal(top());again();},'ob-b gh'));
+    }
     function decorate(s,bd,next){
       var c=s.card,row=I.el('div','ob-ft'),hold=false;
       row.style.justifyContent='flex-start';
@@ -310,7 +329,7 @@
         bd.insertBefore(mark,bd.firstChild);
         return false;   /* examples carry no buttons */
       }
-      if(c.add&&win.RORActions&&win.RORActions.addItem){hold=true;row.appendChild(button(P.add,function(b){win.RORActions.addItem({id:c.add.id,kind:'check',title:c.add.title,area:c.add.area});next();}));}
+      if(c.goal&&win.RORStreak){var G=goalBody(bd);if(G){hold=true;goalButtons(row,G,function(){decorate(s,bd,next);});}}
       if(c.offer==='visits'&&win.RORWeek&&typeof win.RORWeek.visitsOn==='function'){hold=true;row.appendChild(button(P.on,function(b){Promise.resolve(win.RORWeek.visitsOn()).then(function(ok){if(ok)next();else b.disabled=false;},function(){b.disabled=false;I.toast(P.err);});}));
         row.appendChild(button(P.no,function(){ls(OFFER_KEY,true);next();},'ob-b gh'));}
       var p=pushRec(),topics=(p&&p.topics)||{};

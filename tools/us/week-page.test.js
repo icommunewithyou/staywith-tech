@@ -105,25 +105,26 @@ test('addVisit: 59 min skipped, 61 min added, 91-day-old dropped', () => {
   assert.deepStrictEqual(W.addVisit(old, pt, t0).map((x) => x.id), [2, 7]);
 });
 
+const REP = { id: 'r-savings-check', area: 'M4', en: 'Check your savings balance', org: 'Consumer Financial Protection Bureau', url: 'https://www.consumerfinance.gov/an-essential-guide-to-building-an-emergency-fund/' };
 const SCORED = {
   hasScore: true, ko: false, now: NOW, visitsOn: true, top: ['M4', 'M1'],
   hist: [E('2026-11-30', 97), E('2026-12-08', 100)],
   visits: [], alerts: [], list: [],
-  checks: [{ id: 'prevCare', area: 'M1', en: 'Use the preventive care your plan covers at no cost', ko: '예방 진료' }, { id: 'emergFund', area: 'M4', en: 'Start an emergency fund', ko: '비상금' }],
+  goal: { repeat: REP, done: false, filled: false, count: 2 },
 };
 const K = (k) => EN.k[k];
 const mk = (id, n, k) => Array.from({ length: k }, (_, i) => ({ id, n, at: NOW - i * 2 * 3600000 - 3600000 }));
 
 test('buildCards: omits empty cards, keeps order', () => {
-  assert.deepStrictEqual(W.buildCards(SCORED).map((c) => c.k), [K('index'), K('tryOne')]);
+  assert.deepStrictEqual(W.buildCards(SCORED).map((c) => c.k), [K('index'), K('goal')]);
   const full = W.buildCards(Object.assign({}, SCORED, {
     visits: [{ id: 1, n: 'A', at: NOW - DAY }],
     alerts: [{ at: NOW - DAY, k: 'Air Quality Alert', a: 'Kings, NY', fam: false, t: 'x' }, { at: NOW - DAY, k: 'Air Quality Alert', a: 'Cook, IL', fam: true, t: 'y' }],
     list: [{ title: 'z', added: NOW - DAY, done: false, doneAt: 0 }],
   }));
   assert.strictEqual(full.length, 6);
-  assert.deepStrictEqual(full.map((c) => c.k), ['index', 'risky', 'local', 'family', 'mine', 'tryOne'].map(K));
-  assert.deepStrictEqual(full.map((c) => c.k), ['Index', 'Risky places', 'Local alerts', 'Family', 'My to-do', 'One thing to try']);
+  assert.deepStrictEqual(full.map((c) => c.k), ['index', 'risky', 'local', 'family', 'mine', 'goal'].map(K));
+  assert.deepStrictEqual(full.map((c) => c.k), ['Index', 'Risky places', 'Local alerts', 'Family', 'My to-do', 'This week’s goal']);
 });
 
 test('buildCards: own and family alerts split by fam, only last 7 days', () => {
@@ -188,14 +189,46 @@ test('buildCards: my list counts added and done in the last 7 days', () => {
   assert.strictEqual(c.t, 'Added 1, done 2 this week');
 });
 
-test('try-one picks the first check in top order not already listed, with its id', () => {
-  let c = W.buildCards(SCORED).find((x) => x.add);
-  assert.deepStrictEqual(c.add, { id: 'emergFund', kind: 'check', title: 'Start an emergency fund', area: 'M4' });
-  c = W.buildCards(Object.assign({}, SCORED, { list: [{ title: 'Start an emergency fund', added: 0, done: false, doneAt: 0 }] })).find((x) => x.add);
-  assert.strictEqual(c.add.id, 'prevCare');
-  c = W.buildCards(Object.assign({}, SCORED, { list: [{ id: 'emergFund', title: 'another title', added: 0, done: false, doneAt: 0 }] })).find((x) => x.add);
-  assert.strictEqual(c.add.id, 'prevCare', 'matched by id under another title');
-  assert.ok(!W.buildCards(Object.assign({}, SCORED, { top: ['M9'] })).some((x) => x.add));
+test('buildCards: the goal card shows the streak, the goal and its source; no goal, no card', () => {
+  const c = W.buildCards(SCORED).find((x) => x.goal);
+  assert.strictEqual(c.k, 'This week’s goal');
+  assert.strictEqual(c.v, '2-week streak');
+  assert.strictEqual(c.t, REP.en);
+  assert.strictEqual(c.d, REP.org);
+  assert.deepStrictEqual(c.goal, { id: REP.id, done: false });
+  const done = W.buildCards(Object.assign({}, SCORED, { goal: { repeat: REP, done: true, filled: true, count: 3 } })).find((x) => x.goal);
+  assert.deepStrictEqual(done.goal, { id: REP.id, done: true });
+  assert.strictEqual(done.v, '3-week streak');
+  const ko = W.buildCards(Object.assign({}, SCORED, { ko: true })).find((x) => x.goal);
+  assert.strictEqual(ko.t, REP.en, 'the repeatable actions here are English only');
+  assert.ok(!W.buildCards(Object.assign({}, SCORED, { goal: null })).some((x) => x.goal || x.k === K('goal')));
+  assert.ok(!W.buildCards(Object.assign({}, SCORED, { goal: undefined })).some((x) => x.goal));
+  assert.ok(!W.buildCards(SCORED).some((x) => x.add), 'the one-off check offer is gone from the summary');
+  assert.ok(W.buildCards(Object.assign({}, SCORED, {
+    visits: [{ id: 1, n: 'A', at: NOW - DAY }], visitsOn: true,
+    alerts: [{ at: NOW - DAY, k: 'a', a: 'b', fam: false }, { at: NOW - DAY, k: 'a', a: 'b', fam: true }],
+    list: [{ title: 'z', added: NOW - DAY, done: false, doneAt: 0 }],
+  })).length <= 6);
+});
+
+test('goalCard: null without a goal or its repeat, otherwise the card', () => {
+  assert.strictEqual(W.goalCard(null, false, EN), null);
+  assert.strictEqual(W.goalCard({ repeat: null, done: false, count: 1 }, false, EN), null);
+  assert.deepStrictEqual(W.goalCard({ repeat: REP, done: false, filled: false, count: 0 }, false, EN),
+    { k: 'This week’s goal', v: '0-week streak', t: REP.en, d: REP.org, goal: { id: REP.id, done: false } });
+});
+
+test('the try card and its words are gone', () => {
+  assert.ok(!/tryCard|tryOne|tryTitle|tryBody|o\.checks|addItem/.test(fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'assets', 'ror-week.js'), 'utf8')));
+});
+
+test('example goal card: flagged, with a sample streak of 3 weeks, in English', () => {
+  const ex = W.buildCards({ hasScore: false, ko: false, now: NOW }).find((x) => x.k === K('goal'));
+  assert.strictEqual(ex.ex, true);
+  assert.strictEqual(ex.v, '3-week streak');
+  assert.strictEqual(ex.t, 'Press the test button on every smoke alarm');
+  assert.strictEqual(ex.d, 'U.S. Fire Administration');
+  assert.ok(!W.buildCards({ hasScore: false, ko: false, now: NOW }).some((x) => x.goal), 'an example has no goal to tick');
 });
 
 test('buildCards: offer card when visits are off, with the switch copy', () => {
@@ -218,7 +251,7 @@ test('buildCards: examples only without a score, all marked, the notice first', 
   const ex = W.buildCards({ hasScore: false, ko: false, now: NOW });
   assert.strictEqual(ex.length, 6);
   assert.ok(ex[0].d.startsWith('This is an example. Answer the questions to make it yours.'));
-  assert.deepStrictEqual(ex.map((c) => c.k), ['index', 'risky', 'local', 'family', 'mine', 'tryOne'].map(K));
+  assert.deepStrictEqual(ex.map((c) => c.k), ['index', 'risky', 'local', 'family', 'mine', 'goal'].map(K));
   assert.ok(ex.every((c) => c.ex === true));
   assert.ok(W.buildCards(SCORED).every((c) => !c.ex));
   assert.ok(!W.buildCards(SCORED).some((c) => /This is an example/.test(c.d)));
@@ -307,7 +340,7 @@ test('the page part: records through sealed.update, asks the server for alerts o
   assert.ok(!/localStorage|navigator\.sendBeacon/.test(w));
   assert.match(w, /function openSummary\(\)\{\s*if\(state\.locked&&win\.RORLabs\.openUnlock\)\{win\.RORLabs\.openUnlock\(openSummary\)/);
   assert.match(w, /tileBody/);
-  assert.match(w, /addItem\(\{id:c\.add\.id,kind:'check',title:c\.add\.title,area:c\.add\.area\}\)/);
+  assert.match(w, /if\(c\.goal&&win\.RORStreak\)\{var G=goalBody\(bd\);/);
 });
 
 test('a stage-2 result the visitor chose not to keep is not written to the history', () => {
@@ -330,7 +363,7 @@ test('the visit watcher: watchPosition while visible, clearWatch on hidden, 100 
 test('hotspot-points.js is loaded on demand, never in the page’s load list', () => {
   assert.ok(!/hotspot-points/.test(src('index.html')));
   const w = src('assets/ror-week.js');
-  assert.match(w, /POINTS_URL='\/assets\/hotspot-points\.js\?v=20261208i'/);
+  assert.match(w, /POINTS_URL='\/assets\/hotspot-points\.js\?v=20261208j'/);
   assert.match(w, /createElement\('script'\)/);
 });
 
@@ -395,13 +428,13 @@ test('privacy page: the data sources note names FARS and the seven city datasets
   assert.ok(note.includes(CHICAGO), 'Chicago sentence, with its double spaces and curly apostrophe');
 });
 
-test('every ?v= in site/ is 20261208i and the cache is staywith-v49', () => {
+test('every ?v= in site/ is 20261208j and the cache is staywith-v50', () => {
   const vs = new Set();
   for (const f of walk(SITE).filter((x) => /\.(html|js)$/.test(x))) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/\?v=([0-9a-z]{9,})/g)) vs.add(m[1]);
   }
-  assert.deepStrictEqual([...vs], ['20261208i']);
-  assert.ok(src('sw.js').includes("'staywith-v49'"));
+  assert.deepStrictEqual([...vs], ['20261208j']);
+  assert.ok(src('sw.js').includes("'staywith-v50'"));
 });
 
 /* the whole function bodies, not the first line: nothing about visits or the index history can leave the device through these */
