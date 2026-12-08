@@ -151,7 +151,7 @@
   /* the list is read again before every change, so a second tab cannot overwrite what the first one saved */
   function block(name) {
     blocked = readBlocked();
-    if (!name || isBlocked(name)) return;
+    if (!tidy(name) || isBlocked(name)) return;
     blocked = blocked.concat(String(name)).slice(-BLOCKED_MAX);
     keep('ror-feed-blocked', blocked); say(W.blockedNote, true); render(); settleFocus();
   }
@@ -228,7 +228,7 @@
         rep.disabled = mine.r.indexOf(r.id) >= 0;
         bar.appendChild(rep);
       }
-      bar.appendChild(blockButton(p, r));
+      if (tidy(r.name)) bar.appendChild(blockButton(p, r));     /* blocking goes by name: with none there is nothing to block */
     }
     row.appendChild(bar);
     return row;
@@ -298,7 +298,7 @@
         rep.disabled = mine.r.indexOf(p.id) >= 0;
         bar.appendChild(rep);
       }
-      bar.appendChild(blockButton(p, null));
+      if (tidy(p.name)) bar.appendChild(blockButton(p, null));
     }
     card.appendChild(bar);
 

@@ -32,7 +32,7 @@ test('the page holds the live feed, loads its script with the page version, and 
 test('every script and style on the page carries one version, and the offline cache has a new name', () => {
   const versions = new Set((page.match(/\?v=(\w+)/g) || []).map(v => v.slice(3)));
   assert.strictEqual(versions.size, 1, Array.from(versions).join(','));
-  assert.ok(sw.includes("'staywith-v47'"));
+  assert.ok(sw.includes("'staywith-v48'"));
   for (const other of ['ideas-admin.html', 'biz-admin.html', 'business.html', 'feed-admin.html']) assert.ok(read(other).includes('?v=' + Array.from(versions)[0]), other);
 });
 
@@ -650,4 +650,13 @@ test('privacy names the blocked IDs and says they stay out of the backup and the
   assert.ok(html.includes('IDs you blocked in the feed'));
   assert.ok(html.includes('The blocked IDs are never put in a backup file or the locked copy.'));
   assert.match(html, /class="eff">[^<]*block[^<]*December 8, 2026/);
+});
+
+test('a post or reply with no name offers no Block button, and the rest of its bar stays', async () => {
+  const blank = Object.assign({}, POST, { name: '', replies: [{ id: 'bbbbbbbbbbbb', name: '  ', day: '2026-12-05', text: 'Same here.' }, { id: 'dddddddddddd', name: 'Cy', day: '2026-12-05', text: 'Me too.' }] });
+  const p = setup({ items: [blank], me: 'Zed' });
+  await p.settle();
+  const post = p.posts()[0];
+  assert.strictEqual(post.find('f-block').length, 1, 'only the named reply keeps a Block button');
+  assert.strictEqual(post.find('f-report').length, 3, 'reporting still works for every item');
 });
