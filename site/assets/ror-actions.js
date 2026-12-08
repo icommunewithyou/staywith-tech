@@ -168,12 +168,19 @@
   }
 
   /* ---- the list in storage */
-  /* the streak counts a tick in this week; it keeps its own record (ror-streak.js) */
-  function setList(list) {
+  /* the streak counts a tick in this week; it keeps its own record (ror-streak.js).
+     opts goes to it as is: { removed } for deleted items, { keep } for a restore, { quiet } for the page load */
+  function setList(list, opts) {
     state.list = list; I.ls('ror-list', list); badge();
-    if (root.RORStreak && typeof root.RORStreak.onListChange === 'function') root.RORStreak.onListChange(list);
+    if (root.RORStreak && typeof root.RORStreak.onListChange === 'function') root.RORStreak.onListChange(list, opts);
   }
-  function adopt() { setList(normalize(state.list)); }
+  /* a list from a backup file, the locked copy or a linked device: the streak keeps this week (a restore costs no streak) */
+  function adopt() { setList(normalize(state.list), { keep: true }); }
+  /* deleting an item done this week does not empty the week it filled */
+  function drop(key) {
+    var gone = state.list.filter(function (x) { return keyOf(x) === key; });
+    setList(remove(state.list, key), { removed: gone });
+  }
   function addItem(item) {
     var res = add(state.list, Object.assign({ added: Date.now() }, item));
     if (res.added) setList(res.list);
@@ -276,7 +283,7 @@
     if (x.done && x.kind === 'check') words.appendChild(el('span', '', esc(W.noChange)));
     li.appendChild(words);
     li.appendChild(x.done ? btn('ob-b gh sm', W.undo, 'undo:' + key, function () { reopen(x); }) : btn('ob-b pri sm', W.did, 'done:' + key, function () { complete(x); }));
-    li.appendChild(btn('ra-x', '×', 'rm:' + key, function () { setList(remove(state.list, key)); openList(); }));
+    li.appendChild(btn('ra-x', '×', 'rm:' + key, function () { drop(key); openList(); }));
     return li;
   }
   function group(body, title, items) {
@@ -348,5 +355,5 @@
   if (doc.head && doc.head.appendChild) doc.head.appendChild(css);
 
   root.RORActions = { resultBlock: resultBlock, areaBlock: areaBlock, addNote: addNote, addItem: addItem, CHECKS: CHECKS, adopt: adopt, openList: openList, badge: badge };
-  adopt();
+  setList(normalize(state.list), { quiet: true });
 })(typeof window !== 'undefined' ? window : globalThis);

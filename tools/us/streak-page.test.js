@@ -64,7 +64,7 @@ const doneNow = (title) => ({ id: '', kind: 'note', title: title || 'x', note: '
 /* ---------------- RORStreak on the page */
 test('get(): a broken stored record reads as the empty one; nothing is written for it', () => {
   const p = setup({ stored: { 'ror-streak': 'x' }, keep: false });
-  assert.deepEqual(plain(p.St.get()), { weeks: [], best: 0, badges: [], goal: null, past: [] });
+  assert.deepEqual(plain(p.St.get()), { weeks: [], best: 0, badges: [], goal: null, past: [], kept: null });
 });
 
 test('the pure part is still there on the page', () => {
@@ -161,6 +161,37 @@ test('swapGoal past the last one keeps the goal it has (nothing left: no change,
   assert.ok(p.store['ror-streak'].goal.skipped.length <= S.REPEATS.length - 1);
 });
 
+test('a page load that only rolls the week over saves quietly: the locked copy is not woken', () => {
+  const first = AREA_FIRST('M5');
+  const p = setup({ files: ['ror-streak.js', 'ror-actions.js'], stored: { 'ror-streak': { weeks: [back(1)], best: 1, goal: { wk: back(1), id: first.id, doneAt: 5, skipped: [] } } } });
+  assert.deepEqual(p.store['ror-streak'].past, [{ wk: back(1), id: first.id }], 'rolled over on load');
+  assert.equal(p.store['ror-streak'].goal, null);
+  assert.equal(p.keep.n, 0, 'no RORKeep.changed on load');
+  p.St.goal(['M5']);
+  assert.equal(p.store['ror-streak'].goal.wk, WK());
+  assert.equal(p.keep.n, 0, 'picking the goal for the summary is not a change by the visitor');
+  p.St.markGoal(true);
+  assert.equal(p.keep.n, 1, '"Done" wakes it');
+});
+
+test('goal(): an open goal no longer offered is picked again; a done one shows as done, with no source', async () => {
+  const open = setup({ stored: { 'ror-streak': { goal: { wk: WK(), id: 'r-gone', doneAt: 0, skipped: [] } } } });
+  const g = open.St.goal(['M5']);
+  assert.ok(g && byId(g.repeat.id), 'a goal that is offered');
+  assert.equal(open.store['ror-streak'].goal.id, g.repeat.id);
+  const p = await summary({ state: { r1: SCORE(['M5']), plain: true }, stored: { 'ror-streak': { weeks: [WK()], best: 1, goal: { wk: WK(), id: 'r-gone', doneAt: Date.now() - 1000, skipped: [] } } } });
+  assert.equal(p.hold, true);
+  const t = text(p.bd);
+  assert.ok(t.includes('You did this week’s goal') && t.includes('This week is done') && t.includes('1-week streak'), t);
+  assert.ok(!t.includes('Source') && !html(p.bd).includes('href='), 'no source link');
+  assert.deepEqual(p.store['ror-streak'].weeks, [WK()]);
+  assert.deepEqual(buttons(p.bd).map(text), ['Not yet']);
+  press(p.bd, 'Not yet');
+  assert.ok(byId(p.store['ror-streak'].goal.id), 'picked again from the offered goals');
+  assert.deepEqual(p.store['ror-streak'].weeks, []);
+  assert.deepEqual(buttons(p.bd).map(text), ['Done', 'Something else']);
+});
+
 test('line(): streak, longest and badges', () => {
   const p = setup({ stored: { 'ror-streak': { weeks: [back(4), back(3), back(2), back(1)], best: 6, badges: [4] } } });
   assert.equal(p.St.line(false), '4-week streak · Longest: 6 weeks · 4-week badge');
@@ -198,6 +229,51 @@ test('ticking a list item tells RORStreak, and this week is stored', () => {
   assert.match(text(p.last()), /1-week streak · Longest: 1 week/);
   press(p.last(), 'Not anymore');
   assert.deepEqual(p.store['ror-streak'].weeks, []);
+});
+
+/* the list window's rows, by title: its buttons */
+const rowOf = (m, title) => all(m).find((x) => x.tag === 'li' && text(x).startsWith(title));
+const pressIn = (m, title, label) => { const li = rowOf(m, title); assert.ok(li, 'row ' + title + ' in: ' + text(m)); press(li, label); };
+
+test('deleting a done item keeps this week filled, even after another item is ticked and unticked', () => {
+  const p = setup({ files: ['ror-streak.js', 'ror-actions.js'] });
+  p.win.RORActions.addNote('First', '');
+  p.win.RORActions.addNote('Second', '');
+  p.win.RORActions.openList();
+  pressIn(p.last(), 'First', 'I did this');
+  assert.deepEqual(p.store['ror-streak'].weeks, [WK()]);
+  const n = p.keep.n;
+  pressIn(p.last(), 'First', '×');
+  assert.equal(p.state.list.length, 1);
+  assert.deepEqual(p.store['ror-streak'].weeks, [WK()], 'the deleted item still fills the week');
+  assert.deepEqual(p.store['ror-streak'].kept, { wk: WK(), n: 1 });
+  assert.equal(p.keep.n, n + 1, 'the locked copy hears of it');
+  pressIn(p.last(), 'Second', 'I did this');
+  pressIn(p.last(), 'Second', 'Not anymore');
+  assert.deepEqual(p.store['ror-streak'].weeks, [WK()]);
+  assert.match(text(p.last()), /1-week streak/);
+});
+
+test('deleting an open item, or one done in an earlier week, keeps nothing', () => {
+  const old = Object.assign(doneNow('Last week'), { doneAt: Date.parse(back(1) + 'T17:00:00Z') });
+  const p = setup({ files: ['ror-streak.js', 'ror-actions.js'], state: { list: [old] } });
+  p.win.RORActions.addNote('Open one', '');
+  p.win.RORActions.openList();
+  pressIn(p.last(), 'Open one', '×');
+  pressIn(p.last(), 'Last week', '×');
+  assert.equal(p.state.list.length, 0);
+  assert.deepEqual(plain(p.St.get()).kept, null);
+  assert.deepEqual(plain(p.St.get()).weeks, []);
+});
+
+test('unticking an item still on the list opens the week again when nothing else fills it', () => {
+  const p = setup({ files: ['ror-streak.js', 'ror-actions.js'] });
+  p.win.RORActions.addNote('One', '');
+  p.win.RORActions.openList();
+  pressIn(p.last(), 'One', 'I did this');
+  pressIn(p.last(), 'One', 'Not anymore');
+  assert.deepEqual(p.store['ror-streak'].weeks, []);
+  assert.equal(p.store['ror-streak'].kept, null);
 });
 
 test('the list window shows the streak line first', () => {
@@ -327,7 +403,7 @@ function withBackup(o) {
     '\nwindow.__ob={backupData:backupData,adoptBackup:adoptBackup,restoreBackup:restoreBackup};', w);
   return Object.assign(p, { ob: w.__ob, restore: (d) => { file.data = d; w.__ob.restoreBackup(); } });
 }
-const OLD = () => ({ weeks: [back(6), back(5)], best: 2, badges: [], goal: null, past: [] });
+const OLD = () => ({ weeks: [back(6), back(5)], best: 2, badges: [], goal: null, past: [], kept: null });
 
 test('backupData() carries the streak record', () => {
   const p = withBackup({ stored: { 'ror-streak': OLD() } });
@@ -357,6 +433,27 @@ test('restoreBackup (a plain backup file) merges a streak, and leaves it alone w
   const q = withBackup({ stored: { 'ror-streak': OLD() } });
   q.restore({ v: 3, vault: { ct: 'x', salt: 's', iv: 'i' }, streak: { weeks: [back(1)] } });
   assert.deepEqual(q.store['ror-streak'].weeks, [back(6), back(5), back(1)], 'a locked backup file goes through adoptBackup');
+});
+
+test('a restore never takes this week away: a list without this week’s done item keeps it, through later changes', () => {
+  const stored = { 'ror-streak': { weeks: [back(1), WK()], best: 2 } };
+  const p = withBackup({ files: ['ror-streak.js', 'ror-actions.js'], stored, state: { list: [doneNow('Done here')] } });
+  p.restore({ v: 3, token: 't', list: [] });
+  assert.equal(p.state.list.length, 0);
+  assert.deepEqual(p.store['ror-streak'].weeks, [back(1), WK()], 'an older backup (no streak) costs no streak');
+  p.restore({ v: 3, token: 't', list: [], streak: { weeks: [back(2)], best: 1 } });
+  assert.deepEqual(p.store['ror-streak'].weeks, [back(2), back(1), WK()]);
+  p.win.RORActions.addNote('New one', '');
+  p.win.RORActions.openList();
+  pressIn(p.last(), 'New one', 'I did this');
+  pressIn(p.last(), 'New one', 'Not anymore');
+  assert.deepEqual(p.store['ror-streak'].weeks, [back(2), back(1), WK()]);
+  const q = withBackup({ files: ['ror-streak.js', 'ror-actions.js'], stored, state: { list: [doneNow('Done here')] } });
+  q.ob.adoptBackup({ vault: { ct: 'x', salt: 's', iv: 'i' }, token: 't', list: [], streak: { weeks: [back(1)] } });
+  assert.deepEqual(q.store['ror-streak'].weeks, [back(1), WK()], 'the locked copy and a device link keep it too');
+  const r = withBackup({ files: ['ror-streak.js', 'ror-actions.js'] });
+  r.restore({ v: 3, token: 't', list: [doneNow('Done in the backup')] });
+  assert.deepEqual(r.store['ror-streak'].weeks, [WK()], 'a restored item done this week still fills it');
 });
 
 test('delete-all removes ror-streak; the streak goes nowhere but the backup', () => {

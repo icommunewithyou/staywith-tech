@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('../../site/assets/ror-streak.js');
 
-const EMPTY = { weeks: [], best: 0, badges: [], goal: null, past: [] };
+const EMPTY = { weeks: [], best: 0, badges: [], goal: null, past: [], kept: null };
 const NOW = Date.UTC(2026, 11, 8, 17, 0); /* Tue 2026-12-08 12:00 New York → week 2026-12-07 */
 const WK = '2026-12-07';
 const mk = (o) => Object.assign({}, EMPTY, o);
@@ -151,4 +151,99 @@ test('merge: union, tolerant of undefined, same-week prefers the done goal', () 
   assert.equal(S.merge(mk({ goal: g2 }), mk({ goal: g1 })).goal.id, 'r-b');
   const g3 = { wk: '2026-12-14', id: 'r-c', doneAt: 0, skipped: [] };
   assert.equal(S.merge(mk({ goal: g2 }), mk({ goal: g3 })).goal.id, 'r-c');
+});
+
+/* ---------------- a done item deleted this week, a restore, and a goal no longer offered */
+const undone = (x) => Object.assign({}, x, { done: false, doneAt: 0 });
+const item = (id, at) => Object.assign(done(at), { id, kind: 'check' });
+
+test('keepDone + settle: deleting a done item keeps the week filled', () => {
+  const a = item('a', NOW);
+  const s1 = S.settle(EMPTY, [a], NOW).s;
+  assert.deepEqual(s1.weeks, [WK]);
+  const s2 = S.settle(S.keepDone(s1, [a], NOW), [], NOW).s;
+  assert.deepEqual(s2.weeks, [WK]);
+  assert.deepEqual(s2.kept, { wk: WK, n: 1 });
+});
+
+test('keepDone + settle: after a delete, ticking and unticking another item leaves the week filled', () => {
+  const a = item('a', NOW), b = item('b', NOW);
+  let s = S.settle(EMPTY, [a, undone(b)], NOW).s;
+  s = S.settle(S.keepDone(s, [a], NOW), [undone(b)], NOW).s;
+  s = S.settle(s, [b], NOW).s;
+  s = S.settle(s, [undone(b)], NOW).s;
+  assert.deepEqual(s.weeks, [WK]);
+});
+
+test('keepDone: only items done this week count; nothing is mutated', () => {
+  const s = mk({ weeks: [WK] }), frozen = JSON.stringify(s);
+  const lastWeek = item('old', Date.UTC(2026, 11, 1, 3, 0));
+  assert.equal(S.keepDone(s, [lastWeek, undone(item('u', NOW)), null], NOW).kept, null);
+  assert.deepEqual(S.keepDone(S.keepDone(s, [item('a', NOW)], NOW), [item('b', NOW), item('c', NOW)], NOW).kept, { wk: WK, n: 3 });
+  assert.equal(S.keepDone(s, undefined, NOW).kept, null);
+  assert.equal(JSON.stringify(s), frozen);
+  const stale = mk({ kept: { wk: '2026-11-30', n: 4 } });
+  assert.deepEqual(S.keepDone(stale, [item('a', NOW)], NOW).kept, { wk: WK, n: 1 }, 'last week’s count does not carry over');
+});
+
+test('settle: unticking an item still on the list empties the week when nothing else fills it', () => {
+  const a = item('a', NOW);
+  const s = S.settle(EMPTY, [a], NOW).s;
+  assert.deepEqual(S.settle(s, [undone(a)], NOW).s.weeks, []);
+});
+
+test('settle: the goal’s "Not yet" empties the week when nothing else fills it', () => {
+  const s = S.settle(mk({ goal: { wk: WK, id: 'r-a', doneAt: NOW, skipped: [] } }), [], NOW).s;
+  assert.deepEqual(s.weeks, [WK]);
+  assert.deepEqual(S.settle(S.markGoal(s, false, NOW), [], NOW).s.weeks, []);
+});
+
+test('settle: a kept count from an earlier week fills nothing and is dropped', () => {
+  const s = S.settle(mk({ weeks: [WK], kept: { wk: '2026-11-30', n: 2 } }), [], NOW).s;
+  assert.deepEqual(s.weeks, []);
+  assert.equal(s.kept, null);
+});
+
+test('settle with keep (a restore): this week stays even when the new list does not fill it, and later changes keep it', () => {
+  const r = S.settle(mk({ weeks: ['2026-11-30', WK] }), [], NOW, undefined, { keep: true }).s;
+  assert.deepEqual(r.weeks, ['2026-11-30', WK]);
+  assert.deepEqual(r.kept, { wk: WK, n: 1 });
+  const b = item('b', NOW);
+  const later = S.settle(S.settle(r, [b], NOW).s, [undone(b)], NOW).s;
+  assert.deepEqual(later.weeks, ['2026-11-30', WK]);
+  assert.deepEqual(S.settle(EMPTY, [], NOW, undefined, { keep: true }).s.weeks, [], 'keep never adds a week');
+  assert.deepEqual(S.settle(EMPTY, [item('a', NOW)], NOW, undefined, { keep: true }).s.weeks, [WK], 'keep still adds a filled week');
+});
+
+test('normalize: an old record without kept reads fine; a bad kept is dropped', () => {
+  const old = S.normalize({ weeks: [WK], best: 1, badges: [], goal: null, past: [] });
+  assert.deepEqual(old, mk({ weeks: [WK], best: 1 }));
+  for (const bad of ['x', 3, { wk: 'x', n: 1 }, { wk: WK, n: 0 }, { wk: WK, n: -1 }, { wk: WK, n: '2' }, { wk: WK }, { n: 2 }]) {
+    assert.equal(S.normalize({ kept: bad }).kept, null, JSON.stringify(bad));
+  }
+  assert.deepEqual(S.normalize({ kept: { wk: WK, n: 2.7, x: 1 } }).kept, { wk: WK, n: 2 });
+});
+
+test('merge: kept takes the larger count for the same week, else the later week', () => {
+  const k = (wk, n) => mk({ kept: { wk, n } });
+  assert.deepEqual(S.merge(k(WK, 1), k(WK, 3)).kept, { wk: WK, n: 3 });
+  assert.deepEqual(S.merge(k(WK, 3), k(WK, 1)).kept, { wk: WK, n: 3 });
+  assert.deepEqual(S.merge(k('2026-11-30', 5), k(WK, 1)).kept, { wk: WK, n: 1 });
+  assert.deepEqual(S.merge(k(WK, 2), EMPTY).kept, { wk: WK, n: 2 });
+  assert.deepEqual(S.merge(undefined, k(WK, 2)).kept, { wk: WK, n: 2 });
+  assert.equal(S.merge(EMPTY, EMPTY).kept, null);
+});
+
+test('ensureGoal: an open goal whose id is no longer offered is picked again, skipped ids still skipped', () => {
+  const s = mk({ goal: { wk: WK, id: 'r-gone', doneAt: 0, skipped: ['r-b'] } });
+  const g = S.ensureGoal(s, ['M1'], REP, WK).goal;
+  assert.deepEqual(g, { wk: WK, id: 'r-c', doneAt: 0, skipped: ['r-b'] });
+  const none = mk({ goal: { wk: WK, id: 'r-gone', doneAt: 0, skipped: ['r-a', 'r-b', 'r-c'] } });
+  assert.equal(S.ensureGoal(none, ['M1'], REP, WK).goal.id, 'r-gone', 'nothing left to pick: left as it is');
+});
+
+test('ensureGoal: a done goal whose id is no longer offered is kept, so the week stays filled', () => {
+  const s = mk({ goal: { wk: WK, id: 'r-gone', doneAt: NOW, skipped: [] } });
+  assert.equal(S.ensureGoal(s, ['M1'], REP, WK), s);
+  assert.deepEqual(S.settle(s, [], NOW).s.weeks, [WK]);
 });

@@ -1,6 +1,7 @@
 /* StayWith: the weekly goal and the streak.
    Stored on this device only: the Mondays (YYYY-MM-DD, in the site's zone) of the weeks in which the visitor did something,
-   the best run, the badges earned, this week's goal and the goals of the last few weeks. Nothing is sent anywhere.
+   the best run, the badges earned, this week's goal, the goals of the last few weeks, and how many done items were deleted
+   from the list this week (so deleting one does not empty the week). Nothing is sent anywhere.
    This part is pure: plain data in, new data out; nothing it is given is changed. */
 (function (root) {
   'use strict';
@@ -29,7 +30,7 @@
   function finite(v) { return typeof v === 'number' && isFinite(v); }
   function isDay(v) { return typeof v === 'string' && DAY.test(v); }
   function isId(v) { return typeof v === 'string' && v.length > 0; }
-  function empty() { return { weeks: [], best: 0, badges: [], goal: null, past: [] }; }
+  function empty() { return { weeks: [], best: 0, badges: [], goal: null, past: [], kept: null }; }
 
   /* ---------------- dates */
   function dayIn(zone, t) {
@@ -64,19 +65,33 @@
     return { wk: g.wk, id: g.id, doneAt: finite(g.doneAt) && g.doneAt > 0 ? g.doneAt : 0,
       skipped: Array.isArray(g.skipped) ? g.skipped.filter(isId) : [] };
   }
+  /* this week's fills that are no longer on the list: done items deleted this week, or a fill a restore replaced */
+  function cleanKept(k) {
+    if (!k || typeof k !== 'object' || !isDay(k.wk) || !finite(k.n) || k.n < 1) return null;
+    return { wk: k.wk, n: Math.floor(k.n) };
+  }
   /* whatever storage or a backup file holds → a streak record */
   function normalize(raw) {
     if (!raw || typeof raw !== 'object') return empty();
     return { weeks: cleanWeeks(raw.weeks), best: finite(raw.best) && raw.best > 0 ? Math.floor(raw.best) : 0,
-      badges: cleanBadges(raw.badges), goal: cleanGoal(raw.goal), past: cleanPast(raw.past) };
+      badges: cleanBadges(raw.badges), goal: cleanGoal(raw.goal), past: cleanPast(raw.past), kept: cleanKept(raw.kept) };
   }
   function copyOf(s) { return normalize(s); }
   function assign(s, patch) { return Object.assign({}, s, patch); }
 
   /* ---------------- counting */
+  function doneIn(x, wk, zone) { return !!x && x.done === true && finite(x.doneAt) && x.doneAt > 0 && weekOf(x.doneAt, zone) === wk; }
   function filled(s, list, wk, zone) {
     if (s.goal && s.goal.wk === wk && s.goal.doneAt > 0) return true;
-    return (list || []).some(function (x) { return x && x.done === true && finite(x.doneAt) && x.doneAt > 0 && weekOf(x.doneAt, zone) === wk; });
+    if (s.kept && s.kept.wk === wk && s.kept.n > 0) return true;
+    return (list || []).some(function (x) { return doneIn(x, wk, zone); });
+  }
+  /* items about to leave the list: those done this week are counted in kept, so the week they filled stays filled */
+  function keepDone(s, removed, now, zone) {
+    var st = normalize(s), wk = weekOf(now, zone);
+    var n = (Array.isArray(removed) ? removed : []).filter(function (x) { return doneIn(x, wk, zone); }).length;
+    if (!n) return st;
+    return assign(st, { kept: { wk: wk, n: (st.kept && st.kept.wk === wk ? st.kept.n : 0) + n } });
   }
   /* the run of consecutive weeks that ends at wk, or at the week before it when wk is not filled yet */
   function count(s, wk) {
@@ -85,18 +100,21 @@
     while (has[at]) { n++; at = addDays(at, -7); }
     return n;
   }
-  function settle(s, list, now, zone) {
-    var cur = weekOf(now, zone), base = copyOf(s), goal = base.goal, past = base.past;
+  /* opts.keep (a restore or a device link): this week may be added but never taken away; a week it keeps is counted in kept */
+  function settle(s, list, now, zone, opts) {
+    var cur = weekOf(now, zone), base = copyOf(s), goal = base.goal, past = base.past, keep = !!(opts && opts.keep);
+    var kept = base.kept && base.kept.wk === cur ? base.kept : null;
     var weeks = base.weeks.filter(function (w) { return w <= cur; });
     if (goal && goal.wk < cur) { past = cleanPast(past.concat([{ wk: goal.wk, id: goal.id }])); goal = null; }
     else if (goal && goal.wk > cur) goal = null;
     var i = weeks.indexOf(cur);
-    var tmp = assign(base, { weeks: weeks, goal: goal, past: past });
+    var tmp = assign(base, { weeks: weeks, goal: goal, past: past, kept: kept });
     var on = filled(tmp, list, cur, zone);
     if (on && i < 0) weeks = weeks.concat([cur]);
+    else if (!on && i > -1 && keep) kept = { wk: cur, n: 1 };
     else if (!on && i > -1) weeks = weeks.filter(function (w) { return w !== cur; });
     weeks = weeks.slice(-MAX_WEEKS);
-    var next = assign(tmp, { weeks: weeks }), run = count(next, cur);
+    var next = assign(tmp, { weeks: weeks, kept: kept }), run = count(next, cur);
     var fresh = BADGES.filter(function (b) { return b <= run && base.badges.indexOf(b) < 0; });
     return { s: assign(next, { best: Math.max(base.best, run), badges: cleanBadges(base.badges.concat(fresh)) }), newBadges: fresh };
   }
@@ -133,11 +151,13 @@
     });
     return best ? best.id : null;
   }
+  function offered(repeats, id) { return Array.isArray(repeats) && repeats.some(function (r) { return r && r.id === id; }); }
+  /* a goal of this week stays; an open one whose id is no longer offered is picked again (a done one stays: its week is filled) */
   function ensureGoal(s, top, repeats, wk) {
-    var st = normalize(s);
-    if (st.goal && st.goal.wk === wk) return s;
+    var st = normalize(s), mine = st.goal && st.goal.wk === wk ? st.goal : null;
+    if (mine && (mine.doneAt > 0 || offered(repeats, mine.id))) return s;
     var id = pickGoal(st, top, repeats, wk);
-    return id ? assign(st, { goal: { wk: wk, id: id, doneAt: 0, skipped: [] } }) : s;
+    return id ? assign(st, { goal: { wk: wk, id: id, doneAt: 0, skipped: mine ? mine.skipped : [] } }) : s;
   }
   function swapGoal(s, top, repeats, wk) {
     var st = normalize(s);
@@ -154,6 +174,11 @@
   }
 
   /* ---------------- two copies of the record (this device and a backup file) */
+  function mergeKept(a, b) {
+    if (!a || !b) return a || b;
+    if (a.wk !== b.wk) return a.wk > b.wk ? a : b;
+    return a.n >= b.n ? a : b;
+  }
   function merge(a, b) {
     var x = normalize(a), y = normalize(b), goal;
     var past = cleanPast(y.past.concat(x.past));
@@ -161,10 +186,10 @@
     else if (x.goal.wk === y.goal.wk) goal = y.goal.doneAt > 0 && !(x.goal.doneAt > 0) ? y.goal : x.goal;
     else goal = x.goal.wk > y.goal.wk ? x.goal : y.goal;
     return { weeks: cleanWeeks(x.weeks.concat(y.weeks)), best: Math.max(x.best, y.best), badges: cleanBadges(x.badges.concat(y.badges)),
-      goal: goal, past: past };
+      goal: goal, past: past, kept: mergeKept(x.kept, y.kept) };
   }
 
-  var API = { ZONE: ZONE, BADGES: BADGES, REPEATS: REPEATS, weekOf: weekOf, normalize: normalize, filled: filled, count: count, settle: settle,
+  var API = { ZONE: ZONE, BADGES: BADGES, REPEATS: REPEATS, weekOf: weekOf, normalize: normalize, filled: filled, keepDone: keepDone, count: count, settle: settle,
     pickGoal: pickGoal, ensureGoal: ensureGoal, swapGoal: swapGoal, markGoal: markGoal, merge: merge };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
@@ -177,40 +202,52 @@
   var I = R._, KEY = 'ror-streak';
   var WORDS = {
     run: function (n) { return n + '-week streak'; }, best: function (n) { return 'Longest: ' + n + (n === 1 ? ' week' : ' weeks'); },
-    badge: function (b) { return b + '-week badge'; }, earned: function (b) { return b + ' weeks in a row! You earned the ' + b + '-week badge.'; }
+    badge: function (b) { return b + '-week badge'; }, earned: function (b) { return b + ' weeks in a row! You earned the ' + b + '-week badge.'; },
+    gone: 'You did this week’s goal'
   };
 
   function stored() { return normalize(I.ls(KEY)); }
   function list() { return (I.state && Array.isArray(I.state.list)) ? I.state.list : []; }
   function wkNow() { return weekOf(Date.now()); }
-  /* writes only when the record really changed, so a page load does not wake the locked copy */
-  function save(s) {
+  /* writes only when the record really changed. A quiet save (a page load rolling the week over, a goal picked for the
+     summary) does not wake the locked copy; the next change the visitor makes sends it all. */
+  function save(s, quiet) {
     var next = normalize(s);
     if (JSON.stringify(next) === JSON.stringify(stored())) return;
     I.ls(KEY, next);
-    if (root.RORKeep && typeof root.RORKeep.changed === 'function') root.RORKeep.changed();
+    if (!quiet && root.RORKeep && typeof root.RORKeep.changed === 'function') root.RORKeep.changed();
   }
-  /* settle against the list, save, and cheer each badge reached for the first time */
-  function settleSave(s, items) {
-    var r = settle(s, items || list(), Date.now());
-    save(r.s);
+  /* settle against the list, save, and cheer each badge reached for the first time.
+     o.keep: a restore (this week is never taken away); o.quiet: no change by the visitor */
+  function settleSave(s, items, o) {
+    o = o || {};
+    var r = settle(s, items || list(), Date.now(), undefined, { keep: !!o.keep });
+    save(r.s, !!o.quiet);
     r.newBadges.forEach(function (b) { if (I.toast) I.toast(WORDS.earned(b)); });
     return r.s;
   }
   function repeatOf(id) { return REPEATS.filter(function (r) { return r.id === id; })[0] || null; }
+  /* a goal done this week whose action is no longer offered: the card still shows, with no source, and "Not yet" picks again */
+  function standIn(id) { return { id: id, area: '', ko: WORDS.gone, en: WORDS.gone, org: '', url: '' }; }
 
   function get() { return stored(); }
+  /* a restore or a device link: the records are joined, and this week is never taken away */
   function adopt(raw) {
     if (raw === undefined || raw === null) return;
-    settleSave(merge(stored(), normalize(raw)));
+    settleSave(merge(stored(), normalize(raw)), null, { keep: true });
   }
-  function onListChange(items) { settleSave(stored(), items); }
+  /* opts.removed: items deleted from the list (one done this week keeps the week filled);
+     opts.keep: the list came from a restore; opts.quiet: the list was only read on page load */
+  function onListChange(items, opts) {
+    var o = opts || {}, s = o.removed ? keepDone(stored(), o.removed, Date.now()) : stored();
+    settleSave(s, items, o);
+  }
   /* this week's goal: settle first (last week's goal goes into past), then pick one if there is none yet */
   function goal(top) {
-    var wk = wkNow(), s = settleSave(stored());
+    var wk = wkNow(), s = settleSave(stored(), null, { quiet: true });
     s = ensureGoal(s, top, REPEATS, wk);
-    save(s);
-    var g = s.goal, rep = g && g.wk === wk ? repeatOf(g.id) : null;
+    save(s, true);
+    var g = s.goal && s.goal.wk === wk ? s.goal : null, rep = g ? repeatOf(g.id) || (g.doneAt > 0 ? standIn(g.id) : null) : null;
     if (!rep) return null;
     return { repeat: rep, done: g.doneAt > 0, filled: filled(s, list(), wk), count: count(s, wk) };
   }
@@ -228,5 +265,5 @@
 
   root.RORStreak = Object.assign({}, API, { get: get, adopt: adopt, onListChange: onListChange, goal: goal,
     markGoal: setGoal, swapGoal: swap, line: line });
-  settleSave(stored());
+  settleSave(stored(), null, { quiet: true });
 })(typeof window !== 'undefined' ? window : globalThis);
