@@ -459,3 +459,10 @@
 - 올리기 전: 서버 파일 14개가 커밋 `95b5ff0`(바로 앞 배포)과 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208g-20261208-152003.tgz`(600, `site_en` 기준 경로).
 - 올린 뒤: 서버 해시 14개가 커밋과 일치, `/api/health` 200, 첫 화면 `?v=` 23곳이 모두 `20261208g`, 캐시 `staywith-v47`. 서비스 워커·캐시를 지우고 다시 열어 `ror-feed.js?v=20261208g`가 실렸고 콘솔 오류 없음. 실제 피드에 글이 없어 차단 버튼은 미리보기(가짜 글)에서만 확인. 실제 휴대폰·Safari·Firefox 미확인.
 - 되돌리기: `cd /root/ror_sites/site_en && tar xzf /root/backup/staywith-pre-20261208g-20261208-152003.tgz --no-same-owner`.
+
+## 배포 기록 (2026-12-08, 열아홉 번째) — 이름이 없는 글·답글에는 Block 버튼 숨기기(20261208h)
+- 내용: 이름이 빈 글·답글에는 "Block" 버튼을 만들지 않고, 빈 이름은 차단 목록에 넣지 않음(커밋 `6111be3`). 버전 `20261208h`, 캐시 `staywith-v48`.
+- 올린 파일 12개: `site_en/assets/ror-feed.js`·`ror-week.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`). API는 바뀌지 않아 다시 시작하지 않음. `kvm4/nginx.conf`는 올리지 않음.
+- 올리기 전: 서버 파일 12개가 커밋 `3845470`(바로 앞 배포)과 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208h-20261208-211335.tgz`(600, `site_en` 기준 경로).
+- 올린 뒤: 서버 해시 12개가 커밋과 일치, `/api/health` 200, 첫 화면 `?v=` 23곳이 모두 `20261208h`, 캐시 `staywith-v48`, 공개 주소의 `ror-feed.js`가 커밋과 일치. 서비스 워커·캐시를 지우고 다시 열어 `ror-feed.js?v=20261208h`가 실렸고 콘솔 오류 없음. 실제 피드에 글이 없어 버튼 숨김은 테스트로만 확인. 실제 휴대폰·Safari·Firefox 미확인.
+- 되돌리기: `cd /root/ror_sites/site_en && tar xzf /root/backup/staywith-pre-20261208h-20261208-211335.tgz --no-same-owner`.
