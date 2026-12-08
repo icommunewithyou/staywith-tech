@@ -97,15 +97,13 @@
     return rows;
   }
 
-  /* the home named next to the family alert switch. On the English (U.S.) page the places page registers only U.S. places,
-     with the home from the county the ZIP code found, so that county is the only home a family alert can come from;
-     on a Korean page, the saved district */
-  function homeOf(state, saved, ko) {
+  /* the home named next to the family alert switch. The places page registers only U.S. places, with the home from the
+     county the ZIP code found, so that county is the only home a family alert can come from: staywith.tech takes no
+     Korean address (2026-12-08), on a page in any language */
+  function homeOf(state) {
     var u = state && state.s1 && state.s1.us;
-    if (!ko && u && /^[0-9]{5}$/.test(u.fips || '')) return u.name ? u.name + (u.st ? ', ' + u.st : '') : (u.st || u.fips);
-    if (!ko) return null;                       /* the English page registers only U.S. places for alerts */
-    var p = (state && state.places) || saved || {}, h = p.home && p.home.sido ? p.home : (state && state.s1 && state.s1.sido ? state.s1 : null);
-    return h ? h.sido + (h.sgg ? ' ' + h.sgg : '') : null;
+    if (u && /^[0-9]{5}$/.test(u.fips || '')) return u.name ? u.name + (u.st ? ', ' + u.st : '') : (u.st || u.fips);
+    return null;
   }
 
   if (typeof module === 'object' && module.exports) { module.exports = { canTurnOn: canTurnOn, rowsOf: rowsOf, snapOf: snapOf, needsSnap: needsSnap, localDay: localDay, homeOf: homeOf, KEYS: KEYS, WORDS: WORDS }; return; }
@@ -126,7 +124,7 @@
     return pushSub().then(function (sub) { return post('view', sub ? { endpoint: sub.endpoint } : {}).then(function (v) { v.sub = sub; return v; }); });
   }
   /* the home this device keeps, read as the places page reads it */
-  function homeLabel() { return homeOf(state, !state.vault ? ls('ror-places') : null, KO); }
+  function homeLabel() { return homeOf(state); }
   function nicknames() { return ls(NAMES_KEY) || {}; }
   function rememberName(id, value) { var n = Object.assign({}, nicknames()); if (value) n[id] = value; else delete n[id]; ls(NAMES_KEY, n); }
 

@@ -222,9 +222,10 @@ test('what is saved holds totals only, and old days are let go', () => {
   assert.strictEqual(again.report().months.length, 2, 'totals survive a restart');
 });
 
-test('the privacy policy says a Korean address keeps its province in the group label and the group counts', () => {
+test('the privacy policy says the group label and the group counts hold no Korean province', () => {
   const page = read('privacy.html');
   const row = (name) => (page.match(new RegExp('<tr><td>' + name + '</td>.*?</tr>')) || [''])[0];
-  assert.match(row('Characteristics in broad bands'), /province.*Korean address|Korean address.*province/, 'the group label kept with the index record');
-  assert.match(row('Inferences'), /\(country, (?:province|state)[^)]*age band/, 'the group counts of saved scores name the region too');
+  assert.match(row('Characteristics in broad bands'), /A group label: country, 10-year age band and job group</, 'the group label kept with the index record');
+  assert.match(row('Inferences'), /\(country, age band, score/, 'the group counts of saved scores');
+  assert.ok(!/province/.test(row('Characteristics in broad bands') + row('Inferences')));
 });

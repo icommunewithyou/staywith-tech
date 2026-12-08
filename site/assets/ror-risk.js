@@ -38,9 +38,9 @@
         suicide:function(x){return '나이·성별 · '+(x.from>=90?'90세 이상':x.from+'~'+(x.from+4)+'세')+' '+(x.sex==='f'?'여성':'남성');},
         tenure:function(x){return '사는 집 · '+opt(7,x.i)+(x.p!=null?' · '+L.depN[x.p]:(x.i===1||x.i===2?' · 보증금 보호 모름':''));},
     depN:['보증보험 가입','1순위','선순위 대출·깡통 위험'],
-        hazard:function(x){return '사는 곳 · 화재·자연재난 피해 · '+(x.level==='district'&&x.sgg?x.sgg:(SHORT_SIDO[x.sido]||x.sido));},
-        disaster:function(x){return '사는 곳 · 자연재난 피해 · '+(SHORT_SIDO[x.sido]||x.sido);},
-        court:function(x){return '사는 곳 · 소송 건수 · '+(x.part?(x.part==='north'?'의정부지법 관할':'수원지법 관할'):(SHORT_SIDO[x.sido]||x.sido));},
+        hazard:function(x){return '사는 곳 · 화재·자연재난 피해 · '+(x.level==='district'&&x.sgg?x.sgg:x.sido);},
+        disaster:function(x){return '사는 곳 · 자연재난 피해 · '+x.sido;},
+        court:function(x){return '사는 곳 · 소송 건수 · '+(x.part?(x.part==='north'?'의정부지법 관할':'수원지법 관할'):x.sido);},
         invest:function(x){return '투자 · 1년 예상 손실 '+won0(x.loss);},
             s2T:'2단계 연결 자료로 바뀐 점',
     assets2:function(x){return '연결한 잔액 · 비상자금 '+x.months+'개월치';},invest2:function(x){return '연결한 투자 잔액 · 1년 예상 손실 '+won0(x.loss||0);},
@@ -64,28 +64,8 @@
     usOccRoad:function(x){return '하는 일 · 업무 중 도로 사고 · '+opt(2,x.occ)+(x.work?'':' · 업무 운전 없음');},usOccMind:function(x){return '하는 일 · 직업별 정신건강 · '+opt(2,x.occ);},usHouseJobs:function(x){return x.spouse?'배우자·파트너와 함께 사는 경우 · 실업률':'배우자·파트너와 함께 살지 않는 경우 · 실업률';},usSelfHealth:function(x){return '요즘 건강 · 의료비 본인부담 · '+opt(5,x.level);},usFraudSex:function(x){return '성별 · 금융사기 피해 · '+(x.sex==='f'?'여성':'남성');},usAccAge:function(x){return (x.sex?'나이·성별':'나이')+' · 사고 부상 비용 · '+usStage(x)+(x.sex?' '+(x.sex==='f'?'여성':'남성'):'');},
     roadAge:function(x){return '교통사고 피해 · '+(x.to?x.from+'~'+x.to+'세':x.from+'세 이상');},
         medCost:function(x){return '지역 의료비 수준 · '+(x.level==='district'?x.sgg:'시·도 평균');},
-        roadT:function(a){return '교통사고 비용 · '+a;},
-    roadP:function(m){return '교통사고로 우리나라가 1년에 치르는 비용은 '+eok(m.totalWon)+' (1인당 '+krw(m.totalPerCap)+')이에요. 다치거나 숨진 사람의 비용만 보면 전국 1인당 연 '+krw(m.natPerCap)+'이에요.';},
-    roadPer:function(p){return '한 사람당 비용: 사망 '+eok(p.death)+' · 중상 '+man(p.serious)+' · 경상 '+man(p.slight)+' · 부상신고 '+man(p.reported)+'.';},
-    floodT:function(a){return '풍수해 보험금 · 최근 5년 · '+a;},
-    floodP:function(o,all){return '주택 피해로 보험금을 받은 건 '+o.houseN.toLocaleString('ko-KR')+'건, 1건 평균 '+man(o.houseN?o.houseWon/o.houseN:0)+'이에요 (전국 '+all.houseN.toLocaleString('ko-KR')+'건, 평균 '+man(all.houseWon/all.houseN)+'). 보험에 든 사람만 집계돼서 지수에는 넣지 않았어요.';},
     occInj:function(x){return '하는 일 · '+opt(2,x.occ)+(x.work?'':' · 일터 사고 없음');},
             hours:function(x){return '일하는 시간 · 주 '+x.band;},
-            workT:function(n){return '일하다 다치면 · '+n;},
-    workP:function(x){return x.year+'년 산재로 인정된 사람은 '+x.allInjured.toLocaleString('ko-KR')+'명, 일하는 사람 100명당 '+x.allRate+'명이에요.'+(x.pay?' 산재보험 급여를 받은 사람은 한 해 1명당 평균 '+man(x.pay.perHead)+'을 받았어요 ('+x.pay.cats.map(payName).join('·')+', 근로복지공단 '+x.payYear+').':'');},
-    payN:{'기타의사업':'서비스업 등 기타의 사업','금융및보험업':'금융·보험업','운송창고및통신업':'운수·창고·통신업','제조업':'제조업','건설업':'건설업'},
-    hsT:function(a){return '사고 잦은 교차로 · '+a;},
-    hsP:function(o,m,st,sa){return m.span+'년에 사망사고 3건 이상 또는 크게 다친 사고 10건 이상이 난 교차로가 '+o.n+'곳 있어요 ('+sa+' 전체 '+st.n+'곳).'+(m.prevYear?' 한 해 전 기준으로는 '+o.prev+'곳이었어요.':'');},
-    hsNone:function(a,m,st,sa){return m.span+'년 기준으로 '+a+'에는 국토교통부가 원인을 조사하는 사고 잦은 교차로가 없어요'+(st&&st.n?' ('+sa+' 전체 '+st.n+'곳).':'.');},
-    hsN:function(n,d){return '사고 '+n+'건'+(d?' · 사망 '+d+'건':'');},
-    hsNote:'여기서 난 사고는 위의 사는 곳 줄(인구 10만 명당 사상자)에 이미 들어 있어서 지수에 따로 더하지 않아요. 이름을 누르면 지도에서 위치를 볼 수 있어요.',
-    hsScale:function(y){return '대형·중대 사고가 되풀이된 곳 ('+y+')';},
-    rwT:'지금 근처 고속도로 날씨',rwNote:'고속도로 CCTV 영상을 분석한 기상청 값이에요. 시·군 이름이 붙은 가까운 CCTV만 보여드려요.',
-    rwWx:{'현상없음':'비·눈·안개 없음','비':'비','눈':'눈','안개':'안개','약':'약한','중':'','강':'강한','화면이상':'확인 불가','흔들림':'확인 불가'},
-    courtT:'소송은 얼마나 흔할까',
-    courtP:function(c){var y=c.civil.firstInstance,cl=c.civil.claim2025;return '2025년 1심 민사소송이 '+Math.round(y['2025']/1e4)+'만 건 접수됐어요. 인구 100명당 '+(c.civil.perPerson['2025']*100).toFixed(1)+'건이에요. 그중 '+Math.round(cl.upTo10m/cl.total*100)+'%는 다투는 금액이 1,000만 원 이하예요. 10년 전('+Math.round(y['2016']/1e4)+'만 건)보다는 줄었어요.';},
-    insolT:'빚 때문에 법원을 찾는 사람',
-    insolP:function(c){var r=c.insolvency.personalRehab,b=c.insolvency.personalBankruptcy;return '2025년 개인회생 신청이 '+(r['2025']/1e4).toFixed(1)+'만 건으로 2021년('+(r['2021']/1e4).toFixed(1)+'만 건)의 '+(r['2025']/r['2021']).toFixed(1)+'배가 됐어요. 개인파산은 '+(b['2025']/1e4).toFixed(1)+'만 건이에요. 1단계 질문으로는 개인별 차이를 아직 계산하지 않고, 참고로 보여드려요.';},
     fraud:function(x){return '보이스피싱 · '+x.band+(x.agency?' · '+x.agency+'경찰청 관할':'');},
         qd:{base:'이 영역의 전국 평균에서 출발해요. 내 답에 따라 아래 줄들이 예상 손해를 늘리거나 줄여요.',
       age:'나이에 따라 다치거나 아플 가능성이 달라져요.',medAge:'같은 나이대 사람들이 병원비를 얼마나 쓰는지 반영해요.',sex:'성별에 따른 통계 차이를 반영해요.',
@@ -103,9 +83,6 @@
     total:'합계',s2adj:'2단계 연결 자료로 조정',
             
                                     
-    npT:function(r){return '아프면 내는 비급여 비용 · '+r;},npNat:'전국',npMine:'내 지역',npGj:'전남·광주',
-    npNote:'건강보험이 적용되지 않아 내가 모두 내는 금액이에요. 병원마다 다르니 중간값으로 보여드려요. 실손보험이 있으면 일부 돌려받을 수 있어요. 이 표는 지수에 반영하지 않는 참고 정보예요.',
-    npSrc:function(d){return '건강보험심사평가원 비급여진료비정보 (공공데이터포털) · 기준일 '+d;},
     srcT:'자료',model:function(v){return 'ROR Labs 위험 엔진 v'+v+' — 공공 통계로 만든 추정치이고, 지금은 검증 4단계 중 1단계예요.';},
     none:'1단계 질문으로는 아직 움직이지 않는 영역이에요. 모든 사람이 같은 출발점에서 시작하고, 반영할 자료를 준비하고 있어요.',
     sampleT:'지금 보이는 건 샘플이에요',
@@ -151,28 +128,8 @@
     usOccRoad:function(x){return 'Work · road injuries on the job · '+opt(2,x.occ)+(x.work?'':' · no driving for work');},usOccMind:function(x){return 'Work · mental health in this type of work · '+opt(2,x.occ);},usHouseJobs:function(x){return x.spouse?'Living with a spouse or partner · unemployment':'Not living with a spouse or partner · unemployment';},usSelfHealth:function(x){return 'Self-rated health · out-of-pocket medical costs · '+opt(5,x.level);},usFraudSex:function(x){return 'Financial fraud · '+(x.sex==='f'?'women':'men');},usAccAge:function(x){return 'Injury costs · '+(x.sex?(x.sex==='f'?'women, ':'men, '):'')+usStage(x);},
     roadAge:function(x){return 'Traffic injuries · age '+(x.to?x.from+'–'+x.to:x.from+'+');},
         medCost:function(x){return 'Local medical spending · '+(x.level==='district'?x.sgg:'regional average');},
-        roadT:function(a){return 'Cost of traffic crashes · '+a;},
-    roadP:function(m){return 'Traffic crashes cost South Korea '+eok(m.totalWon)+' a year ('+krw(m.totalPerCap)+' per person). Counting only injuries and deaths, that’s '+krw(m.natPerCap)+' per person.';},
-    roadPer:function(p){return 'Cost per person: death '+eok(p.death)+' · serious injury '+man(p.serious)+' · minor injury '+man(p.slight)+' · reported injury '+man(p.reported)+'.';},
-    floodT:function(a){return 'Storm and flood claims · last 5 years · '+a;},
-    floodP:function(o,all){return o.houseN.toLocaleString('en-US')+' home claims paid, averaging '+man(o.houseN?o.houseWon/o.houseN:0)+' (South Korea: '+all.houseN.toLocaleString('en-US')+', '+man(all.houseWon/all.houseN)+'). Only insured homes are counted, so this isn’t part of your index.';},
     occInj:function(x){return 'Work · '+opt(2,x.occ)+(x.work?'':' · no on-the-job risk');},
             hours:function(x){return 'Weekly hours · '+x.band;},
-            workT:function(n){return 'If you get hurt at work · '+n;},
-    workP:function(x){return x.allInjured.toLocaleString('en-US')+' people had a work-injury claim approved in '+x.year+', or '+x.allRate+' per 100 workers.'+(x.pay?' People on workers’ compensation received an average of '+man(x.pay.perHead)+' each that year (KCOMWEL '+x.payYear+').':'');},
-    payN:{},
-    hsT:function(a){return 'High-crash intersections · '+a;},
-    hsP:function(o,m,st,sa){return 'In '+m.span.replace('~','–')+', '+o.n+' intersection'+(o.n>1?'s':'')+' here had 3+ fatal or 10+ serious-injury crashes ('+st.n+' in '+sa+').'+(m.prevYear?' The year before, it was '+o.prev+'.':'');},
-    hsNone:function(a,m,st,sa){return 'No intersection in '+a+' was on the transportation ministry’s crash-investigation list for '+m.span.replace('~','–')+(st&&st.n?' ('+st.n+' in '+sa+').':'.');},
-    hsN:function(n,d){return n+' crashes'+(d?' · '+d+' fatal':'');},
-    hsNote:'These crashes are already counted in the location line above (casualties per 100k people), so they aren’t added again. Tap a name to see it on a map.',
-    hsScale:function(y){return 'Repeated major crashes ('+y+')';},
-    rwT:'Highway weather near you right now',rwNote:'KMA (Korea’s weather agency) readings from highway cameras. Only nearby cameras labeled with your town are shown.',
-    rwWx:{'현상없음':'no rain, snow or fog','비':'rain','눈':'snow','안개':'fog','약':'light','중':'','강':'heavy','화면이상':'no reading','흔들림':'no reading'},
-    courtT:'How common are lawsuits?',
-    courtP:function(c){var y=c.civil.firstInstance,cl=c.civil.claim2025;return Math.round(y['2025']/1e3)+'k civil cases were filed in South Korean trial courts in 2025, or '+(c.civil.perPerson['2025']*100).toFixed(1)+' per 100 people. '+Math.round(cl.upTo10m/cl.total*100)+'% involved claims of '+usd(1e7)+' or less.';},
-    insolT:'People going to court over debt',
-    insolP:function(c){var r=c.insolvency.personalRehab,b=c.insolvency.personalBankruptcy;return 'Personal rehabilitation filings reached '+Math.round(r['2025']/1e3)+'k in 2025, '+(r['2025']/r['2021']).toFixed(1)+'x the 2021 level. Personal bankruptcies: '+Math.round(b['2025']/1e3)+'k. Shown for context; not yet personalized.';},
     fraud:function(x){var b=ageBandEn(x.band);return 'Phone scams'+(b?' · '+b:'')+(x.agency?' · '+x.agency:'');},
         qd:{base:'Everyone starts at the national average for this area. Each line below raises or lowers the expected loss based on your answers.',
       age:'Age changes how likely you are to get hurt or sick.',medAge:'Reflects how much people your age spend on medical care.',sex:'Reflects statistical differences by sex.',
@@ -192,9 +149,6 @@
     total:'Total',s2adj:'Adjusted by stage-2 data',
             
                                     
-    npT:function(r){return 'Uncovered costs if you get sick · '+r;},npNat:'Korea',npMine:'Your area',npGj:'Jeonnam·Gwangju',
-    npNote:'Korea’s national health insurance doesn’t cover these, so you pay the full amount. Prices vary by hospital, so we show the median. Private health insurance may reimburse part of it. This table is for reference only and doesn’t affect your index.',
-    npSrc:function(d){return 'HIRA uncovered-care price data (data.go.kr) · as of '+d;},
     srcT:'Sources',fx:function(rate,date){return 'Figures from South Korean statistics are converted to U.S. dollars at ₩'+rate+' per $1 ('+date+').';},model:function(v){return 'ROR Labs risk engine v'+v+' — an estimate built from public statistics, now at stage 1 of 4 in validation.';},
     none:'Stage-1 questions don’t affect this area yet. Everyone starts from the same point while we prepare the data for it.',
     sampleT:'This is a sample',
@@ -238,7 +192,6 @@
   /* 은/는 by the last syllable's final consonant */
   function eun(w){var c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'은':'는');}
   function pct(v){return Math.round(v*1000)/10+'%';}
-  function payName(c){return L.payN[c]||c;}
   /* each step says what it reflects in plain words — the coefficients stay inside the engine */
   function detail(k,s){
     var Q=L.qd||{};
@@ -268,78 +221,13 @@
     (E.sources?E.sources(k,trace,trace2,KO?'KR':'US'):[]).forEach(add);
     if(used('hours'))add('KDI국제정책대학원');
     if(k==='M8'&&(trace||[]).some(function(s){return s.f==='occ'&&s.x===13;}))add('통계개발원');
-    if(k==='M7'&&!us&&window.RORFacts)add(RORFacts.flood.source);
-    if(k==='M3'&&!us&&window.RORHotspot)add(RORHotspot.meta.source);
-    if(k==='M3'&&!us)add('기상청');
-    if((k==='M9'||k==='M4')&&!us&&window.RORFacts)add(RORFacts.court.source);
-    if(k==='M1'&&!us&&window.RORNpay)add('건강보험심사평가원');
     if(L.fx&&korean)out.push(L.fx(Math.round(FX.krwPerUsd).toLocaleString('en-US'),FX.date));
     out.push(L.model(E.VERSION));
     return out;
   }
 
-  /* health only: what common non-covered care costs in the user's 시·도 (HIRA medians) — information, not scored */
-  var SHORT_SIDO={'서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','광주광역시':'광주','대전광역시':'대전','울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원특별자치도':'강원','충청북도':'충북','충청남도':'충남','전북특별자치도':'전북','전라남도':'전남','경상북도':'경북','경상남도':'경남','제주특별자치도':'제주'};
-  function npaySection(body,st){
-    var NP=window.RORNpay,sido=st&&st.s1&&!st.locked?st.s1.sido:null;
-    var area=sido?(sido==='광주광역시'&&NP.meta.mergedGwangju?L.npGj:(SHORT_SIDO[sido]||sido)):null;
-    body.appendChild(el('div','rk-h',esc(L.npT(area||L.npNat))));
-    var won=function(v){return v==null?'—':krw(v);};
-    var tb=el('table','rk-np');
-    tb.innerHTML='<tr><th></th>'+(area?'<th>'+esc(L.npMine)+'</th>':'')+'<th>'+esc(L.npNat)+'</th></tr>';
-    NP.items.forEach(function(i){
-      var mine=sido?i.sido[sido]:null;
-      tb.appendChild(el('tr','','<td>'+esc(KO?i.ko:i.en)+'<small>'+esc(KO?i.unitKo:i.unitEn)+'</small></td>'+
-        (area?'<td class="me">'+esc(mine!=null?won(mine):L.npNat)+'</td>':'')+'<td'+(area?'':' class="me"')+'>'+esc(won(i.all.mid))+'</td>'));
-    });
-    body.appendChild(tb);
-    body.appendChild(el('p','rk-p',esc(L.npNote)));
-  }
-  /* 기상청 weatherNm like "비/약", "안개,비/강", "현상없음" → plain words */
-  function wxText(w){
-    return String(w||'').split(',').map(function(part){var a=part.split('/'),base=L.rwWx[a[0]]!=null?L.rwWx[a[0]]:a[0],lv=a[1]!=null?L.rwWx[a[1]]:'';
-      return (lv?lv+' ':'')+base;}).join(' · ');
-  }
-  function roadWeather(body,sido,sgg){
-    if(!sido||!sgg||!window.fetch)return;
-    var box=el('div','');body.appendChild(box);
-    fetch('/api/road-weather?sido='+encodeURIComponent(sido)+'&sgg='+encodeURIComponent(sgg)).then(function(r){return r.json();}).then(function(j){
-      if(!j||!j.ok||!j.items||!j.items.length)return;
-      box.appendChild(el('div','rk-h',esc(L.rwT)));
-      var tb=el('table','rk-np');
-      j.items.forEach(function(it){var t=String(it.time||'');
-        tb.appendChild(el('tr','','<td>'+esc(it.name)+'<small>'+esc(it.road||'')+'</small></td><td class="me">'+esc(wxText(it.weather))+'<small>'+esc(t.slice(0,2)+':'+t.slice(2,4))+'</small></td>'));});
-      box.appendChild(tb);box.appendChild(el('p','rk-p',esc(L.rwNote)));
-    }).catch(function(){});
-  }
-  /* 국토교통부 사고누적지점 in the user's district (information only; the casualty rate is already scored) */
-  function hotspotSection(body,sido,sgg){
-    var H=window.RORHotspot;if(!H||!sido)return;
-    var key=sido+'|'+(sido==='세종특별자치시'?'':(sgg||''));if(!sgg&&sido!=='세종특별자치시')return;
-    var o=H.d[key],sa=SHORT_SIDO[sido]||sido,a=sgg||sa,stt=H.sido[sido];
-    body.appendChild(el('div','rk-h',esc(L.hsT(a))));
-    var map=function(p){return KO?'https://map.kakao.com/link/map/'+encodeURIComponent(p[0])+','+p[4]+','+p[5]:'https://www.openstreetmap.org/?mlat='+p[4]+'&mlon='+p[5]+'#map=18/'+p[4]+'/'+p[5];};
-    var rows=function(list,tag){var tb=el('table','rk-np');list.forEach(function(p){
-      tb.appendChild(el('tr','','<td><a href="'+esc(map(p))+'" target="_blank" rel="noopener">'+esc(p[0])+'</a>'+(tag&&p[3]?'<small>'+esc(p[3])+'</small>':'')+'</td><td class="me">'+esc(L.hsN(p[1],p[2]))+'</td>'));});return tb;};
-    if(!o||!o.n){body.appendChild(el('p','rk-p',esc(L.hsNone(a,H.meta,stt,sa))));}
-    else{body.appendChild(el('p','rk-p',esc(L.hsP(o,H.meta,stt,sa))));body.appendChild(rows(o.top));}
-    if(o&&o.scale&&o.scale.length){body.appendChild(el('div','rk-h',esc(L.hsScale(H.meta.scale.year))));body.appendChild(rows(o.scale,true));}
-    if(o&&o.n)body.appendChild(el('p','rk-p',esc(L.hsNote)));
-  }
-  /* reference figures per area (information only) */
-  function factSections(k,body,st){
-    var sido=st&&st.s1&&!st.locked?st.s1.sido:null,area=sido?(SHORT_SIDO[sido]||sido):null;
-    var add=function(h,p){body.appendChild(el('div','rk-h',esc(h)));body.appendChild(el('p','rk-p',esc(p)));};
-    if(usScore(st))return;
-    var RF=k==='M3'&&E.facts&&E.facts('road');
-    if(RF){add(L.roadT(L.npNat),L.roadP(RF));if(RF.perCasualty)body.appendChild(el('p','rk-p',esc(L.roadPer(RF.perCasualty))));}
-    if(k==='M3'&&st&&st.s1&&!st.locked)hotspotSection(body,st.s1.sido,st.s1.sgg);
-    if(k==='M3'&&st&&st.s1&&!st.locked)roadWeather(body,st.s1.sido,st.s1.sgg);
-    if(k==='M2'&&st&&st.s1&&!st.locked&&E.facts&&st.s1.country!=='US'){var wf=E.facts('work',st.s1.occ);if(wf)add(L.workT(opt(2,st.s1.occ)),L.workP(wf));}
-    if(k==='M7'&&window.RORFacts){var F=RORFacts.flood,mineF=sido&&F.sido[sido];add(L.floodT(mineF?area:L.npNat),L.floodP(mineF||F.all,F.all));}
-    if(k==='M9'&&window.RORFacts)add(L.courtT,L.courtP(RORFacts.court));
-    if(k==='M4'&&window.RORFacts)add(L.insolT,L.insolP(RORFacts.court));
-  }
+  /* the Korean-only reference sections (non-covered care, crash intersections, highway weather, floods, courts by 시·도)
+     are not on staywith.tech: it takes no Korean address (2026-12-08) */
   function build(k,m){
     var r=_.cur(),st=_.state||{},name=(T.mods&&T.mods[k])||k;
     var share=(r.shares&&r.shares[k])||0,pct=Math.round(share*100);
@@ -385,8 +273,6 @@
       if(!trace||trace.length<2)body.appendChild(el('p','rk-p',esc(L.none)));
     }
 
-    if(k==='M1'&&!usScore(st)&&window.RORNpay)npaySection(body,st);
-    factSections(k,body,st);
 
     var ab=window.RORActions?window.RORActions.areaBlock(k):null;if(ab)body.appendChild(ab);
     body.appendChild(el('div','rk-h',esc(L.srcT)));

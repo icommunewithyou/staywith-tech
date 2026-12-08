@@ -8,7 +8,7 @@
    DELETE /api/scores/:token : erase a token's record.
    /api/push/*        : Web Push + native app push (FCM/APNs, push-native.js) subscriptions and operator broadcasts — see README-push.md.
                         wrn.js polls 기상특보 every 10 min and alerts people in areas under a 경보 (max 2/day each).
-   /api/places/*      : phone ↔ PC sync of home/work district names via a one-time 6-digit code (places.js).
+   /api/places/*      : phone ↔ PC sync of home/work U.S. county codes via a one-time 6-digit code (places.js).
    /api/account/*     : ID + recovery (account.js); mail via Resend when RESEND_API_KEY is set (mail.js).
    /api/visits        : each page opening and once a day per browser, added to day and month totals; once a month the groups of
                         a browser that has a score (visit-groups.js). /api/visits/admin and /api/visits/admin/groups show them (visits.js). */
@@ -55,8 +55,8 @@ const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY 
 /* U.S. air-quality alerts (National Weather Service, no key) → push to people whose registered U.S. county is named; idle while nobody has one */
 const US_COUNTIES = usCountyNames();
 const usAlerts = require('./us-alerts.js').init(DATA_DIR, push, { userAgent: process.env.NWS_USER_AGENT || '', names: US_COUNTIES, family, week });
-const roadwx = require('./roadwx.js').init(process.env.DATA_GO_KR_KEY || '');
-const building = require('./building.js').init(process.env.JUSO_KEY || '', process.env.DATA_GO_KR_KEY || '');
+/* the Korean road-weather and building-check relays (roadwx.js, building.js) are not served here: staywith.tech takes no
+   Korean address (2026-12-08) */
 const mail = MAIL.init();
 const account = ACCOUNT.init(DATA_DIR, mail);
 /* safekeeping: locked copies people chose to leave here (keep.js). The request that carries one may be larger than the others. */
@@ -145,8 +145,22 @@ function validateScore(p) {
   for (const f of p.factors) { if (!/^M[1-9]$/.test(f.aru || '') || typeof f.share_bucket !== 'string' || f.share_bucket.length > 8) return 'factor'; for (const k of Object.keys(f)) if (FORBIDDEN.test(k) && k !== 'aru') return 'factor:' + k; }
   const c = p.cohort_key || {};
   for (const k of Object.keys(c)) { if (!['country', 'age_band', 'region', 'occ'].includes(k)) return 'cohort:' + k; if (typeof c[k] !== 'string' || c[k].length > 40) return 'cohort:' + k; }
+  if (c.region !== undefined && !regionOk(c.region)) return 'cohort:region';
   return null;
 }
+/* a score's group region is a U.S. state (or D.C.) or nothing: staywith.tech takes no Korean address (2026-12-08) */
+const STATES = new Set(FEED_REGIONS);
+const regionOk = (r) => r === '' || STATES.has(r);
+/* a score kept before that with a Korean 시·도 in its group keeps the group without it (written back once, at start) */
+function dropKoreanRegions() {
+  let changed = false;
+  for (const r of Object.values(store)) {
+    const p = typeof (r && r.ck) === 'string' ? r.ck.split('|') : null;
+    if (p && p.length === 4 && !regionOk(p[2])) { p[2] = ''; r.ck = p.join('|'); changed = true; }
+  }
+  if (changed) scores.saveNow();
+}
+dropKoreanRegions();
 function cohortKey(c) { c = c || {}; return [c.country || '', c.age_band || '', c.region || '', c.occ || ''].join('|'); }
 function cohortStats(key) {
   const vals = Object.values(store).filter(r => r.ck === key && typeof r.index_total === 'number').map(r => r.index_total).sort((a, b) => a - b);
@@ -417,23 +431,6 @@ const server = http.createServer(async (req, res) => {
       const r = await push.deliver(push.idOf(b.endpoint), { t: 'ROR Labs', b: b.lang === 'en' ? 'Alerts are on. This is a test.' : '알림이 켜졌어요. 테스트 알림입니다.', u: '/', tag: 'test' }, 600);
       return json(res, r === 'sent' ? 200 : 502, { result: r });
     }
-    /* live road weather near a district (nearby expressway CCTVs); only district names come in */
-    if (req.method === 'GET' && url.pathname === '/api/road-weather') {
-      const sido = String(url.searchParams.get('sido') || '').slice(0, 12), sgg = String(url.searchParams.get('sgg') || '').slice(0, 12);
-      if (!/^[가-힣]+$/.test(sido) || !/^[가-힣]+$/.test(sgg)) return json(res, 400, { error: 'sido/sgg' });
-      return json(res, 200, await roadwx.near(sido, sgg));
-    }
-    /* building check: an address or lot number comes in, never the user's position; nothing is stored */
-    if (req.method === 'GET' && url.pathname === '/api/building/search') {
-      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
-      if (q.length < 2 || /[<>%=;'"]/.test(q)) return json(res, 400, { error: 'q' });
-      return json(res, 200, await building.search(q));
-    }
-    if (req.method === 'GET' && url.pathname === '/api/building/info') {
-      const adm = String(url.searchParams.get('adm') || ''), bun = String(url.searchParams.get('bun') || ''), ji = String(url.searchParams.get('ji') || '0'), mt = url.searchParams.get('mt') === '1' ? 1 : 0;
-      if (!/^\d{10}$/.test(adm) || !/^\d{1,4}$/.test(bun) || !/^\d{1,4}$/.test(ji)) return json(res, 400, { error: 'adm/bun/ji' });
-      return json(res, 200, await building.info(adm, bun, ji, mt));
-    }
     if (url.pathname === '/api/push/wrn' || url.pathname === '/api/push/wrn-dry') {
       if (!operator(req, res, ip)) return;
       if (req.method === 'GET' && url.pathname === '/api/push/wrn') return json(res, 200, wrn.status());
@@ -449,7 +446,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET' && url.pathname === '/api/push/stats') return json(res, 200, push.stats());
       if (req.method === 'POST' && url.pathname === '/api/push/broadcast') {
         const b = await readBody(req); if (!b || typeof b.title !== 'string' || typeof b.body !== 'string') return json(res, 400, { error: 'title/body' });
-        return json(res, 200, await push.broadcast({ topic: b.topic, sido: b.sido, sgg: b.sgg, title: b.title.slice(0, 80), body: b.body.slice(0, 300), url: typeof b.url === 'string' && b.url.startsWith('/') ? b.url : '/', tag: b.tag, ttl: b.ttl }));
+        return json(res, 200, await push.broadcast({ topic: b.topic, title: b.title.slice(0, 80), body: b.body.slice(0, 300), url: typeof b.url === 'string' && b.url.startsWith('/') ? b.url : '/', tag: b.tag, ttl: b.ttl }));
       }
     }
     return json(res, 404, { error: 'not found' });

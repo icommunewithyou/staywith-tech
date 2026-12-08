@@ -70,11 +70,10 @@
     var age = Math.floor(+s1.age);
     if (!(age > 0)) return null;
     /* a U.S. answer: its state and county code, found from the ZIP code on this device (the ZIP code itself is never
-       sent); a Korean answer: its 시·도 and 시·군·구 */
+       sent); any other answer goes without a place: staywith.tech takes no Korean address (2026-12-08) */
     var us = s1.us && typeof s1.us === 'object' ? s1.us : null;
-    var g = { country: s1.country || 'KR', region: us ? String(us.st || '') : (s1.sido || s1.regionName || ''), age: age, idx: r.idx, mi: r.mi };
+    var g = { country: s1.country || 'KR', region: us ? String(us.st || '') : '', age: age, idx: r.idx, mi: r.mi };
     if (us && us.fips) g.district = String(us.fips);
-    else if (!us && s1.sido && s1.sgg) g.district = s1.sido + ' ' + s1.sgg;
     return g;
   }
 

@@ -27,7 +27,8 @@
     s1Title:'질문 8개', step:function(i){return '질문 '+i+' / 8';},
     q:[
       {type:'agesex',t:'나이와 성별은?',hint:'만 나이 기준이에요. 숫자를 직접 쓰거나 목록에서 고르세요.',ph:'예: 47',pick:'목록에서 고르기',sex:['남성','여성']},
-      {type:'region',t:'사는 곳은?',hint:'시·도를 고르면 시·군·구 목록이 나와요.',p1:'시·도 선택',p2:'시·군·구 선택'},
+      /* staywith.tech asks for a U.S. ZIP code on every page, and takes no Korean address (2026-12-08) */
+      {type:'zip',t:'우편번호(ZIP)는?',hint:'카운티의 공공 통계를 찾는 데 써요. 찾기는 기기 안에서 하고, 우편번호는 저희에게 보내지 않아요.',ph:'ZIP 코드',wait:'우편번호 목록을 불러오는 중…',none:'그 우편번호를 찾지 못했어요. 숫자를 확인하거나 아래에서 지역 유형을 고르세요.',fail:'우편번호 목록을 불러오지 못했어요. 사는 지역 유형을 골라 주세요.',stateOnly:' (주 평균)',alt:'미국 밖이거나 말하고 싶지 않다면 지역 유형을 고르세요',altT:'어떤 곳에 사세요?',altBack:'우편번호로 다시 찾기',find:'ZIP 찾기',findT:'우편번호 찾기',findX:'닫기',findLead:'주와 카운티를 고른 뒤 우편번호를 누르세요. 카운티를 찾는 데만 쓰니 같은 카운티의 어느 우편번호든 결과가 같아요. 목록은 기기 안에 있고, 고른 우편번호는 저희에게 보내지 않아요.',findState:'주 또는 준주',findCounty:'카운티',findCodes:'이 카운티의 우편번호',findFail:'우편번호 목록을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.',findUsps:'정확한 주소의 우편번호가 필요하면 USPS.com에서 찾아보세요 (새 탭)',o:['대도시 (도심)','교외','중간 규모 도시','작은 마을','시골']},
       {type:'opts',t:'하는 일은?',o:['사무·관리','전문직(의료·법률·회계)','IT·개발','영업·서비스','교육·연구','의료·돌봄(간호·요양)','현장·생산·건설','운전·배달·운송','자영업·소상공인','공무원·공공기관','예술·프리랜서','학생','주부·가사','구직·무직','은퇴'],hours:{t:'일주일에 보통 몇 시간 일해요?',o:['20시간 이하','21~34시간','35~40시간','41~47시간','48시간 이상'],hint:'초과근무를 포함해 주세요. 모르면 고르지 않고 다음으로 넘어가도 돼요.'}},
       {type:'opts',t:'함께 사는 사람은?',o:['혼자','배우자','배우자와 자녀','배우자와 자녀 2인 이상','부모님','배우자와 부모님','배우자와 부모님과 자녀','배우자와 부모님과 자녀 2인 이상']},
       {type:'income',t:'월 소득은?',hint:'세전 월 소득, 만 원 단위예요. 숫자를 쓰거나 구간을 고르세요.',ph:'예: 420',unit:'만 원',pick:'구간에서 고르기',brackets:[['100만 원 미만',80],['100~200만 원',150],['200~300만 원',250],['300~400만 원',350],['400~500만 원',450],['500~700만 원',600],['700~1,000만 원',850],['1,000만 원 이상',1200],['1,500만 원 이상',1800]]},
@@ -237,8 +238,7 @@
      drift away from what the engine actually produces. */
   var EXAMPLE=null;
   function exampleAnswers(){
-    return KO?{sido:'서울특별시',sgg:'서초구',age:40,sex:'m',occ:0,hours:2,house:1,income:363,health:1,housing:1,deposit:0,country:'KR',assets:{dep:1000,stock:500,deriv:0,coin:0}}
-            :{age:40,sex:'m',occ:0,house:1,income:4500,health:1,housing:0,country:'US',fx:1,regionCat:1,assets:{dep:12000,stock:6000,deriv:0,coin:0}};
+    return {age:40,sex:'m',occ:0,house:1,income:4500,health:1,housing:0,country:'US',fx:1,regionCat:1,assets:{dep:12000,stock:6000,deriv:0,coin:0}};
   }
   function example(){
     if(EXAMPLE)return EXAMPLE;
@@ -481,7 +481,6 @@
     var d=draft,q=T.q[i];
     switch(q.type){
       case 'agesex':return d.age>=MINAGE&&d.age<=99&&(d.sex==='m'||d.sex==='f');
-      case 'region':return !!d.sido&&!!d.sgg;
       case 'zip':return !!(d.us&&d.zip)||d.q1!=null;
       case 'opts':var key=OPT_KEY[i]||('q'+i);return d[key]!=null;
       case 'income':return d.income>0;
@@ -508,14 +507,6 @@
       wrap.appendChild(el('div','ob-lbl',KO?'성별':'Sex'));
       var sx=el('div','ob-opts');[['m',q.sex[0]],['f',q.sex[1]]].forEach(function(o){var btn=el('button','ob-opt'+(d.sex===o[0]?' on':''),o[1]);btn.type='button';btn.onclick=function(){d.sex=o[0];[].forEach.call(sx.children,function(c){c.classList.remove('on')});btn.classList.add('on');refresh();};sx.appendChild(btn);});
       wrap.appendChild(sx);
-    }else if(q.type==='region'){
-      var row2=el('div','ob-row');
-      var sidos=Object.keys(E.KR_REGIONS).map(function(s){return [s,s];});
-      var sgg=mkSel([],d.sgg,function(v){d.sgg=v||null;refresh();},q.p2);
-      function fillSgg(){sgg.innerHTML='';var o0=document.createElement('option');o0.value='';o0.textContent=q.p2;sgg.appendChild(o0);E.regionList(d.sido).forEach(function(r){var op=document.createElement('option');op.value=r.name;op.textContent=r.name+(r.special?' (특례시)':'');if(d.sgg===r.name)op.selected=true;sgg.appendChild(op);});}
-      var sido=mkSel(sidos,d.sido,function(v){d.sido=v||null;d.sgg=null;fillSgg();refresh();},q.p1);
-      if(d.sido)fillSgg();
-      row2.appendChild(sido);row2.appendChild(sgg);wrap.appendChild(row2);
     }else if(q.type==='zip'){
       /* U.S.: ZIP → county on the device (two public lookup files, nothing about the user is sent). No ZIP: the area-type options. */
       var zipBox=el('div'),altBox=el('div'),msg=el('p','ob-h'),inp=document.createElement('input');

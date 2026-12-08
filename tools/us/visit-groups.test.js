@@ -328,10 +328,10 @@ test('the day count keeps the month the groups were said, and lets it go in a ne
 test('the browser sends its groups only for a score kept on the server, and never its token', () => {
   const st = { s1: { age: 47, sido: '서울특별시', country: 'KR' }, r1: { idx: 120, mi: raw(120).mi, top: ['M1'], shares: { M1: 0.2 }, stage: 1 }, synced: { t: 1, stage: 1 }, token: 'secret' };
   const w = { RORLabs: { _: { state: st } } };
-  assert.deepStrictEqual(page.groupOf(w), { country: 'KR', region: '서울특별시', age: 47, idx: 120, mi: raw(120).mi }, 'no 시·군·구, none sent');
+  /* staywith.tech takes no Korean address (2026-12-08): a Korean answer's groups go without its 시·도 or 시·군·구 */
+  assert.deepStrictEqual(page.groupOf(w), { country: 'KR', region: '', age: 47, idx: 120, mi: raw(120).mi }, 'no 시·도, none sent');
   const krSt = Object.assign({}, st, { s1: { age: 47, sido: '부산광역시', sgg: '중구', country: 'KR' } });
-  assert.strictEqual(page.groupOf({ RORLabs: { _: { state: krSt } } }).district, '부산광역시 중구');
-  assert.strictEqual(G.group(page.groupOf({ RORLabs: { _: { state: krSt } } })).d, '부산광역시 중구', 'what the browser sends is what the server takes');
+  assert.ok(!/부산|중구/.test(JSON.stringify(page.groupOf({ RORLabs: { _: { state: krSt } } }))), 'no 시·군·구 either');
   const usSt = Object.assign({}, st, { s1: { age: 52, country: 'US', zip: '11201', us: { fips: '36047', name: 'Kings', st: 'NY', d: 0.4 } } });
   const usG = page.groupOf({ RORLabs: { _: { state: usSt } } });
   assert.deepStrictEqual(usG, { country: 'US', region: 'NY', district: '36047', age: 52, idx: 120, mi: raw(120).mi }, 'state and county code, never the ZIP code');

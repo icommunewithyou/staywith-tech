@@ -1,4 +1,4 @@
-const CACHE = 'staywith-v48';
+const CACHE = 'staywith-v49';
 const SHELL = ['/', '/manifest.json'];
 
 self.addEventListener('install', (e) => {

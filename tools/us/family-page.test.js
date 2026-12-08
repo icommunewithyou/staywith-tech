@@ -211,7 +211,6 @@ test('the home shown is the U.S. county on this site', () => {
   const { homeOf } = load();
   assert.strictEqual(homeOf({ s1: { us: { fips: '36047', name: 'Kings', st: 'NY' } } }, null, false), 'Kings, NY');
   assert.strictEqual(homeOf({ s1: { us: { fips: '36047', st: 'NY' } } }, null, false), 'NY');
-  assert.strictEqual(homeOf({ s1: { us: { fips: '36047', name: 'Kings', st: 'NY' } } }, { home: { sido: '서울특별시', sgg: '강남구' } }, true), '서울특별시 강남구');
-  assert.strictEqual(homeOf({ s1: { sido: '서울특별시' } }, { home: { sido: '서울특별시', sgg: '강남구' } }, false), null);   /* never registered for alerts on the English page */
+  assert.strictEqual(homeOf({ s1: { sido: '서울특별시', sgg: '강남구' } }), null);   /* a Korean district is never a home here, on a page in any language */
   assert.strictEqual(homeOf({ s1: null }, null, false), null);
 });

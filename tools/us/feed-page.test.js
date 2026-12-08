@@ -32,7 +32,7 @@ test('the page holds the live feed, loads its script with the page version, and 
 test('every script and style on the page carries one version, and the offline cache has a new name', () => {
   const versions = new Set((page.match(/\?v=(\w+)/g) || []).map(v => v.slice(3)));
   assert.strictEqual(versions.size, 1, Array.from(versions).join(','));
-  assert.ok(sw.includes("'staywith-v48'"));
+  assert.ok(sw.includes("'staywith-v49'"));
   for (const other of ['ideas-admin.html', 'biz-admin.html', 'business.html', 'feed-admin.html']) assert.ok(read(other).includes('?v=' + Array.from(versions)[0]), other);
 });
 
@@ -97,14 +97,10 @@ test('English and Korean wordings have the same entries, and the English one has
   assert.strictEqual(win.RORFeed.wordsFor('fr'), en);
 });
 
-test('regions: U.S. states on an English page, the seventeen Korean regions on a Korean page or the Korean site', () => {
+test('regions: U.S. states on every page, Korean or English: staywith.tech takes no Korean address', () => {
   assert.strictEqual(setup().win.RORFeed.regions().length, 51);
   assert.ok(setup().win.RORFeed.regions().includes('DC'));
-  const kr = setup({ lang: 'ko' }).win.RORFeed.regions();
-  assert.strictEqual(kr.length, 17);
-  assert.ok(kr.includes('서울특별시') && kr.includes('제주특별자치도'));
-  assert.strictEqual(setup({ lang: 'en', region: 'KR' }).win.RORFeed.regions().length, 17);
-  assert.strictEqual(setup({ lang: 'ko', region: 'US' }).win.RORFeed.regions().length, 51);
+  for (const o of [{ lang: 'ko' }, { lang: 'en', region: 'KR' }, { lang: 'ko', region: 'US' }]) assert.strictEqual(JSON.stringify(setup(o).win.RORFeed.regions()), JSON.stringify(setup().win.RORFeed.regions()));
 });
 
 test('posts are listed with name, place, area, kind and day; markup in a post stays text', async () => {
@@ -300,9 +296,9 @@ test('nothing to show, and a list that cannot be read, each say so', async () =>
 });
 
 test('on a Korean page everything reads in Korean, and the age line says 15', async () => {
-  const p = setup({ lang: 'ko', me: 'Cy', items: [Object.assign({}, POST, { region: '서울특별시' })], answer: undefined });
+  const p = setup({ lang: 'ko', me: 'Cy', items: [Object.assign({}, POST, { region: 'CA' })], answer: undefined });
   await p.settle();
-  assert.match(p.posts()[0].find('who')[0].textContent, /서울특별시.*교통.*2026-12-05/);
+  assert.match(p.posts()[0].find('who')[0].textContent, /CA.*교통.*2026-12-05/);
   assert.ok(!/[A-Za-z]{4,}/.test(p.app.find('feed-new')[0].textContent.replace(/Cy/g, '')), p.app.find('feed-new')[0].textContent);
   const ageLine = (o) => setup(o).app.find('feed-consent')[0].textContent;
   assert.match(ageLine({ lang: 'ko', me: 'Cy' }), /15/);

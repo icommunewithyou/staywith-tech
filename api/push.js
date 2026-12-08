@@ -1,6 +1,6 @@
 /* ROR Labs — Web Push (RFC 8030/8291/8292) with no dependencies.
    What the server keeps per subscription: the push endpoint + its two keys, the score token, the user's places as
-   district names only (시·도 / 시·군·구, or a U.S. county code + state — never coordinates or a ZIP code), the opted-in topics, and the UI language.
+   a U.S. county code + state only (never coordinates, a ZIP code or a Korean address), the opted-in topics, and the UI language.
    Topics: 'risk' = risk-change alerts for the user's places, 'news' = participation / offers (explicit opt-in). */
 'use strict';
 const crypto = require('crypto');
@@ -32,8 +32,9 @@ function init(dataDir, opts) {
   const persist = file.save;
   function idOf(endpoint) { return crypto.createHash('sha256').update(String(endpoint)).digest('hex').slice(0, 32); }
 
-  const SIDO = /^[가-힣]{2,10}(특별시|광역시|특별자치시|특별자치도|도)$/;
-  /* a U.S. place is a county only: 5-digit county code + state abbreviation (never a ZIP code or coordinates) */
+  /* a place is a U.S. county only: 5-digit county code + state abbreviation (never a ZIP code or coordinates).
+     staywith.tech takes no Korean address (2026-12-08): a 시·도 / 시·군·구 sent here is dropped, and one saved before is
+     dropped when the server starts. */
   const US_COUNTY = /^[0-9]{5}$/, US_STATE = /^[A-Z]{2}$/;
   const isUsCounty = (v) => typeof v === 'string' && US_COUNTY.test(v) && v.slice(2) !== '000';
   function cleanPlaces(list) {
@@ -41,10 +42,18 @@ function init(dataDir, opts) {
     return list.slice(0, 5).map(p => {
       if (!p || typeof p !== 'object') return null;
       const role = ['home', 'work', 'trip'].includes(p.role) ? p.role : 'other';
-      if (isUsCounty(p.us)) return { role, us: p.us, st: typeof p.st === 'string' && US_STATE.test(p.st) ? p.st : null };
-      return { role, sido: SIDO.test(p.sido || '') ? p.sido : null, sgg: typeof p.sgg === 'string' && p.sgg.length <= 12 && /^[가-힣]+$/.test(p.sgg) ? p.sgg : null };
-    }).filter(p => p && (p.us || p.sido));
+      return isUsCounty(p.us) ? { role, us: p.us, st: typeof p.st === 'string' && US_STATE.test(p.st) ? p.st : null } : null;
+    }).filter(Boolean);
   }
+  function dropKoreanPlaces() {
+    let changed = false;
+    for (const r of Object.values(subs)) {
+      const kept = cleanPlaces(r.places);
+      if (JSON.stringify(kept) !== JSON.stringify(r.places || [])) { r.places = kept; changed = true; }
+    }
+    if (changed) file.saveNow();
+  }
+  dropKoreanPlaces();
   function validSub(s) { return s && typeof s.endpoint === 'string' && /^https:\/\/|^http:\/\/127\.0\.0\.1[:\/]/.test(s.endpoint) && s.endpoint.length < 1024 && s.keys && typeof s.keys.p256dh === 'string' && typeof s.keys.auth === 'string'; }
 
   function validNative(n) { return n && (n.platform === "android" || n.platform === "ios") && typeof n.token === "string" && n.token.length >= 16 && n.token.length <= 4096 && /^[A-Za-z0-9:_-]+$/.test(n.token); }

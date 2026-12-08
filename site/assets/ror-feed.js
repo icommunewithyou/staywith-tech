@@ -96,14 +96,14 @@
   };
   function wordsFor(lang) { return /^ko/i.test(String(lang || '')) ? WORDS.ko : WORDS.en; }
   var US_REGIONS = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
-  var KR_REGIONS = ['서울특별시', '부산광역시', '대구광역시', '인천광역시', '광주광역시', '대전광역시', '울산광역시', '세종특별자치시', '경기도', '강원특별자치도', '충청북도', '충청남도', '전북특별자치도', '전라남도', '경상북도', '경상남도', '제주특별자치도'];
   var AREA_KEYS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
   var HEALTH_AREAS = ['M1', 'M8'];
   var POST_MIN = 10, POST_MAX = 500, REPLY_MAX = 300, REMEMBERED = 300, BLOCKED_MAX = 200;
   var lang = doc.documentElement.lang;
-  /* which country's places: the site says so when its page language does not (the English page of the Korean site) */
+  /* whose age rule the consent states: the site says so when its page language does not (the English page of the Korean site) */
   var country = window.ROR_REGION === 'KR' || window.ROR_REGION === 'US' ? window.ROR_REGION : (/^ko/i.test(String(lang || '')) ? 'KR' : 'US');
-  var REGIONS = country === 'KR' ? KR_REGIONS : US_REGIONS;
+  /* a post names a U.S. state or nothing: staywith.tech takes no Korean address (2026-12-08) */
+  var REGIONS = US_REGIONS;
   var W = wordsFor(lang);
   window.RORFeed = { wordsFor: wordsFor, regions: function () { return REGIONS.slice(); } };
 
@@ -398,7 +398,7 @@
   function homeRegion() {
     try {
       var s1 = window.RORLabs && window.RORLabs._ && window.RORLabs._.state && window.RORLabs._.state.s1;
-      var r = s1 && (country === 'KR' ? s1.sido : s1.us && s1.us.st);
+      var r = s1 && s1.us && s1.us.st;
       return REGIONS.indexOf(r) >= 0 ? r : '';
     } catch (e) { return ''; }
   }

@@ -1,5 +1,5 @@
 /* ROR Labs — phone ↔ PC place sync without accounts.
-   The phone learns home/work on the device and publishes only district names (시·도 / 시·군·구, no coordinates)
+   The phone learns home/work on the device and publishes only U.S. county codes (no coordinates, no Korean address)
    under a random sync id. A PC claims that id once with a 6-digit code the phone shows; afterwards it reads the
    latest places by id. Nothing else is stored. */
 'use strict';
@@ -12,6 +12,10 @@ function init(dataDir, cleanPlaces) {
   const FILE = path.join(dataDir, 'places.json');
   const file = mapStore(FILE, 'places'), store = file.data;
   const persist = file.save;
+  /* places saved before the cleaner took U.S. counties only (a Korean 시·도 / 시·군·구) are dropped once, at start */
+  let cleaned = false;
+  for (const r of Object.values(store)) { const kept = cleanPlaces(r && r.places); if (r && JSON.stringify(kept) !== JSON.stringify(r.places || [])) { r.places = kept; cleaned = true; } }
+  if (cleaned) file.saveNow();
   const pending = new Map();                     /* code → {sid, exp} */
   const SID = /^[0-9a-f]{24}$/;
   function sweep() { const now = Date.now(); for (const [c, p] of pending) if (p.exp < now) pending.delete(c); }

@@ -75,10 +75,10 @@ test('dryRun reports who would be alerted without sending or saving', async () =
   assert.equal(fs.existsSync(path.join(dir, 'us-alerts-state.json')), false);
 });
 
-test('a subscription keeps a U.S. county as a 5-digit code and state, and still keeps Korean districts', () => {
+test('a subscription keeps a U.S. county as a 5-digit code and state, and drops a Korean district', () => {
   const push = PUSH.init(tmp(), { env: {} });
   assert.deepEqual(push.cleanPlaces([{ role: 'home', us: '06037', st: 'CA', zip: '90012', lat: 34 }, { role: 'work', sido: '서울특별시', sgg: '강남구' }, { role: 'x', us: '6037' }, { us: '06037', st: 'California' }, { us: '06000', st: 'CA' }, null]),
-    [{ role: 'home', us: '06037', st: 'CA' }, { role: 'work', sido: '서울특별시', sgg: '강남구' }, { role: 'other', us: '06037', st: null }]);
+    [{ role: 'home', us: '06037', st: 'CA' }, { role: 'other', us: '06037', st: null }]);
 });
 
 test('the state of someone who unsubscribed is dropped at the next poll', async () => {

@@ -7,10 +7,12 @@
 const fs = require('fs');
 const path = require('path');
 
+const { browserEngine } = require('./core-engine.js');
 const ROOT = path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const core = read('web-src/ror-core.js');
-const engine = read('api/engine.js');
+/* without the Korean region list: staywith.tech sends no Korean address (tools/core-engine.js) */
+const engine = browserEngine(read('api/engine.js'));
 if (!core.includes('/*@ENGINE@*/')) throw new Error('ror-core.js has no @ENGINE@ mark');
 const src = core.replace('/*@ENGINE@*/', () => engine);
 
