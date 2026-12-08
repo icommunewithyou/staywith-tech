@@ -452,3 +452,10 @@
 - 올리기 전: 서버 파일 12개가 커밋 `02aeb83`(바로 앞 배포)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208f.tgz`(600).
 - 올린 뒤: 서버 해시 12개가 커밋과 일치, 공개 주소의 `ror-mine.js`·`index.html`·`sw.js` 가 커밋과 일치, `/api/health` 200. 실제 사이트에서 버전 `20261208f`, 카드가 보이고 손잡이 처음 값(14 15 25 24 1 2 8 8 3%)이 위 카드 비중과 같음, 콘솔 오류 없음. 손잡이를 움직여 보는 것은 미리보기에서만 확인. 실제 휴대폰·Safari·Firefox 미확인.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208f.tgz`.
+
+## 배포 기록 (2026-12-08, 열여덟 번째) — 피드 차단: 이 기기에서만 그 아이디의 글·답글 숨기기(20261208g)
+- 내용: 남의 글·답글에 "Block" 버튼, "Blocked: N" 줄에서 풀기, 차단 목록은 이 브라우저에만(커밋 `6b90034`, 최종 리뷰 수정 `04b63b6`). 모두 지우기 목록에 피드 키 3개, 처리방침에 한 줄과 12월 8일 안내. 버전 `20261208g`, 캐시 `staywith-v47`.
+- 올린 파일 14개: `site_en/assets/ror-feed.js`·`ror-onboard.js`·`ror-site.css`·`ror-week.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`). API는 바뀌지 않아 다시 시작하지 않음.
+- 올리기 전: 서버 파일 14개가 커밋 `95b5ff0`(바로 앞 배포)과 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208g-20261208-152003.tgz`(600, `site_en` 기준 경로).
+- 올린 뒤: 서버 해시 14개가 커밋과 일치, `/api/health` 200, 첫 화면 `?v=` 23곳이 모두 `20261208g`, 캐시 `staywith-v47`. 서비스 워커·캐시를 지우고 다시 열어 `ror-feed.js?v=20261208g`가 실렸고 콘솔 오류 없음. 실제 피드에 글이 없어 차단 버튼은 미리보기(가짜 글)에서만 확인. 실제 휴대폰·Safari·Firefox 미확인.
+- 되돌리기: `cd /root/ror_sites/site_en && tar xzf /root/backup/staywith-pre-20261208g-20261208-152003.tgz --no-same-owner`.
