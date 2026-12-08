@@ -18,6 +18,10 @@
       health: 'A post in this area can say something about your health. Share only what you are fine with anyone reading.',
       joinLead: 'Reading is open to everyone. To post or reply, sign up with an ID. The ID is the name other people see.', join: 'Sign up to post',
       helpful: 'Helpful', reply: 'Reply', report: 'Report', reported: 'Reported', del: 'Delete',
+      block: 'Block', unblock: 'Unblock',
+      askBlock: function (name) { return 'Stop showing posts and replies from ' + name + ' on this device? You can undo this any time.'; },
+      askBlockReport: 'Report it to the operator too?',
+      blockedN: function (n) { return 'Blocked: ' + n; },
       replyPh: 'Write a reply', send: 'Send',
       askReport: 'Report this to the operator? Enough reports hide it until someone looks.', askDelete: 'Delete this? It cannot be brought back.',
       more: 'Show more', empty: 'Nothing here yet. Yours could be the first.', unread: 'The feed isn’t available right now. Please try again in a moment.',
@@ -57,6 +61,10 @@
       health: '이 영역의 글은 내 건강에 대한 정보를 드러낼 수 있어요. 누가 읽어도 괜찮은 내용만 올려 주세요.',
       joinLead: '읽기는 누구나 할 수 있어요. 글이나 답글을 쓰려면 아이디로 가입해 주세요. 아이디는 다른 사람에게 보이는 이름이에요.', join: '가입하고 글 쓰기',
       helpful: '도움돼요', reply: '답글', report: '신고', reported: '신고함', del: '삭제',
+      block: '차단', unblock: '풀기',
+      askBlock: function (name) { return name + ' 님의 글과 답글을 이 기기에서 더는 보지 않을까요? 언제든 풀 수 있어요.'; },
+      askBlockReport: '운영자에게 신고도 할까요?',
+      blockedN: function (n) { return '차단한 사람 ' + n + '명'; },
       replyPh: '답글 쓰기', send: '보내기',
       askReport: '이 글을 운영자에게 신고할까요? 신고가 여러 번 쌓이면 운영자가 확인할 때까지 가려져요.', askDelete: '삭제할까요? 되돌릴 수 없어요.',
       more: '더 보기', empty: '아직 글이 없어요. 첫 글을 남겨 보세요.', unread: '지금은 피드를 불러올 수 없어요. 잠시 뒤 다시 시도해 주세요.',
@@ -89,7 +97,7 @@
   var KR_REGIONS = ['서울특별시', '부산광역시', '대구광역시', '인천광역시', '광주광역시', '대전광역시', '울산광역시', '세종특별자치시', '경기도', '강원특별자치도', '충청북도', '충청남도', '전북특별자치도', '전라남도', '경상북도', '경상남도', '제주특별자치도'];
   var AREA_KEYS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
   var HEALTH_AREAS = ['M1', 'M8'];
-  var POST_MIN = 10, POST_MAX = 500, REPLY_MAX = 300, REMEMBERED = 300;
+  var POST_MIN = 10, POST_MAX = 500, REPLY_MAX = 300, REMEMBERED = 300, BLOCKED_MAX = 200;
   var lang = doc.documentElement.lang;
   /* which country's places: the site says so when its page language does not (the English page of the Korean site) */
   var country = window.ROR_REGION === 'KR' || window.ROR_REGION === 'US' ? window.ROR_REGION : (/^ko/i.test(String(lang || '')) ? 'KR' : 'US');
@@ -128,6 +136,21 @@
     var rest = mine[kind].filter(function (x) { return x !== id; });
     mine[kind] = (on ? rest.concat(id) : rest).slice(-REMEMBERED);
     keep('ror-feed-mine', mine);
+  }
+  /* IDs this visitor chose to stop seeing: kept on this device only, never sent anywhere. Junk in the stored value is dropped. */
+  var blocked = (function () {
+    var v = stored('ror-feed-blocked');
+    return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x; }).slice(-BLOCKED_MAX) : [];
+  })();
+  function isBlocked(name) { return blocked.some(function (b) { return same(b, name); }); }
+  function block(name) {
+    if (!name || isBlocked(name)) return;
+    blocked = blocked.concat(String(name)).slice(-BLOCKED_MAX);
+    keep('ror-feed-blocked', blocked); render();
+  }
+  function unblock(name) {
+    blocked = blocked.filter(function (b) { return !same(b, name); });
+    keep('ror-feed-blocked', blocked); render();
   }
   /* the view picked last time; anything that is not one of the choices is dropped */
   var saved = stored('ror-feed-view') || {};
@@ -187,22 +210,34 @@
           p.replies = p.replies.filter(function (x) { return x.id !== r.id; }); say(W.deleted, true); render();
         }).catch(function () { say(W.err.offline); });
       }));
-    } else if (me) {
-      var rep = button('f-report', mine.r.indexOf(r.id) >= 0 ? W.reported : W.report, function () { report(p, r, rep); });
-      rep.disabled = mine.r.indexOf(r.id) >= 0;
-      bar.appendChild(rep);
+    } else {
+      if (me) {
+        var rep = button('f-report', mine.r.indexOf(r.id) >= 0 ? W.reported : W.report, function () { if (window.confirm(W.askReport)) sendReport(p, r, rep); });
+        rep.disabled = mine.r.indexOf(r.id) >= 0;
+        bar.appendChild(rep);
+      }
+      bar.appendChild(blockButton(p, r));
     }
     row.appendChild(bar);
     return row;
   }
-  function report(p, r, btn) {
+  /* asks first; a signed-in visitor is then asked whether to report it too, unless it was reported already */
+  function blockButton(p, r) {
+    var item = r || p;
+    return button('f-block', W.block, function () {
+      if (!window.confirm(W.askBlock(item.name))) return;
+      if (account() && mine.r.indexOf(item.id) < 0 && window.confirm(W.askBlockReport)) sendReport(p, r, null);
+      block(item.name);
+    });
+  }
+  function sendReport(p, r, btn) {
     var me = account();
-    if (!me || !window.confirm(W.askReport)) return;
+    if (!me) return;
     var body = { account: me, postId: p.id };
     if (r) body.replyId = r.id;
     send('/api/feed/report', body).then(function (a) {
       if (!a.ok) return refused(a);
-      mark('r', r ? r.id : p.id, true); btn.disabled = true; btn.textContent = W.reported; say(W.reportedNote, true);
+      mark('r', r ? r.id : p.id, true); if (btn) { btn.disabled = true; btn.textContent = W.reported; } say(W.reportedNote, true);
     }).catch(function () { say(W.err.offline); });
   }
   function postCard(p) {
@@ -233,7 +268,8 @@
     bar.appendChild(help);
     var replies = el('div', 'freplies');
     replies.hidden = !open[p.id];
-    var toggle = button('f-reply', W.reply + ' · ' + (p.replies || []).length, function () { open[p.id] = !open[p.id]; replies.hidden = !open[p.id]; toggle.setAttribute('aria-expanded', open[p.id] ? 'true' : 'false'); });
+    var shown = (p.replies || []).filter(function (r) { return !isBlocked(r.name); });
+    var toggle = button('f-reply', W.reply + ' · ' + shown.length, function () { open[p.id] = !open[p.id]; replies.hidden = !open[p.id]; toggle.setAttribute('aria-expanded', open[p.id] ? 'true' : 'false'); });
     toggle.setAttribute('aria-expanded', open[p.id] ? 'true' : 'false');
     bar.appendChild(toggle);
     if (own) {
@@ -244,14 +280,17 @@
           items = items.filter(function (x) { return x.id !== p.id; }); say(W.deleted, true); render();
         }).catch(function () { say(W.err.offline); });
       }));
-    } else if (me) {
-      var rep = button('f-report', mine.r.indexOf(p.id) >= 0 ? W.reported : W.report, function () { report(p, null, rep); });
-      rep.disabled = mine.r.indexOf(p.id) >= 0;
-      bar.appendChild(rep);
+    } else {
+      if (me) {
+        var rep = button('f-report', mine.r.indexOf(p.id) >= 0 ? W.reported : W.report, function () { if (window.confirm(W.askReport)) sendReport(p, null, rep); });
+        rep.disabled = mine.r.indexOf(p.id) >= 0;
+        bar.appendChild(rep);
+      }
+      bar.appendChild(blockButton(p, null));
     }
     card.appendChild(bar);
 
-    (p.replies || []).forEach(function (r) { replies.appendChild(replyRow(p, r, me)); });
+    shown.forEach(function (r) { replies.appendChild(replyRow(p, r, me)); });
     if (me) {
       var line = el('form', 'freply-new'), input = el('input', 'freply-text'), go = el('button', 'btn btn-navy', W.send);
       input.type = 'text'; input.maxLength = REPLY_MAX; input.placeholder = W.replyPh; input.setAttribute('aria-label', W.replyPh); go.type = 'submit';
@@ -273,8 +312,26 @@
   }
   function render() {
     list.textContent = '';
-    if (!items.length) { list.appendChild(el('p', 'feed-empty', W.empty)); return; }
-    items.forEach(function (p) { list.appendChild(postCard(p)); });
+    showBlocked();
+    var visible = items.filter(function (p) { return !isBlocked(p.name); });
+    if (!visible.length) { list.appendChild(el('p', 'feed-empty', W.empty)); return; }
+    visible.forEach(function (p) { list.appendChild(postCard(p)); });
+  }
+  /* a line under the list: how many are blocked, and a way to undo each */
+  var blockedRow = button('feed-blocked', '', function () { blockedList.hidden = !blockedList.hidden; });
+  var blockedList = el('div', 'feed-blocked-list');
+  blockedRow.hidden = true; blockedList.hidden = true;
+  function showBlocked() {
+    blockedRow.hidden = !blocked.length;
+    blockedRow.textContent = W.blockedN(blocked.length);
+    blockedList.textContent = '';
+    if (!blocked.length) blockedList.hidden = true;
+    blocked.forEach(function (name) {
+      var line = el('div', 'feed-blocked-item');
+      line.appendChild(el('span', '', name));
+      line.appendChild(button('f-unblock', W.unblock, function () { unblock(name); }));
+      blockedList.appendChild(line);
+    });
   }
 
   /* ---- reading */
@@ -407,7 +464,7 @@
   if (window.addEventListener) { window.addEventListener('storage', recheck); window.addEventListener('focus', recheck); }
 
   app.textContent = '';
-  app.appendChild(writer); app.appendChild(consent); app.appendChild(note); app.appendChild(filters); app.appendChild(list); app.appendChild(more);
+  app.appendChild(writer); app.appendChild(consent); app.appendChild(note); app.appendChild(filters); app.appendChild(list); app.appendChild(more); app.appendChild(blockedRow); app.appendChild(blockedList);
   build();
   load(false);
 })();

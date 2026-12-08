@@ -32,7 +32,7 @@ test('the page holds the live feed, loads its script with the page version, and 
 test('every script and style on the page carries one version, and the offline cache has a new name', () => {
   const versions = new Set((page.match(/\?v=(\w+)/g) || []).map(v => v.slice(3)));
   assert.strictEqual(versions.size, 1, Array.from(versions).join(','));
-  assert.ok(sw.includes("'staywith-v46'"));
+  assert.ok(sw.includes("'staywith-v47'"));
   for (const other of ['ideas-admin.html', 'biz-admin.html', 'business.html', 'feed-admin.html']) assert.ok(read(other).includes('?v=' + Array.from(versions)[0]), other);
 });
 
@@ -63,7 +63,7 @@ function setup(opts) {
   const answer = o.answer || ((url) => (url.startsWith('/api/feed?') || url === '/api/feed' ? { status: 200, data: { items: o.items || [POST], next: o.next || null } } : { status: 200, data: { ok: true } }));
   const pending = [], docHandlers = {};
   const win = {
-    confirm: () => o.confirm !== false,
+    confirm: Array.isArray(o.confirm) ? (() => (o.confirm.length ? o.confirm.shift() : false)) : (() => o.confirm !== false),
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     document: { documentElement: { lang: o.lang || 'en' }, getElementById: id => ids[id] || null, createElement: t => element(t), createTextNode: t => ({ tag: '#text', className: '', children: [], textContent: String(t) }), addEventListener(n, fn) { (docHandlers[n] = docHandlers[n] || []).push(fn); } },
     fetch: (url, init) => {
@@ -407,4 +407,175 @@ test('the sign-up button does not open sign-up again for someone who has just si
   p.app.find('feed-join')[0].all().find(e => e.tag === 'button').fire('click');
   assert.strictEqual(opened, 0);
   assert.strictEqual(p.app.find('feed-new').length, 1);
+});
+
+/* ---- Block: this device only */
+/* earlier tests add replies to the shared POST, so these use their own copy */
+const ONE = Object.assign({}, POST, { replies: [{ id: 'bbbbbbbbbbbb', name: 'Bo', day: '2026-12-05', text: 'Same here.' }] });
+const TWO = Object.assign({}, ONE, { id: 'ffffffffffff', replies: [{ id: 'bbbbbbbbbbbb', name: 'Bo', day: '2026-12-05', text: 'Same here.' }, { id: 'dddddddddddd', name: 'Cy', day: '2026-12-05', text: 'Me too.' }] });
+
+test('Block shows on others\' posts and replies, with or without an account, never on my own', async () => {
+  const other = setup({ me: 'Cy', items: [ONE] });
+  await other.settle();
+  assert.strictEqual(other.posts()[0].find('f-block').length, 2, 'the post and its one reply');
+  const own = setup({ me: 'Cy', items: [Object.assign({}, ONE, { name: 'Cy' }), TWO] });
+  await own.settle();
+  assert.strictEqual(own.posts()[0].find('f-block').length, 1, 'my own post has none, the reply by Bo has one');
+  assert.strictEqual(own.posts()[1].find('f-block').length, 2, 'the post by Ann_1 and the reply by Bo, not my reply');
+  const anon = setup({ items: [ONE] });
+  await anon.settle();
+  assert.strictEqual(anon.posts()[0].find('f-block').length, 2);
+  assert.strictEqual(anon.posts()[0].find('f-report').length, 0, 'Report still needs an account');
+});
+
+test('block asks first', async () => {
+  const no = setup({ items: [ONE], me: 'Cy', confirm: [false] });
+  await no.settle();
+  no.posts()[0].find('f-block')[0].fire('click');
+  await no.settle();
+  assert.strictEqual(no.posts().length, 1);
+  assert.strictEqual(no.store['ror-feed-blocked'], undefined);
+  assert.strictEqual(no.sent.filter(s => s.method === 'POST').length, 0);
+
+  const yesNo = setup({ items: [ONE], me: 'Cy', confirm: [true, false] });
+  await yesNo.settle();
+  yesNo.posts()[0].find('f-block')[0].fire('click');
+  await yesNo.settle();
+  assert.strictEqual(yesNo.posts().length, 0);
+  assert.deepStrictEqual(JSON.parse(yesNo.store['ror-feed-blocked']), ['Ann_1']);
+  assert.ok(!yesNo.sent.some(s => s.url === '/api/feed/report'));
+
+  const both = setup({ items: [ONE], me: 'Cy', confirm: [true, true] });
+  await both.settle();
+  both.posts()[0].find('f-block')[0].fire('click');
+  await both.settle();
+  const rep = both.sent.find(s => s.url === '/api/feed/report');
+  assert.deepStrictEqual(rep.body, { account: { id: 'Cy', token: 'page-test-token-000000001' }, postId: 'aaaaaaaaaaaa' });
+  assert.deepStrictEqual(JSON.parse(both.store['ror-feed-mine']).r, ['aaaaaaaaaaaa']);
+
+  const answers = [true, true, true];
+  const out = setup({ items: [ONE], confirm: answers });
+  await out.settle();
+  out.posts()[0].find('f-block')[0].fire('click');
+  await out.settle();
+  assert.strictEqual(answers.length, 2, 'signed out: one question only');
+  assert.ok(!out.sent.some(s => s.url === '/api/feed/report'));
+});
+
+test('the block questions use the agreed English words', () => {
+  const en = setup().win.RORFeed.wordsFor('en');
+  assert.strictEqual(en.block, 'Block');
+  assert.strictEqual(en.unblock, 'Unblock');
+  assert.strictEqual(en.askBlock('Ann_1'), 'Stop showing posts and replies from Ann_1 on this device? You can undo this any time.');
+  assert.strictEqual(en.askBlockReport, 'Report it to the operator too?');
+  assert.strictEqual(en.blockedN(2), 'Blocked: 2');
+});
+
+test('a reply is blocked and reported by its own id', async () => {
+  const p = setup({ me: 'Cy', confirm: [true, true], items: [ONE] });
+  await p.settle();
+  p.posts()[0].find('f-block')[1].fire('click');
+  await p.settle();
+  assert.deepStrictEqual(p.sent.find(s => s.url === '/api/feed/report').body, { account: { id: 'Cy', token: 'page-test-token-000000001' }, postId: 'aaaaaaaaaaaa', replyId: 'bbbbbbbbbbbb' });
+  assert.deepStrictEqual(JSON.parse(p.store['ror-feed-blocked']), ['Bo']);
+  assert.strictEqual(p.posts()[0].find('freply').length, 0);
+});
+
+test('no second question for something already reported', async () => {
+  const answers = [true, true, true];
+  const p = setup({ items: [ONE], me: 'Cy', store: { 'ror-feed-mine': JSON.stringify({ h: [], r: ['aaaaaaaaaaaa'] }) }, confirm: answers });
+  await p.settle();
+  p.posts()[0].find('f-block')[0].fire('click');
+  await p.settle();
+  assert.strictEqual(answers.length, 2);
+  assert.ok(!p.sent.some(s => s.url === '/api/feed/report'));
+});
+
+test('blocking ignores capitals', async () => {
+  const p = setup({ items: [Object.assign({}, ONE, { name: 'Cy' }), TWO], store: { 'ror-feed-blocked': '["CY"]' } });
+  await p.settle();
+  assert.strictEqual(p.posts().length, 1);
+  assert.strictEqual(p.posts()[0].find('freply').length, 1);
+  assert.ok(!p.posts()[0].find('freplies')[0].textContent.includes('Me too.'));
+});
+
+test('reply count counts only shown replies', async () => {
+  const en = setup({ items: [TWO], store: { 'ror-feed-blocked': '["cy"]' } });
+  await en.settle();
+  assert.strictEqual(en.posts()[0].find('f-reply')[0].own, 'Reply · 1');
+  assert.strictEqual(en.posts()[0].find('freply').length, 1);
+  const ko = setup({ lang: 'ko', items: [TWO], store: { 'ror-feed-blocked': '["cy"]' } });
+  await ko.settle();
+  assert.strictEqual(ko.posts()[0].find('f-reply')[0].own, '답글 · 1');
+});
+
+test('everything blocked shows the empty sentence', async () => {
+  const p = setup({ items: [ONE], store: { 'ror-feed-blocked': '["Ann_1"]' } });
+  await p.settle();
+  assert.strictEqual(p.posts().length, 0);
+  assert.strictEqual(p.list.find('feed-empty')[0].own, p.win.RORFeed.wordsFor('en').empty);
+});
+
+test('the blocked row counts and unblocks', async () => {
+  const p = setup({ items: [ONE], store: { 'ror-feed-blocked': '["Zed","Yan"]' } });
+  await p.settle();
+  const row = p.app.find('feed-blocked')[0];
+  assert.strictEqual(row.hidden, false);
+  assert.strictEqual(row.own, 'Blocked: 2');
+  row.fire('click');
+  const unblock = p.app.find('f-unblock');
+  assert.strictEqual(unblock.length, 2);
+  unblock[0].fire('click');
+  assert.deepStrictEqual(JSON.parse(p.store['ror-feed-blocked']), ['Yan']);
+  const hidden = setup({ items: [ONE], store: { 'ror-feed-blocked': '["Ann_1"]' } });
+  await hidden.settle();
+  hidden.app.find('feed-blocked')[0].fire('click');
+  hidden.app.find('f-unblock')[0].fire('click');
+  assert.strictEqual(hidden.posts().length, 1, 'the posts are shown again');
+  assert.strictEqual(hidden.app.find('feed-blocked')[0].hidden, true, 'with none left the row is hidden');
+  const none = setup({ items: [ONE] });
+  await none.settle();
+  assert.strictEqual(none.app.find('feed-blocked')[0].hidden, true);
+  const ko = setup({ items: [ONE], lang: 'ko', store: { 'ror-feed-blocked': '["Zed","Yan"]' } });
+  await ko.settle();
+  assert.strictEqual(ko.app.find('feed-blocked')[0].own, '차단한 사람 2명');
+});
+
+test('a broken stored list is ignored', async () => {
+  const bad = setup({ items: [ONE], store: { 'ror-feed-blocked': '{"x":1}' } });
+  await bad.settle();
+  assert.strictEqual(bad.posts().length, 1);
+  assert.strictEqual(bad.app.find('feed-blocked')[0].hidden, true);
+  const many = Array.from({ length: 250 }, (_, i) => 'n' + i).concat(7);
+  const p = setup({ items: [ONE], confirm: [true], store: { 'ror-feed-blocked': JSON.stringify(many) } });
+  await p.settle();
+  p.posts()[0].find('f-block')[0].fire('click');
+  const saved = JSON.parse(p.store['ror-feed-blocked']);
+  assert.strictEqual(saved.length, 200);
+  assert.ok(saved.every(x => typeof x === 'string'));
+  assert.strictEqual(saved[199], 'Ann_1');
+});
+
+test('the block list never goes into a request', async () => {
+  const p = setup({ items: [ONE], me: 'Cy', confirm: [true, true], store: { 'ror-feed-blocked': '["Zed"]' } });
+  await p.settle();
+  p.posts()[0].find('f-block')[0].fire('click');
+  await p.settle();
+  for (const s of p.sent) {
+    const text = JSON.stringify(s.body) + s.url;
+    if (s.url === '/api/feed/report') { assert.ok(!/name|Ann_1|Zed/.test(text)); continue; }
+    assert.ok(!/Ann_1|Zed/.test(text), s.url);
+  }
+});
+
+test('wipe-all clears the feed keys', () => {
+  const onboard = read('assets/ror-onboard.js');
+  for (const k of ["'ror-feed-blocked'", "'ror-feed-mine'", "'ror-feed-view'"]) assert.ok(onboard.includes(k), k);
+});
+
+test('privacy names the blocked IDs and says they stay out of the backup and the locked copy', () => {
+  const html = read('privacy.html');
+  assert.ok(html.includes('IDs you blocked in the feed'));
+  assert.ok(html.includes('The blocked IDs are never put in a backup file or the locked copy.'));
+  assert.match(html, /class="eff">[^<]*block[^<]*December 8, 2026/);
 });

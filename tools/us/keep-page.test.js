@@ -297,7 +297,7 @@ test('the page hooks: a saved vault tells safekeeping, the backup content is sha
   assert.ok(onboard.includes("if(window.RORKeep)window.RORKeep.opened();"));
   assert.ok(/function downloadBackup\(\)\{var data=backupData\(\);/.test(onboard));
   assert.ok(onboard.includes("backupData:backupData,adoptBackup:adoptBackup"));
-  assert.ok(/'ror-keep','ror-visits-on','ror-visits-offer-closed']\.forEach/.test(onboard));
+  assert.ok(/'ror-keep','ror-visits-on','ror-visits-offer-closed','ror-feed-blocked','ror-feed-mine','ror-feed-view']\.forEach/.test(onboard));
 });
 test('sign-up offers it unticked, a new passphrase renews the proof, and logging in without a code asks for the kept copy', () => {
   assert.ok(/kp=check\(T\.keep\)/.test(accountScript), 'a box on the sign-up form, empty until the person ticks it');
