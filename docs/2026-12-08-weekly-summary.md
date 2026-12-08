@@ -47,7 +47,7 @@ The Monday push (`week` topic, "Weekly summary (Monday morning)" in the places p
 - `site/assets/ror-places.js`: Monday checkbox, the hotspot switch, `RORPlaces.setTopic` (refused while locked).
 - `site/assets/ror-actions.js`: exports `addItem` and `CHECKS`. `site/assets/ror-account.js`: the sign-up rollback after "ID taken" reseals the lists.
 - `site/index.html`: `ror-sealed.js` before `ror-onboard.js`, `ror-week.js` after `ror-actions.js`; the story tile is live and describes the example summary.
-- `site/privacy.html`: the December 8, 2026 note, the on-device history and hotspot log in section 2, the "Data sources" note (FARS and the four city datasets, with the City of Chicago's required sentence), and a "Sent-alert record" row in section 3.
+- `site/privacy.html`: the December 8, 2026 note, the on-device history and hotspot log in section 2, the "Data sources" note (FARS and the seven city datasets, with the City of Chicago's required sentence), and a "Sent-alert record" row in section 3.
 
 ## Version
 
@@ -64,3 +64,10 @@ The Monday push (`week` topic, "Weekly summary (Monday morning)" in the places p
 - Uploaded from commit 7494678 (`git archive`, LF, mode 644): `api/push.js`, `api/server.js`, `api/us-alerts.js`, `api/week.js` (new), `api/wrn.js`, `site_en/assets/` `hotspot-points.js`, `ror-sealed.js`, `ror-week.js` (new) and `ror-account.js`, `ror-actions.js`, `ror-onboard.js`, `ror-places.js`, pages `biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`. `docker restart ror_api_en`; all 22 server hashes equal the commit.
 - Checked on staywith.tech: `/api/health` 200, empty `POST /api/push/week` 400 (route exists), `hotspot-points.js?v=20261208c` 200, cache `staywith-v43`, privacy has the Chicago sentence and the sent-alert title row. After clearing the service worker and caches, `RORWeek` and `RORSealed` load and `#week` opens the summary on an open page. The only console error is that 400. `data_en/week.json` is created on the first record.
 - Undo: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208c-20261208-015417.tgz --exclude='data_en/*' && rm api/week.js site_en/assets/ror-week.js site_en/assets/ror-sealed.js site_en/assets/hotspot-points.js && docker restart ror_api_en`.
+
+## Added cities (2026-12-08)
+Washington DC, Denver and Seattle were added to the crash hotspots (`?v=20261208d`, cache `staywith-v44`). All three are ArcGIS REST layers (`tools/us/fetch-city-crashes.js` now has an ArcGIS path next to the Socrata one), kind `ksi` (serious or fatal, 2023-01-01 to 2025-12-31), 100 m, 3 crashes or more. Points built: Washington, DC 72 (1,040 crashes), Denver, CO 83 (1,214 rows, 1,176 with coordinates), Seattle, WA 49 (773 rows, 767 with coordinates). The file now has 4,671 points (FARS 2,453, Chicago 456, San Francisco 49, Austin 84, New York 1,425).
+- Washington DC: Open Data DC, District Department of Transportation crash data, CC0 1.0. Attribution requested: "Data retrieved from Open Data DC catalog (https://opendata.dc.gov)".
+- Denver: City and County of Denver open data, "Traffic Accidents" (provided as is, no warranty).
+- Seattle: Seattle Department of Transportation, City of Seattle open data (no use restrictions, provided without warranty).
+- A city whose request fails (including an `{error}` body with HTTP 200) is left out with a warning, as before.

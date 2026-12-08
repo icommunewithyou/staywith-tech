@@ -2,12 +2,12 @@
    Everything here runs on this device from its own records; the page part below makes one request (the alerts sent to this device). */
 (function(root,factory){if(typeof module==='object'&&module.exports){module.exports=factory();}else{root.RORWeek=factory();}})(typeof self!=='undefined'?self:this,function(){
   var DAY=86400000,HOUR=3600000;
-  var POINTS_URL='/assets/hotspot-points.js?v=20261208c';   /* this site's points file; '' on a site without one: then no switch and no offer card */
+  var POINTS_URL='/assets/hotspot-points.js?v=20261208d';   /* this site's points file; '' on a site without one: then no switch and no offer card */
   var VISIT_MAX_ACCURACY=100,GEO_OPTS={enableHighAccuracy:true,maximumAge:30000,timeout:60000};
   var HIST_DAYS=400,VISIT_DAYS=90,WEEK_DAYS=7,BASE_MAX_DAYS=60,MAX_CARDS=6,MAX_PLACES=3,R_EARTH=6371000;
 
   /* staywith.tech: the risky places are U.S. crash hotspots (hotspot-points.js): kind 'fatal' (NHTSA FARS 2020–2024),
-     'ksi' (Chicago, San Francisco, Austin: serious or fatal, 2023–2025) or 'inj' (New York City: injury, 2023–2025) */
+     'ksi' (Chicago, San Francisco, Austin, Washington DC, Denver, Seattle: serious or fatal, 2023–2025) or 'inj' (New York City: injury, 2023–2025) */
   var WORDS={
     ko:{
       area:{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'},

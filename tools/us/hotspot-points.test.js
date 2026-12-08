@@ -185,6 +185,7 @@ test('generated file: counts, bounds, unique ids, cities present', { skip: !fs.e
   }
   const by = (k) => d.p.filter(r => r[6] === k).length;
   for (const k of ['Chicago, IL', 'San Francisco, CA', 'Austin, TX', 'New York, NY']) assert.ok(by(k) >= 30, k + ' ' + by(k));
+  for (const k of ['Washington, DC', 'Denver, CO', 'Seattle, WA']) assert.ok(d.p.filter(r => r[6] === k && r[7] === 'ksi').length >= 40, k + ' ' + by(k));
   assert.ok(d.p.filter(r => r[7] === 'fatal').length >= 2000 && d.p.filter(r => r[7] === 'fatal').length <= 3000);
 });
 

@@ -330,7 +330,7 @@ test('the visit watcher: watchPosition while visible, clearWatch on hidden, 100 
 test('hotspot-points.js is loaded on demand, never in the page’s load list', () => {
   assert.ok(!/hotspot-points/.test(src('index.html')));
   const w = src('assets/ror-week.js');
-  assert.match(w, /POINTS_URL='\/assets\/hotspot-points\.js\?v=20261208c'/);
+  assert.match(w, /POINTS_URL='\/assets\/hotspot-points\.js\?v=20261208d'/);
   assert.match(w, /createElement\('script'\)/);
 });
 
@@ -386,22 +386,22 @@ test('privacy page: sent-alert record row, on-device history and visit log, date
   assert.match(pr, /class="eff">[^<]*weekly summary[^<]*December 8, 2026|class="eff">[^<]*December 8, 2026[^<]*weekly summary/);
 });
 
-test('privacy page: the data sources note names FARS and the four city datasets and carries the Chicago sentence verbatim', () => {
+test('privacy page: the data sources note names FARS and the seven city datasets and carries the Chicago sentence verbatim', () => {
   const pr = src('privacy.html');
   const i = pr.indexOf('id="data-sources"');
   assert.ok(i >= 0);
   const note = pr.slice(i, pr.indexOf('</div>', i));
-  for (const s of ['Fatality Analysis Reporting System (FARS)', 'Chicago', 'San Francisco', 'Austin', 'New York City']) assert.ok(note.includes(s), s);
+  for (const s of ['Fatality Analysis Reporting System (FARS)', 'Chicago', 'San Francisco', 'Austin', 'New York City', 'Washington, DC', 'Denver', 'Seattle']) assert.ok(note.includes(s), s);
   assert.ok(note.includes(CHICAGO), 'Chicago sentence, with its double spaces and curly apostrophe');
 });
 
-test('every ?v= in site/ is 20261208c and the cache is staywith-v43', () => {
+test('every ?v= in site/ is 20261208d and the cache is staywith-v44', () => {
   const vs = new Set();
   for (const f of walk(SITE).filter((x) => /\.(html|js)$/.test(x))) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/\?v=([0-9a-z]{9,})/g)) vs.add(m[1]);
   }
-  assert.deepStrictEqual([...vs], ['20261208c']);
-  assert.ok(src('sw.js').includes("'staywith-v43'"));
+  assert.deepStrictEqual([...vs], ['20261208d']);
+  assert.ok(src('sw.js').includes("'staywith-v44'"));
 });
 
 /* the whole function bodies, not the first line: nothing about visits or the index history can leave the device through these */

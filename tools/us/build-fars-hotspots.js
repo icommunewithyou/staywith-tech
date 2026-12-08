@@ -1,7 +1,7 @@
 /* ROR Labs — builds site/assets/hotspot-points.js: U.S. crash hotspot points for the on-device visit check.
    Usage: node tools/us/build-fars-hotspots.js [--cached]
    FARS (NHTSA Fatality Analysis Reporting System, 2020–2024) is downloaded into tools/us/data/fars/ and clustered at 150 m (3 crashes or more);
-   the four city datasets (tools/us/fetch-city-crashes.js) go into tools/us/data/city/ and are clustered at 100 m. If FARS fails the build stops;
+   the seven city datasets (Socrata: Chicago, San Francisco, Austin, New York; ArcGIS REST: Washington DC, Denver, Seattle; tools/us/fetch-city-crashes.js) go into tools/us/data/city/ and are clustered at 100 m. If FARS fails the build stops;
    if a city fails it is left out with a warning. --cached reuses the files already in tools/us/data/ instead of downloading.
    Output: RORHotspotPoints = {meta, p: [[id, name, lat, lon, crashes, deaths, "County, ST", kind, radius], …]}. */
 'use strict';
@@ -101,9 +101,12 @@ const SOURCES = [
   'City of Chicago Traffic Crashes – Crashes ' + cities.YEARS,
   'San Francisco Traffic Crashes Resulting in Injury ' + cities.YEARS,
   'City of Austin Vision Zero Crash Report Data ' + cities.YEARS,
-  'NYC Open Data Motor Vehicle Collisions – Crashes ' + cities.YEARS
+  'NYC Open Data Motor Vehicle Collisions – Crashes ' + cities.YEARS,
+  'District Department of Transportation crash data, Open Data DC (CC0 1.0; data retrieved from Open Data DC catalog, https://opendata.dc.gov) ' + cities.YEARS,
+  'City and County of Denver open data, Traffic Accidents ' + cities.YEARS,
+  'Seattle Department of Transportation collisions, City of Seattle open data ' + cities.YEARS
 ];
-const SOURCE_FOR = { CHI: SOURCES[1], SF: SOURCES[2], AUS: SOURCES[3], NYC: SOURCES[4] };
+const SOURCE_FOR = { CHI: SOURCES[1], SF: SOURCES[2], AUS: SOURCES[3], NYC: SOURCES[4], DC: SOURCES[5], DEN: SOURCES[6], SEA: SOURCES[7] };
 
 function render(p, sources, built) {
   const meta = { years: '2020–2024', source: FARS_SOURCE, sources, built, radius: FARS_RADIUS_M };
