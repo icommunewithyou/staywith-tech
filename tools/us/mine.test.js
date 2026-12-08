@@ -162,3 +162,40 @@ test('review fixes: a saved value a hair over 100 is read as 100; the sliders st
   assert.match(css, /\.mine-c input\{[^}]*touch-action:pan-x pinch-zoom\}/);
   assert.match(src, /function set\(res\) \{ if \(res && res\.mi\) r = res; paint\(\); \}/, 'an event without the area indices does not hide the card');
 });
+
+test('the sliders start where the cards above stand: each area’s share of the index', () => {
+  const mi = { M1: 21.4, M2: 6.1, M3: 4.2, M4: 30, M5: 0.5, M6: 9.9, M7: 0.3, M8: 12, M9: 2.6 }, idx = sum(mi);
+  const start = M.sharesOf(mi, SITE_W, M.defaults(SITE_W));
+  M.AREAS.forEach((k) => near(start[k], mi[k] / idx * 100, 1e-6));
+  near(sum(start), 100, 1e-6);
+  assert.strictEqual(M.sharesOf(null, SITE_W, M.defaults(SITE_W)), null);
+  assert.strictEqual(M.sharesOf({ M1: 0 }, SITE_W, M.defaults(SITE_W)), null, 'no index, nothing to share');
+});
+
+test('the shares asked for become weights that give exactly those shares, and the index follows', () => {
+  const mi = { M1: 21.4, M2: 6.1, M3: 4.2, M4: 30, M5: 0.5, M6: 9.9, M7: 0.3, M8: 12, M9: 2.6 }, idx = sum(mi);
+  const start = M.sharesOf(mi, SITE_W, M.defaults(SITE_W));
+  /* back from the starting shares: the site's own weights */
+  const same = M.weightsFor(start, mi, SITE_W);
+  M.AREAS.forEach((k) => near(same[k], SITE_W[k] * 100, 1e-4));
+  /* health up to 50% of my index */
+  const asked = M.rebalance(start, 'M1', 50), w = M.weightsFor(asked, mi, SITE_W);
+  near(sum(w), 100, 1e-5);
+  assert.ok(M.clean(JSON.parse(JSON.stringify(w))), 'what is saved is read back');
+  const got = M.sharesOf(mi, SITE_W, w);
+  M.AREAS.forEach((k) => near(got[k], asked[k], 1e-3));
+  let weigh = 0; M.AREAS.forEach((k) => { weigh += SITE_W[k] * asked[k] / start[k]; });
+  near(M.myIndex(mi, SITE_W, w), idx / weigh, 1e-3);
+  assert.notStrictEqual(Math.round(M.myIndex(mi, SITE_W, w) * 10), Math.round(idx * 10), 'the index moves');
+});
+
+test('an area with no index of its own takes no weight, and all at nothing changes nothing', () => {
+  const mi = { M1: 10, M2: 0, M3: 5, M4: 5, M5: 5, M6: 5, M7: 5, M8: 5, M9: 5 };
+  const w = M.weightsFor({ M1: 20, M2: 30, M3: 50, M4: 0, M5: 0, M6: 0, M7: 0, M8: 0, M9: 0 }, mi, SITE_W);
+  assert.strictEqual(w.M2, 0); near(sum(w), 100, 1e-5);
+  assert.strictEqual(M.weightsFor({ M1: 0, M2: 100, M3: 0, M4: 0, M5: 0, M6: 0, M7: 0, M8: 0, M9: 0 }, mi, SITE_W), null);
+  assert.match(src, /c\.s\.disabled = !\(r\.mi\[k\] > 0\);/);
+  assert.match(src, /var next = now \? weightsFor\(rebalance\(now, k, Number\(s\.value\)\), r\.mi, siteW\(\)\) : null;/);
+  assert.match(src, /It starts with the same shares as the cards above\./);
+  assert.match(src, /처음에는 위 카드의 비중과 같아요\./);
+});

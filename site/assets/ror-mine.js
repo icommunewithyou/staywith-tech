@@ -1,7 +1,10 @@
 /* ROR Labs — "My own risk index": the person's own weights for the nine areas, next to the site's index.
    The site's index is the sum of nine area indices, each already multiplied by the site's weight for that area. So with other
    weights the index is  Σ area index × (my weight ÷ site weight)  — with the site's weights it is the site's index again.
-   The nine weights always make 100%: moving one slider moves the others in proportion.
+   The sliders do not show the weights themselves but what the cards above show: each area's share of the index ("21% of total").
+   So they start exactly where the cards stand. Moving one slider moves the others in proportion (always 100% together); the
+   shares asked for are turned back into weights (weight ∝ site weight × share asked ÷ share at the site's weights), and those
+   weights are what is saved, so they still make sense when the answers, and with them the area indices, change.
    The weights are kept on this device only (localStorage 'ror-myw') and are never sent anywhere.
    The pure functions are exported for node tests. */
 (function (root) {
@@ -48,7 +51,24 @@
     return any ? s : null;
   }
 
-  var API = { AREAS: AREAS, MAX: MAX, defaults: defaults, clean: clean, rebalance: rebalance, percents: percents, myIndex: myIndex };
+  /* each area's share of my index, in per cent: what its card would say with these weights. null when there is no index to share. */
+  function sharesOf(mi, siteW, w) {
+    var total = myIndex(mi, siteW, w), o = {};
+    if (!(total > 0)) return null;
+    AREAS.forEach(function (k) { o[k] = mi[k] > 0 && siteW[k] > 0 ? mi[k] * (w[k] / TOTAL) / siteW[k] / total * TOTAL : 0; });
+    return o;
+  }
+  /* the weights that give these shares. An area with no index of its own cannot be given a share, so it keeps no weight. */
+  function weightsFor(shares, mi, siteW) {
+    var o = {}, sum = 0, big = null, fixed = 0;
+    AREAS.forEach(function (k) { o[k] = mi && mi[k] > 0 && siteW[k] > 0 && shares[k] > 0 ? siteW[k] * shares[k] / mi[k] : 0; sum += o[k]; });
+    if (!(sum > 0)) return null;
+    AREAS.forEach(function (k) { o[k] = Math.round(o[k] / sum * TOTAL * GRAIN) / GRAIN; fixed += o[k]; if (big === null || o[k] > o[big]) big = k; });
+    o[big] = Math.max(0, Math.min(MAX, Math.round((o[big] + TOTAL - fixed) * GRAIN) / GRAIN));
+    return o;
+  }
+
+  var API = { AREAS: AREAS, MAX: MAX, defaults: defaults, clean: clean, rebalance: rebalance, percents: percents, myIndex: myIndex, sharesOf: sharesOf, weightsFor: weightsFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof document === 'undefined') return;
 
@@ -57,19 +77,19 @@
   var KEY='ror-myw';
   var KO = /^ko/i.test(document.documentElement.lang || '') || /[가-힣]/.test((document.querySelector('.hero h1') || {}).textContent || '');
   var T = KO ? {
-    title:'내 기준 위험지수', sub:'내가 생각하는 나의 위험지수예요. 영역마다 얼마나 무겁게 볼지 손잡이를 위아래로 움직여 정해 보세요. 합은 늘 100%예요.',
+    title:'내 기준 위험지수', sub:'내가 생각하는 나의 위험지수예요. 처음에는 위 카드의 비중과 같아요. 영역마다 얼마나 무겁게 볼지 손잡이를 위아래로 움직여 정해 보세요. 합은 늘 100%예요.',
     site:'사이트 지수', me:'내 지수', sample:'샘플', same:'사이트와 같아요',
     diff:function(d){return '사이트보다 '+(d>0?'+':'−')+Math.abs(d);},
-    weightOf:function(n){return n+' 가중치';}, valueText:function(n,p){return n+' '+p+'%';},
+    weightOf:function(n){return n+' 비중';}, valueText:function(n,p){return n+' '+p+'%';},
     reset:'사이트 기준으로 되돌리기',
-    note:'내 지수는 내가 중요하게 보는 정도를 반영한 숫자예요. 등급과 안전 순위는 사이트 지수로 매겨요. 가중치는 이 기기에만 저장하고 보내지 않아요.'
+    note:'내 지수는 내가 중요하게 보는 정도를 반영한 숫자예요. 등급과 안전 순위는 사이트 지수로 매겨요. 내가 정한 비중은 이 기기에만 저장하고 보내지 않아요.'
   } : {
-    title:'My own risk index', sub:'Your index, weighed your way. Move a slider up or down to say how much each area matters to you. Together they always make 100%.',
+    title:'My own risk index', sub:'Your index, weighed your way. It starts with the same shares as the cards above. Move a slider up or down to say how much each area matters to you. Together they always make 100%.',
     site:'Site index', me:'My index', sample:'sample', same:'Same as the site',
     diff:function(d){return (d>0?'+':'−')+Math.abs(d)+' vs. the site';},
-    weightOf:function(n){return n+' weight';}, valueText:function(n,p){return n+', '+p+'%';},
+    weightOf:function(n){return n+' share';}, valueText:function(n,p){return n+', '+p+'%';},
     reset:'Back to the site’s weights',
-    note:'My index reflects how much each area matters to you. The grade and the safety rank use the site index. Your weights are saved on this device only and are never sent.'
+    note:'My index reflects how much each area matters to you. The grade and the safety rank use the site index. Your settings are saved on this device only and are never sent.'
   };
   var NAMES = (L.T && L.T.mods) || {};
 
@@ -96,7 +116,12 @@
     s.type='range';s.min='0';s.max=String(MAX);s.step='1';
     s.setAttribute('aria-label',T.weightOf(name));
     s.setAttribute('orient','vertical');
-    s.oninput = function () { w = rebalance(w, k, Number(s.value)); save(w); paint(k); };
+    s.oninput = function () {
+      var now = r && r.mi ? sharesOf(r.mi, siteW(), w) : null;
+      var next = now ? weightsFor(rebalance(now, k, Number(s.value)), r.mi, siteW()) : null;
+      if (next) { w = next; save(w); }
+      paint(k);
+    };
     c.appendChild(pc); c.appendChild(s); c.appendChild(nm); eq.appendChild(c);
     cols[k] = { s: s, pc: pc, name: name };
   });
@@ -106,16 +131,17 @@
 
   /* moving: the slider under the finger keeps the value the browser gave it */
   function paint(moving) {
-    var p = percents(w);
+    if (!r || !r.mi) { box.hidden = true; return; }
+    var mine = myIndex(r.mi, siteW(), w), shares = sharesOf(r.mi, siteW(), w);
+    if (mine === null || !shares) { box.hidden = true; return; }
+    var p = percents(shares);
     AREAS.forEach(function (k) {
       var c = cols[k];
       if (k !== moving) c.s.value = String(p[k]);
+      c.s.disabled = !(r.mi[k] > 0);   /* nothing to weigh in an area whose index is 0 */
       c.pc.textContent = p[k] + '%';
       c.s.setAttribute('aria-valuetext', T.valueText(c.name, p[k]));
     });
-    if (!r || !r.mi) { box.hidden = true; return; }
-    var mine = myIndex(r.mi, siteW(), w);
-    if (mine === null) { box.hidden = true; return; }
     var a = Math.round(r.idx), b = Math.round(mine), d = b - a;
     siteNum.textContent = String(a); meNum.textContent = String(b);
     diffBox.textContent = d ? T.diff(d) : T.same;
