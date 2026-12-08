@@ -22,6 +22,7 @@
       askBlock: function (name) { return 'Stop showing posts and replies from ' + name + ' on this device? You can undo this any time.'; },
       askBlockReport: 'Report it to the operator too?',
       blockedN: function (n) { return 'Blocked: ' + n; },
+      blockedNote: 'Blocked. You won’t see their posts on this device.', unblockedNote: 'Unblocked.',
       replyPh: 'Write a reply', send: 'Send',
       askReport: 'Report this to the operator? Enough reports hide it until someone looks.', askDelete: 'Delete this? It cannot be brought back.',
       more: 'Show more', empty: 'Nothing here yet. Yours could be the first.', unread: 'The feed isn’t available right now. Please try again in a moment.',
@@ -65,6 +66,7 @@
       askBlock: function (name) { return name + ' 님의 글과 답글을 이 기기에서 더는 보지 않을까요? 언제든 풀 수 있어요.'; },
       askBlockReport: '운영자에게 신고도 할까요?',
       blockedN: function (n) { return '차단한 사람 ' + n + '명'; },
+      blockedNote: '차단했어요. 이 기기에서 더는 보이지 않아요.', unblockedNote: '차단을 풀었어요.',
       replyPh: '답글 쓰기', send: '보내기',
       askReport: '이 글을 운영자에게 신고할까요? 신고가 여러 번 쌓이면 운영자가 확인할 때까지 가려져요.', askDelete: '삭제할까요? 되돌릴 수 없어요.',
       more: '더 보기', empty: '아직 글이 없어요. 첫 글을 남겨 보세요.', unread: '지금은 피드를 불러올 수 없어요. 잠시 뒤 다시 시도해 주세요.',
@@ -138,19 +140,29 @@
     keep('ror-feed-mine', mine);
   }
   /* IDs this visitor chose to stop seeing: kept on this device only, never sent anywhere. Junk in the stored value is dropped. */
-  var blocked = (function () {
+  function readBlocked() {
     var v = stored('ror-feed-blocked');
     return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x; }).slice(-BLOCKED_MAX) : [];
-  })();
+  }
+  var blocked = readBlocked();
   function isBlocked(name) { return blocked.some(function (b) { return same(b, name); }); }
+  /* my own posts and replies are never hidden, even if my own ID ended up in the list */
+  function hides(name) { var me = account(); return isBlocked(name) && !(me && same(name, me.id)); }
+  /* the list is read again before every change, so a second tab cannot overwrite what the first one saved */
   function block(name) {
+    blocked = readBlocked();
     if (!name || isBlocked(name)) return;
     blocked = blocked.concat(String(name)).slice(-BLOCKED_MAX);
-    keep('ror-feed-blocked', blocked); render();
+    keep('ror-feed-blocked', blocked); say(W.blockedNote, true); render(); settleFocus();
   }
   function unblock(name) {
-    blocked = blocked.filter(function (b) { return !same(b, name); });
-    keep('ror-feed-blocked', blocked); render();
+    blocked = readBlocked().filter(function (b) { return !same(b, name); });
+    keep('ror-feed-blocked', blocked); say(W.unblockedNote, true); render(); settleFocus();
+  }
+  /* the button that was pressed is gone after the redraw: keep the keyboard place on the blocked row, or on the note */
+  function settleFocus() {
+    var target = blockedRow.hidden ? note : blockedRow;
+    if (target.focus) target.focus();
   }
   /* the view picked last time; anything that is not one of the choices is dropped */
   var saved = stored('ror-feed-view') || {};
@@ -162,7 +174,7 @@
   var items = [], next = null, open = {};
 
   var note = el('p', 'feed-note');
-  note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
+  note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite'); note.setAttribute('tabindex', '-1');
   function say(words, good) { note.textContent = words; note.className = 'feed-note' + (good ? ' ok' : ''); }
   function refused(r) { say(W.err[r && r.d && r.d.error] || W.err.offline); }
 
@@ -268,7 +280,7 @@
     bar.appendChild(help);
     var replies = el('div', 'freplies');
     replies.hidden = !open[p.id];
-    var shown = (p.replies || []).filter(function (r) { return !isBlocked(r.name); });
+    var shown = (p.replies || []).filter(function (r) { return !hides(r.name); });
     var toggle = button('f-reply', W.reply + ' · ' + shown.length, function () { open[p.id] = !open[p.id]; replies.hidden = !open[p.id]; toggle.setAttribute('aria-expanded', open[p.id] ? 'true' : 'false'); });
     toggle.setAttribute('aria-expanded', open[p.id] ? 'true' : 'false');
     bar.appendChild(toggle);
@@ -313,23 +325,27 @@
   function render() {
     list.textContent = '';
     showBlocked();
-    var visible = items.filter(function (p) { return !isBlocked(p.name); });
+    var visible = items.filter(function (p) { return !hides(p.name); });
     if (!visible.length) { list.appendChild(el('p', 'feed-empty', W.empty)); return; }
     visible.forEach(function (p) { list.appendChild(postCard(p)); });
   }
   /* a line under the list: how many are blocked, and a way to undo each */
-  var blockedRow = button('feed-blocked', '', function () { blockedList.hidden = !blockedList.hidden; });
+  var blockedRow = button('btn btn-ghost feed-blocked', '', function () {
+    blockedList.hidden = !blockedList.hidden; blockedRow.setAttribute('aria-expanded', blockedList.hidden ? 'false' : 'true');
+  });
   var blockedList = el('div', 'feed-blocked-list');
+  blockedList.id = 'feedBlockedList';
+  blockedRow.setAttribute('aria-controls', 'feedBlockedList'); blockedRow.setAttribute('aria-expanded', 'false');
   blockedRow.hidden = true; blockedList.hidden = true;
   function showBlocked() {
     blockedRow.hidden = !blocked.length;
     blockedRow.textContent = W.blockedN(blocked.length);
     blockedList.textContent = '';
-    if (!blocked.length) blockedList.hidden = true;
+    if (!blocked.length) { blockedList.hidden = true; blockedRow.setAttribute('aria-expanded', 'false'); }
     blocked.forEach(function (name) {
       var line = el('div', 'feed-blocked-item');
       line.appendChild(el('span', '', name));
-      line.appendChild(button('f-unblock', W.unblock, function () { unblock(name); }));
+      line.appendChild(button('btn btn-ghost f-unblock', W.unblock, function () { unblock(name); }));
       blockedList.appendChild(line);
     });
   }
@@ -461,7 +477,14 @@
   doc.addEventListener('ror:score', recheck);
   doc.addEventListener('scroll', recheck, { passive: true });
   doc.addEventListener('pointerdown', recheck, { passive: true });
-  if (window.addEventListener) { window.addEventListener('storage', recheck); window.addEventListener('focus', recheck); }
+  if (window.addEventListener) {
+    window.addEventListener('storage', function (e) {
+      /* another tab changed the blocked list; a null key means all storage was cleared */
+      if (e && (e.key === null || e.key === 'ror-feed-blocked')) { blocked = readBlocked(); render(); }
+      recheck();
+    });
+    window.addEventListener('focus', recheck);
+  }
 
   app.textContent = '';
   app.appendChild(writer); app.appendChild(consent); app.appendChild(note); app.appendChild(filters); app.appendChild(list); app.appendChild(more); app.appendChild(blockedRow); app.appendChild(blockedList);

@@ -220,7 +220,10 @@ section.block{padding:64px 0}
 .freply .fbar{border-top:0;padding-top:0}
 .freply-new{display:flex;gap:8px;flex-wrap:wrap}
 .freply-new .freply-text{flex:1;min-width:160px;width:auto}
-.feed-more{justify-self:center}
+.feed-more,.feed-blocked{justify-self:center}
+.feed-blocked-list{display:grid;gap:8px}
+.feed-blocked-item{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.f-unblock{min-height:44px}
 .feed-tab:focus-visible,.fbar button:focus-visible,#feedApp select:focus-visible,.feed-text:focus-visible,.freply-text:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .vote .cnt{font-family:Sora,var(--kr);color:var(--muted);font-size:13px}
 .cats{display:flex;flex-wrap:wrap;gap:6px}

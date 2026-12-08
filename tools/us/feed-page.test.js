@@ -48,6 +48,7 @@ function element(tag) {
     get firstChild() { return this.children[0] || null; },
     setAttribute(k, v) { this.attrs[k] = String(v); },
     addEventListener(n, fn) { handlers[n] = fn; },
+    focus() { this.focused = true; },
     fire(n, e) { return handlers[n](Object.assign({ preventDefault() {} }, e || {})); },
     find(cls) { const out = []; (function walk(e) { if ((' ' + e.className + ' ').includes(' ' + cls + ' ')) out.push(e); e.children.forEach(walk); })(this); return out; },
     all() { const out = []; (function walk(e) { out.push(e); e.children.forEach(walk); })(this); return out; } };
@@ -61,8 +62,9 @@ function setup(opts) {
   const ids = { feedApp: app, feedList: list }, sent = [], store = Object.assign({}, o.store || {});
   if (o.me) store['ror-account'] = JSON.stringify({ id: o.me, token: 'page-test-token-000000001', registered: true });
   const answer = o.answer || ((url) => (url.startsWith('/api/feed?') || url === '/api/feed' ? { status: 200, data: { items: o.items || [POST], next: o.next || null } } : { status: 200, data: { ok: true } }));
-  const pending = [], docHandlers = {};
+  const pending = [], docHandlers = {}, winHandlers = {};
   const win = {
+    addEventListener(n, fn) { (winHandlers[n] = winHandlers[n] || []).push(fn); },
     confirm: Array.isArray(o.confirm) ? (() => (o.confirm.length ? o.confirm.shift() : false)) : (() => o.confirm !== false),
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     document: { documentElement: { lang: o.lang || 'en' }, getElementById: id => ids[id] || null, createElement: t => element(t), createTextNode: t => ({ tag: '#text', className: '', children: [], textContent: String(t) }), addEventListener(n, fn) { (docHandlers[n] = docHandlers[n] || []).push(fn); } },
@@ -81,7 +83,7 @@ function setup(opts) {
   vm.runInNewContext(SOURCE, win);
   /* let every promise chain started so far run to its end */
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
-  return { app, list, sent, store, win, settle, onPage: (n) => (docHandlers[n] || []).forEach(fn => fn({})), posts: () => list.find('fpost'), byWords: (words) => app.all().filter(e => e.tag === 'button' && e.own === words) };
+  return { app, list, sent, store, win, settle, onWindow: (n, e) => (winHandlers[n] || []).forEach(fn => fn(e || {})), onPage: (n) => (docHandlers[n] || []).forEach(fn => fn({})), posts: () => list.find('fpost'), byWords: (words) => app.all().filter(e => e.tag === 'button' && e.own === words) };
 }
 
 test('English and Korean wordings have the same entries, and the English one has no Korean in it', () => {
@@ -539,6 +541,76 @@ test('the blocked row counts and unblocks', async () => {
   const ko = setup({ items: [ONE], lang: 'ko', store: { 'ror-feed-blocked': '["Zed","Yan"]' } });
   await ko.settle();
   assert.strictEqual(ko.app.find('feed-blocked')[0].own, '차단한 사람 2명');
+});
+
+test('the blocked row and its Unblock buttons are styled buttons, wired to the list', async () => {
+  const p = setup({ items: [ONE], store: { 'ror-feed-blocked': '["Zed"]' } });
+  await p.settle();
+  const row = p.app.find('feed-blocked')[0];
+  assert.ok(row.className.split(' ').includes('btn') && row.className.split(' ').includes('btn-ghost'));
+  assert.strictEqual(row.attrs['aria-expanded'], 'false');
+  assert.strictEqual(row.attrs['aria-controls'], p.app.find('feed-blocked-list')[0].id);
+  row.fire('click');
+  assert.strictEqual(row.attrs['aria-expanded'], 'true');
+  const un = p.app.find('f-unblock')[0];
+  assert.ok(un.className.includes('btn btn-ghost'));
+  un.fire('click');
+  assert.strictEqual(row.attrs['aria-expanded'], 'false', 'closed once the list is empty');
+});
+
+test('blocking and unblocking say so in the live note and keep the focus', async () => {
+  const p = setup({ items: [ONE], confirm: [true], store: { 'ror-feed-blocked': '["Zed"]' } });
+  await p.settle();
+  const note = p.app.find('feed-note')[0];
+  p.posts()[0].find('f-block')[0].fire('click');
+  assert.strictEqual(note.own, 'Blocked. You won’t see their posts on this device.');
+  assert.strictEqual(p.app.find('feed-blocked')[0].focused, true);
+  p.app.find('f-unblock').forEach(b => b.fire('click'));
+  assert.strictEqual(note.own, 'Unblocked.');
+  assert.strictEqual(note.focused, true, 'no blocked row left: the note gets the focus');
+  const ko = setup({ items: [ONE], lang: 'ko', confirm: [true] });
+  await ko.settle();
+  ko.posts()[0].find('f-block')[0].fire('click');
+  assert.strictEqual(ko.app.find('feed-note')[0].own, '차단했어요. 이 기기에서 더는 보이지 않아요.');
+  ko.app.find('f-unblock')[0].fire('click');
+  assert.strictEqual(ko.app.find('feed-note')[0].own, '차단을 풀었어요.');
+});
+
+test('two tabs: a block made elsewhere is kept, and a wiped list is not written back', async () => {
+  const p = setup({ items: [ONE], confirm: [true], store: { 'ror-feed-blocked': '["Zed"]' } });
+  await p.settle();
+  p.store['ror-feed-blocked'] = '["Zed","Yan"]';
+  p.posts()[0].find('f-block')[0].fire('click');
+  assert.deepStrictEqual(JSON.parse(p.store['ror-feed-blocked']), ['Zed', 'Yan', 'Ann_1']);
+  const w = setup({ items: [ONE], confirm: [true], store: { 'ror-feed-blocked': '["Zed"]' } });
+  await w.settle();
+  delete w.store['ror-feed-blocked'];
+  w.posts()[0].find('f-block')[0].fire('click');
+  assert.deepStrictEqual(JSON.parse(w.store['ror-feed-blocked']), ['Ann_1']);
+});
+
+test('the storage event from another tab refreshes the list', async () => {
+  const p = setup({ items: [ONE] });
+  await p.settle();
+  assert.strictEqual(p.posts().length, 1);
+  p.store['ror-feed-blocked'] = '["Ann_1"]';
+  p.onWindow('storage', { key: 'ror-feed-blocked' });
+  assert.strictEqual(p.posts().length, 0);
+  assert.strictEqual(p.app.find('feed-blocked')[0].own, 'Blocked: 1');
+  delete p.store['ror-feed-blocked'];
+  p.onWindow('storage', { key: null });
+  assert.strictEqual(p.posts().length, 1);
+  p.store['ror-feed-blocked'] = '["Ann_1"]';
+  p.onWindow('storage', { key: 'ror-feed-view' });
+  assert.strictEqual(p.posts().length, 1, 'other keys leave the list alone');
+});
+
+test('my own posts and replies are never hidden', async () => {
+  const mineOnly = Object.assign({}, ONE, { name: 'Cy', replies: [{ id: 'bbbbbbbbbbbb', name: 'cy', day: '2026-12-05', text: 'Mine.' }, { id: 'dddddddddddd', name: 'Bo', day: '2026-12-05', text: 'Theirs.' }] });
+  const p = setup({ items: [mineOnly], me: 'cy', store: { 'ror-feed-blocked': '["Cy","Bo"]' } });
+  await p.settle();
+  assert.strictEqual(p.posts().length, 1);
+  assert.strictEqual(p.posts()[0].find('freply').length, 1, 'my reply shows, the blocked one does not');
 });
 
 test('a broken stored list is ignored', async () => {
