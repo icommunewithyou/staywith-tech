@@ -330,7 +330,7 @@ test('the visit watcher: watchPosition while visible, clearWatch on hidden, 100 
 test('hotspot-points.js is loaded on demand, never in the page’s load list', () => {
   assert.ok(!/hotspot-points/.test(src('index.html')));
   const w = src('assets/ror-week.js');
-  assert.match(w, /POINTS_URL='\/assets\/hotspot-points\.js\?v=20261208b'/);
+  assert.match(w, /POINTS_URL='\/assets\/hotspot-points\.js\?v=20261208c'/);
   assert.match(w, /createElement\('script'\)/);
 });
 
@@ -395,11 +395,48 @@ test('privacy page: the data sources note names FARS and the four city datasets 
   assert.ok(note.includes(CHICAGO), 'Chicago sentence, with its double spaces and curly apostrophe');
 });
 
-test('every ?v= in site/ is 20261208b and the cache is staywith-v42', () => {
+test('every ?v= in site/ is 20261208c and the cache is staywith-v43', () => {
   const vs = new Set();
   for (const f of walk(SITE).filter((x) => /\.(html|js)$/.test(x))) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/\?v=([0-9a-z]{9,})/g)) vs.add(m[1]);
   }
-  assert.deepStrictEqual([...vs], ['20261208b']);
-  assert.ok(src('sw.js').includes("'staywith-v42'"));
+  assert.deepStrictEqual([...vs], ['20261208c']);
+  assert.ok(src('sw.js').includes("'staywith-v43'"));
+});
+
+/* the whole function bodies, not the first line: nothing about visits or the index history can leave the device through these */
+function fnBody(text, name) {
+  const i = text.indexOf('function ' + name + '(');
+  assert.ok(i >= 0, name + ' exists');
+  const open = text.indexOf('{', text.indexOf(')', i));
+  let depth = 0, quote = null;
+  for (let j = open; j < text.length; j++) {
+    const c = text[j];
+    if (quote) { if (c === String.fromCharCode(92)) j++; else if (c === quote) quote = null; continue; }
+    if (c === '"' || c === "'") { quote = c; continue; }
+    if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return text.slice(i, j + 1);
+  }
+  throw new Error(name + ' is not closed');
+}
+test('whole-body privacy check: hist and visits are absent from vaultWrite, backupData, placeList and syncSub', () => {
+  const o = src('assets/ror-onboard.js'), p = src('assets/ror-places.js');
+  const LEAK = /visits|\bhist\b|ror-hist|ror-visits|sealed\.(get|set|update)/;
+  for (const [text, name] of [[o, 'vaultWrite'], [o, 'backupData'], [p, 'placeList'], [p, 'syncSub']]) {
+    const body = fnBody(text, name);
+    assert.ok(body.length > 60, name + ' body was read');
+    assert.ok(!LEAK.test(body), name + ' must not carry visits or history');
+  }
+  assert.match(fnBody(p, 'syncSub'), /api\('\/push\/subscribe',\{sub:/);
+  assert.match(fnBody(o, 'vaultWrite'), /s1:state\.s1|\{s1:/);
+});
+
+test('example risky card: the title count is the sum of the visits in its lines', () => {
+  for (const ko of [true, false]) {
+    const c = W.buildCards({ hasScore: false, ko, now: NOW }).find((x) => x.k === W.WORDS[ko ? 'ko' : 'en'].k.risky);
+    const lines = c.d.split(' / ').map((l) => +l.split(' · ')[1].match(/\d+/)[0]);
+    const total = lines.reduce((a, b) => a + b, 0);
+    assert.strictEqual(+c.t.match(/\d+/)[0], total, c.t);
+    assert.strictEqual(c.v, String(total));
+  }
 });

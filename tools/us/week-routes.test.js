@@ -95,10 +95,10 @@ test('unsubscribing removes that id from week.json', async () => {
   assert.ok(!JSON.stringify(readJson('week.json')).includes(id));
 });
 
-test('server.js starts the week module in New York time with both versions, and saves it on stop', () => {
+test('server.js starts the week module in New York time with the engine version only and a send window from 11:00, and saves it on stop', () => {
   const src = fs.readFileSync(SERVER, 'utf8');
-  assert.match(src, /require\('\.\/week\.js'\)\.init\(DATA_DIR, \{ tz: process\.env\.VISITS_TZ \|\| 'America\/New_York', versions: \{ engine: E\.VERSION, model: MODEL\.version\(\) \} \}\)/);
+  assert.match(src, /require\('\.\/week\.js'\)\.init\(DATA_DIR, \{ tz: process\.env\.VISITS_TZ \|\| 'America\/New_York', firstHour: 11, versions: \{ engine: E\.VERSION \} \}\)/);
   assert.match(src, /\['week', week\]/);
   assert.match(src, /require\('\.\/us-alerts\.js'\)\.init\([^\n]*week/);
-  assert.match(src, /week\.markSent\(item\.id\)/);
+  assert.match(src, /week\.run\(push\.list\(\)/);
 });

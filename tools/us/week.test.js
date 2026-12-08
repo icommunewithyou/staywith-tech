@@ -16,7 +16,7 @@ function setup(opts) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'week-'));
   dirs.push(dir);
   const clock = { t: at('2026-12-09T10:00:00-05:00') };
-  const open = (o) => week.init(dir, Object.assign({ now: () => clock.t, tz: NY, versions: { engine: '3.1.0', model: 'm1' } }, o || opts));
+  const open = (o) => week.init(dir, Object.assign({ now: () => clock.t, tz: NY, versions: { engine: '3.1.0' } }, o || opts));
   return { dir, clock, open, w: open() };
 }
 const entry = (over) => Object.assign({ k: 'Air Quality Alert', a: 'Kings, NY', fam: false, t: 'Air Quality Alert · Kings, NY' }, over);
@@ -117,7 +117,7 @@ test('plan includes changed when the version changed last week', () => {
   const { clock, open } = setup();
   clock.t = at('2026-12-01T10:00:00-05:00'); open().flush();   /* first run: saved, no change */
   clock.t = at('2026-12-02T10:00:00-05:00');
-  const w2 = open({ tz: NY, now: () => clock.t, versions: { engine: '3.2.0', model: 'm1' } });
+  const w2 = open({ tz: NY, now: () => clock.t, versions: { engine: '3.2.0' } });
   clock.t = at('2026-12-09T10:00:00-05:00');
   assert.deepStrictEqual(w2.plan([{ id: 'x', lang: 'en', topics: { week: true } }]), [{ id: 'x', lang: 'en', n: 0, f: 0, changed: true }]);
   clock.t = at('2026-12-16T10:00:00-05:00');                               /* the change is now two weeks old */
@@ -144,12 +144,12 @@ test('markSent for an id with no records still remembers the week', () => {
   const { w, clock, open } = setup();
   w.flush();                                                               /* the first versions are on disk */
   clock.t = at('2026-12-02T10:00:00-05:00');
-  const vChanged = open({ tz: NY, now: () => clock.t, versions: { engine: '9', model: 'm' } });
+  const vChanged = open({ tz: NY, now: () => clock.t, versions: { engine: '9' } });
   clock.t = at('2026-12-09T10:00:00-05:00');
   const subs = [{ id: 'z', lang: 'en', topics: { week: true } }];
   assert.strictEqual(vChanged.plan(subs).length, 1);
   vChanged.markSent('z'); vChanged.flush();
-  assert.deepStrictEqual(open({ tz: NY, now: () => clock.t, versions: { engine: '9', model: 'm' } }).plan(subs), []);
+  assert.deepStrictEqual(open({ tz: NY, now: () => clock.t, versions: { engine: '9' } }).plan(subs), []);
 });
 
 test('prune drops ids not in the set and drop removes one', () => {
@@ -182,13 +182,99 @@ test('a version change on start is remembered', () => {
 
 test('message gives the exact English copy: "Last week", /#week, tag and topic week', () => {
   assert.deepStrictEqual(week.message({ n: 2, f: 1, changed: true }, 'en'),
-    { t: 'Last week', b: '2 warnings near you · 1 family warning · The risk calculation was updated', u: '/#week', tag: 'week', topic: 'week' });
-  assert.strictEqual(week.message({ n: 0, f: 0, changed: true }, 'en').b, 'The risk calculation was updated');
-  assert.strictEqual(week.message({ n: 0, f: 3, changed: false }, 'en').b, '3 family warnings');
+    { t: 'Last week', b: '2 alerts near you · 1 family alert · The calculation was updated', u: '/#week', tag: 'week', topic: 'week' });
+  assert.strictEqual(week.message({ n: 0, f: 0, changed: true }, 'en').b, 'The calculation was updated');
+  assert.strictEqual(week.message({ n: 0, f: 3, changed: false }, 'en').b, '3 family alerts');
   assert.strictEqual(week.message({ n: 0, f: 0, changed: true }, 'fr').u, '/#week');
 });
 
-test('message uses the singular for one warning in English', () => {
-  assert.strictEqual(week.message({ n: 1, f: 1, changed: false }, 'en').b, '1 warning near you · 1 family warning');
-  assert.strictEqual(week.message({ n: 2, f: 3, changed: false }, 'en').b, '2 warnings near you · 3 family warnings');
+test('message uses the singular for one alert in English', () => {
+  assert.strictEqual(week.message({ n: 1, f: 1, changed: false }, 'en').b, '1 alert near you · 1 family alert');
+  assert.strictEqual(week.message({ n: 2, f: 3, changed: false }, 'en').b, '2 alerts near you · 3 family alerts');
+});
+
+/* ---- final fix wave ---- */
+const WK = (iso) => at(iso + '-05:00');
+const WSUBS = [{ id: 'a', lang: 'en', topics: { week: true } }, { id: 'b', lang: 'en', topics: { week: true } }];
+function planned() {
+  const s = setup();
+  s.clock.t = WK('2026-12-02T10:00:00'); s.w.record('a', entry()); s.w.record('b', entry());
+  s.clock.t = WK('2026-12-07T12:00:00');
+  return s;
+}
+
+test('due is true only on Monday and Tuesday', () => {
+  const { w } = setup();
+  assert.strictEqual(w.due(WK('2026-12-07T10:00:00')), true);
+  assert.strictEqual(w.due(WK('2026-12-08T10:00:00')), true);
+  for (const d of ['06', '09', '10', '11', '12']) assert.strictEqual(w.due(WK('2026-12-' + d + 'T10:00:00')), false, d);
+});
+
+test('firstHour moves the start of the send window and defaults to 8', () => {
+  const { open } = setup();
+  const late = open({ tz: NY, now: () => 0, versions: { engine: '3.1.0' }, firstHour: 11 });
+  assert.strictEqual(late.due(WK('2026-12-07T10:59:00')), false);
+  assert.strictEqual(late.due(WK('2026-12-07T11:00:00')), true);
+  assert.strictEqual(late.due(WK('2026-12-07T20:59:00')), true);
+  assert.strictEqual(late.due(WK('2026-12-07T21:00:00')), false);
+  assert.strictEqual(open({ tz: NY, now: () => 0, versions: { engine: '3.1.0' } }).due(WK('2026-12-07T08:00:00')), true);
+});
+
+test('a subscription is skipped after 3 tries in the ISO week and tried again the next week', () => {
+  const { w, clock } = planned();
+  for (let i = 0; i < 2; i++) { w.markTry('a'); assert.strictEqual(w.plan(WSUBS).length, 2); }
+  w.markTry('a');
+  assert.deepStrictEqual(w.plan(WSUBS).map(x => x.id), ['b']);
+  clock.t = WK('2026-12-14T12:00:00');                      /* a new ISO week: last week is the one with no record, nothing to send */
+  assert.deepStrictEqual(w.plan(WSUBS), []);
+  clock.t = WK('2026-12-09T12:00:00'); w.record('a', entry()); w.record('b', entry());
+  clock.t = WK('2026-12-14T12:00:00');
+  assert.deepStrictEqual(w.plan(WSUBS).map(x => x.id), ['a', 'b']);   /* the count restarted with the new week */
+});
+
+test('the try count survives a reload', () => {
+  const { w, open } = planned();
+  w.markTry('a'); w.markTry('a'); w.markTry('a'); w.flush();
+  assert.deepStrictEqual(open().plan(WSUBS).map(x => x.id), ['b']);
+});
+
+test('run sends once, counts a timeout as sent, and retries a failure at most 3 times', async () => {
+  const { w } = planned();
+  const seen = [];
+  const results = { a: 'timeout', b: 'failed' };
+  const deliver = async (id, msg) => { seen.push(id); assert.strictEqual(msg.topic, 'week'); return results[id]; };
+  assert.deepStrictEqual(await w.run(WSUBS, deliver), { sent: 1, failed: 1 });
+  assert.deepStrictEqual(await w.run(WSUBS, deliver), { sent: 0, failed: 1 });
+  assert.deepStrictEqual(await w.run(WSUBS, deliver), { sent: 0, failed: 1 });
+  assert.deepStrictEqual(await w.run(WSUBS, deliver), { sent: 0, failed: 0 });
+  assert.deepStrictEqual(seen, ['a', 'b', 'b', 'b']);
+});
+
+test('a delivery that throws does not stop the rest of the run', async () => {
+  const { w } = planned();
+  const seen = [];
+  const out = await w.run(WSUBS, async (id) => { seen.push(id); if (id === 'a') throw new Error('boom'); return 'sent'; });
+  assert.deepStrictEqual(out, { sent: 1, failed: 1 });
+  assert.deepStrictEqual(seen, ['a', 'b']);
+});
+
+test('a second run while one is going returns at once, and the flag is cleared afterwards', async () => {
+  const { w } = planned();
+  let release; const gate = new Promise(r => { release = r; });
+  let calls = 0;
+  const first = w.run(WSUBS, async () => { calls++; await gate; return 'sent'; });
+  assert.strictEqual(await w.run(WSUBS, async () => { calls++; return 'sent'; }), null);
+  release();
+  assert.deepStrictEqual(await first, { sent: 2, failed: 0 });
+  assert.strictEqual(calls, 2);
+  assert.deepStrictEqual(await w.run(WSUBS, async () => 'sent'), { sent: 0, failed: 0 });
+});
+
+test('a model-only version change does not set changedAt, and an old file with a model field is not a change', () => {
+  const { dir, clock } = setup();
+  fs.writeFileSync(path.join(dir, 'week.json'), JSON.stringify({ subs: {}, ver: { engine: '3.1.0', model: 'old-hash' } }));
+  const w = week.init(dir, { now: () => clock.t, tz: NY, versions: { engine: '3.1.0' } });
+  assert.strictEqual(w.changedAt, null);
+  const w2 = week.init(dir, { now: () => clock.t, tz: NY, versions: { engine: '3.2.0' } });
+  assert.strictEqual(w2.changedAt, clock.t);
 });

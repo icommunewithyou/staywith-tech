@@ -6,7 +6,7 @@ const path = require('path');
 const { mapStore } = require('./store.js');
 
 const DAY_MS = 86400000, KEEP_MS = 14 * DAY_MS, KEEP_MAX = 40, RECENT_DAYS = 7;
-const FIRST_HOUR = 8, LAST_HOUR = 21;
+const FIRST_HOUR = 8, LAST_HOUR = 21, MAX_TRIES = 3, LAST_DUE_DAY = 2;   /* Monday and Tuesday only: Tuesday covers a Monday outage */
 const WEEKDAYS = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
 
 const formatters = new Map();
@@ -35,25 +35,26 @@ function lastIsoWeek(ms, tz) { const p = localParts(ms, tz); return isoOf(Date.U
 
 function message(item, lang) {
   const ko = lang === 'ko', parts = [];
-  if (item.n > 0) parts.push(ko ? '우리 동네 특보 ' + item.n + '건' : item.n + (item.n === 1 ? ' warning near you' : ' warnings near you'));
-  if (item.f > 0) parts.push(ko ? '가족 특보 ' + item.f + '건' : item.f + (item.f === 1 ? ' family warning' : ' family warnings'));
-  if (item.changed) parts.push(ko ? '계산 기준이 새로워졌어요' : 'The risk calculation was updated');
+  if (item.n > 0) parts.push(ko ? '우리 동네 특보 ' + item.n + '건' : item.n + (item.n === 1 ? ' alert near you' : ' alerts near you'));
+  if (item.f > 0) parts.push(ko ? '가족 특보 ' + item.f + '건' : item.f + (item.f === 1 ? ' family alert' : ' family alerts'));
+  if (item.changed) parts.push(ko ? '계산 기준이 새로워졌어요' : 'The calculation was updated');
   return { t: ko ? '지난주 요약' : 'Last week', b: parts.join(' · '), u: ko ? '/ko/#week' : '/#week', tag: 'week', topic: 'week' };
 }
 
 function init(dataDir, opts) {
   opts = opts || {};
   const clock = opts.now || Date.now, tz = opts.tz || 'UTC', versions = opts.versions || {};
+  const firstHour = Number.isInteger(opts.firstHour) ? opts.firstHour : FIRST_HOUR;   /* a site can start its send window later (staywith: 11 ET = 08:00 Pacific) */
   const file = mapStore(path.join(dataDir, 'week.json'), 'week'), data = file.data;
   if (!data.subs || typeof data.subs !== 'object' || Array.isArray(data.subs)) data.subs = {};
   const subs = data.subs;
-  const slot = (id) => subs[id] || (subs[id] = { list: [], sentWk: null });
+  const slot = (id) => subs[id] || (subs[id] = { list: [], sentWk: null, tries: null });
 
-  /* a changed engine or model version is remembered with the time it was first seen */
-  const same = (a, b) => a.engine === b.engine && a.model === b.model;
+  /* a changed engine version is remembered with the time it was first seen. A model data refresh is not a
+     calculation change and must not push everyone. */
   const saved = data.ver && typeof data.ver === 'object' ? data.ver : null;
-  if (!saved) { data.ver = { engine: versions.engine, model: versions.model }; file.save(); }
-  else if (!same(saved, versions)) { data.ver = { engine: versions.engine, model: versions.model, changedAt: clock() }; file.save(); }
+  if (!saved) { data.ver = { engine: versions.engine }; file.save(); }
+  else if (saved.engine !== versions.engine) { data.ver = { engine: versions.engine, changedAt: clock() }; file.save(); }
   const changedAt = () => (data.ver && data.ver.changedAt) || null;
 
   function record(id, e) {
@@ -71,7 +72,7 @@ function init(dataDir, opts) {
     for (const id of Object.keys(subs)) if (!liveIds.has(id)) { delete subs[id]; changed = true; }
     if (changed) file.save();
   }
-  function due(ms) { const h = localParts(ms, tz).h; return h >= FIRST_HOUR && h < LAST_HOUR; }
+  function due(ms) { const p = localParts(ms, tz); return p.wd <= LAST_DUE_DAY && p.h >= firstHour && p.h < LAST_HOUR; }
 
   function plan(list) {
     const now = clock(), cur = isoWeek(now, tz), last = lastIsoWeek(now, tz);
@@ -81,6 +82,7 @@ function init(dataDir, opts) {
       if (!sub.topics || !sub.topics.week) continue;
       const s = subs[sub.id];
       if (s && s.sentWk === cur) continue;
+      if (s && s.tries && s.tries.wk === cur && s.tries.n >= MAX_TRIES) continue;
       let n = 0, f = 0;
       if (s) for (const x of s.list) if (isoWeek(x.at, tz) === last) { if (x.fam) f++; else n++; }
       if (n + f > 0 || changed) out.push({ id: sub.id, lang: sub.lang, n, f, changed });
@@ -88,8 +90,33 @@ function init(dataDir, opts) {
     return out;
   }
   function markSent(id) { slot(id).sentWk = isoWeek(clock(), tz); file.saveNow(); }
+  /* every attempt counts, so a subscription that never succeeds is tried at most MAX_TRIES times in an ISO week */
+  function markTry(id) {
+    const s = slot(id), cur = isoWeek(clock(), tz);
+    s.tries = s.tries && s.tries.wk === cur ? { wk: cur, n: s.tries.n + 1 } : { wk: cur, n: 1 };
+    file.saveNow();
+  }
 
-  return { record, recent, drop, prune, due, plan, markSent, isoWeek, message, flush: () => file.flush(), get changedAt() { return changedAt(); } };
+  /* one weekly run: never two at once; a subscription whose delivery throws does not stop the rest;
+     a timeout counts as sent, because the push service may have accepted it */
+  let running = false;
+  async function run(list, deliver) {
+    if (running) return null;
+    running = true;
+    const out = { sent: 0, failed: 0 };
+    try {
+      for (const item of plan(list)) {
+        try {
+          markTry(item.id);
+          const r = await deliver(item.id, message(item, item.lang));
+          if (r === 'sent' || r === 'timeout') { markSent(item.id); out.sent++; } else out.failed++;
+        } catch (e) { out.failed++; }
+      }
+    } finally { running = false; }
+    return out;
+  }
+
+  return { record, recent, drop, prune, due, plan, markSent, markTry, run, isoWeek, message, flush: () => file.flush(), get changedAt() { return changedAt(); } };
 }
 
 module.exports = { init, isoWeek, message };

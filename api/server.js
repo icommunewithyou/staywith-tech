@@ -49,7 +49,7 @@ const places = PLACES.init(DATA_DIR, push.cleanPlaces);
 /* families (family.js): small groups of accounts that share what each turned on */
 const family = require('./family.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'America/New_York', gradeOf: E.gradeOf, liveIds: () => new Set(push.list().map(x => x.id)) });
 /* the weekly summary's memory (week.js): what was sent to each subscription, and the week the weekly push last went */
-const week = require('./week.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'America/New_York', versions: { engine: E.VERSION, model: MODEL.version() } });
+const week = require('./week.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'America/New_York', firstHour: 11, versions: { engine: E.VERSION } });
 /* 기상특보(경보) → push to people whose registered places are in the warned area; off without DATA_GO_KR_KEY */
 const wrn = require('./wrn.js').init(DATA_DIR, push, process.env.DATA_GO_KR_KEY || '', undefined, family, week);
 /* U.S. air-quality alerts (National Weather Service, no key) → push to people whose registered U.S. county is named; idle while nobody has one */
@@ -469,11 +469,9 @@ async function weeklyPush() {
   try {
     week.prune(new Set(push.list().map(s => s.id)));
     if (!week.due(Date.now())) return;
-    let sent = 0, failed = 0;
-    for (const item of week.plan(push.list())) {
-      const r = await push.deliver(item.id, week.message(item, item.lang), WEEK_TTL_S);
-      if (r === 'sent') { week.markSent(item.id); sent++; } else failed++;
-    }
+    const r = await week.run(push.list(), (id, msg) => push.deliver(id, msg, WEEK_TTL_S));
+    if (!r) return;   /* a run was still going */
+    const sent = r.sent, failed = r.failed;
     if (sent || failed) console.log('week: ' + JSON.stringify({ sent, failed }));
   } catch (e) { console.log('week push failed: ' + (e && e.message || e)); }
 }

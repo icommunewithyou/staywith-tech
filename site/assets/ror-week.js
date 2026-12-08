@@ -2,7 +2,7 @@
    Everything here runs on this device from its own records; the page part below makes one request (the alerts sent to this device). */
 (function(root,factory){if(typeof module==='object'&&module.exports){module.exports=factory();}else{root.RORWeek=factory();}})(typeof self!=='undefined'?self:this,function(){
   var DAY=86400000,HOUR=3600000;
-  var POINTS_URL='/assets/hotspot-points.js?v=20261208b';   /* this site's points file; '' on a site without one: then no switch and no offer card */
+  var POINTS_URL='/assets/hotspot-points.js?v=20261208c';   /* this site's points file; '' on a site without one: then no switch and no offer card */
   var VISIT_MAX_ACCURACY=100,GEO_OPTS={enableHighAccuracy:true,maximumAge:30000,timeout:60000};
   var HIST_DAYS=400,VISIT_DAYS=90,WEEK_DAYS=7,BASE_MAX_DAYS=60,MAX_CARDS=6,MAX_PLACES=3,R_EARTH=6371000;
 
@@ -251,8 +251,8 @@
      Runs only in the browser, after ror-onboard.js. Reads this device's own records; the one request it makes
      asks the server for the alerts it sent this device (POST /push/week, the push address only). */
   var PAGE={
-    ko:{title:'이번 주 요약',example:'예시',add:'담기',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',no:'괜찮아요',noPos:'위치를 확인하지 못했어요. 위치 권한을 허용했는지 확인해 주세요.',tile:'이번 주 요약 보기',tileBody:'지난 7일 내 기록으로 만든 요약이에요. 카드를 넘겨 봐요.'},
-    en:{title:'Your week',example:'Example',add:'Add',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',no:'No thanks',noPos:'Could not get your location. Check that location is allowed.',tile:'See this week\u2019s summary',tileBody:'A summary made from your own records of the last 7 days.'}
+    ko:{title:'이번 주 요약',example:'예시',add:'담기',on:'켜기',weekly:'매주 월요일 받기',weeklyOn:'월요일 아침에 보내 드려요',err:'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',no:'괜찮아요',noPos:'위치를 확인하지 못했어요. 위치 권한을 허용했는지 확인해 주세요.',permOff:'위치 권한이 꺼져서 방문 기록을 멈췄어요',tile:'이번 주 요약 보기',tileBody:'지난 7일 내 기록으로 만든 요약이에요. 카드를 넘겨 봐요.'},
+    en:{title:'Your week',example:'Example',add:'Add',on:'Turn on',weekly:'Get it every Monday',weeklyOn:'We will send it on Monday morning',err:'Could not reach the server. Try again in a moment.',no:'No thanks',noPos:'Could not get your location. Check that location is allowed.',permOff:'Location access was turned off, so visit logging stopped',tile:'See this week\u2019s summary',tileBody:'A summary made from your own records of the last 7 days.'}
   };
   function page(){
     var win=typeof window!=='undefined'?window:null;
@@ -270,7 +270,7 @@
     var lastKey='',pending=Promise.resolve(false);
     function record(){
       var r=result();
-      if(!r)return pending;
+      if(!r||!(state.vault||state.plain))return pending;   /* answers held only in memory (nothing saved) leave no history */
       var entry=dayEntry(r,fingerprint(state.s1,state.s2Temp?null:state.s2),today()),key=JSON.stringify(entry);
       if(key===lastKey)return pending;
       lastKey=key;
@@ -361,12 +361,19 @@
       lastHit={id:hit[0],at:at};
       sealed.update('visits',function(v){return addVisit(v,hit,at);});
     }
+    /* location permission taken away later: stop the log the same way the switch does, tell the switch and the visitor */
+    function onWatchError(err){
+      if(!err||err.code!==1)return;   /* PERMISSION_DENIED only; a timeout or a lost signal is not a decision */
+      visitsOff();
+      if(typeof win.CustomEvent==='function')doc.dispatchEvent(new win.CustomEvent('ror:visits'));
+      I.toast(P.permOff);
+    }
     function watchStop(){if(watchId!==null&&geo){geo.clearWatch(watchId);}watchId=null;}
     function watchStart(){
       if(watchId!==null||!canWatch())return Promise.resolve();
       return loadPoints().then(function(pts){
         if(!pts||watchId!==null||!canWatch())return;
-        watchId=geo.watchPosition(onPosition,function(){},GEO_OPTS);
+        watchId=geo.watchPosition(onPosition,onWatchError,GEO_OPTS);
       });
     }
     function visitsOn(){
@@ -389,7 +396,14 @@
     pure.record=record;
     record().then(paintTile);
     doc.addEventListener('ror:score',function(){record().then(paintTile);});
-    if(/(^|[#&])week($|&)/.test(win.location.hash||'')){setTimeout(function(){openSummary();try{win.history.replaceState(null,'',win.location.pathname+win.location.search);}catch(e){}},0);}
+    /* #week at load (a push tap that opened the page) and later (a push tap while the page is already open: the
+       service worker only changes the fragment, so no reload happens) both open the summary, then clear the hash */
+    function weekFromHash(){
+      if(!/(^|[#&])week($|&)/.test(win.location.hash||''))return;
+      setTimeout(function(){openSummary();try{win.history.replaceState(null,'',win.location.pathname+win.location.search);}catch(e){}},0);
+    }
+    weekFromHash();
+    if(win.addEventListener)win.addEventListener('hashchange',weekFromHash);
     return pure;
   }
 

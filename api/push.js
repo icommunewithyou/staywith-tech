@@ -59,7 +59,7 @@ function init(dataDir, opts) {
       token: typeof b.token === 'string' && b.token.length <= 40 ? b.token : null,
       places: cleanPlaces(b.places),
       topics: { risk: b.topics ? !!b.topics.risk : true, news: b.topics ? !!b.topics.news : false, week: b.topics ? !!b.topics.week : false },
-      lang: b.lang === 'en' ? 'en' : 'ko',
+      lang: b.lang === 'ko' ? 'ko' : 'en',
       at: Date.now()
     };
     persist();
@@ -104,7 +104,7 @@ function init(dataDir, opts) {
         headers: { 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'aes128gcm', 'Content-Length': body.length, 'TTL': String(ttl || 86400), 'Urgency': 'normal', 'Authorization': vapidAuth(sub.endpoint) }
       }, res => { res.resume(); res.on('end', () => resolve(res.statusCode || 0)); });
       req.on('error', () => resolve(0));
-      req.setTimeout(10000, () => { req.destroy(); resolve(0); });
+      req.setTimeout(10000, () => { req.destroy(); resolve(-1); });   /* -1: no answer in time, the push service may still have accepted it */
       req.end(body);
     });
   }
@@ -115,6 +115,7 @@ function init(dataDir, opts) {
     if (rec.native) { const r = await native.send(rec.native.platform, rec.native.token, data); if (r === "removed") { delete subs[id]; persist(); } return r; }
     const code = await send(rec.sub, data, ttl);
     if (code === 404 || code === 410) { delete subs[id]; persist(); return 'removed'; }
+    if (code === -1) return 'timeout';
     return code >= 200 && code < 300 ? 'sent' : 'failed';
   }
 

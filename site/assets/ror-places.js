@@ -253,6 +253,7 @@
     var vl=el('label','pl-vis');vl.style.cssText='display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700';
     var vc=document.createElement('input');vc.type='checkbox';vc.checked=RW.isVisitsOn();
     vc.onchange=function(){if(vc.checked){vc.disabled=true;Promise.resolve(window.RORWeek.visitsOn()).then(function(ok){vc.checked=!!ok;vc.disabled=false;});}else{window.RORWeek.visitsOff();}};
+    document.addEventListener('ror:visits',function sync(){if(!vc.isConnected){document.removeEventListener('ror:visits',sync);return;}vc.checked=RW.isVisitsOn();});   /* the log stopped by itself (location permission revoked) */
     vl.appendChild(vc);vl.appendChild(document.createTextNode(T.visTitle));body.appendChild(vl);
     var note=el('p','ob-h','');note.appendChild(document.createTextNode(T.visNote+' '));
     var src=document.createElement('a');src.href='/privacy.html#data-sources';src.target='_blank';src.rel='noopener';src.textContent=T.visSrc;note.appendChild(src);
