@@ -9,7 +9,21 @@
   var MAX_WEEKS = 60, MAX_PAST = 8, RECENT_WEEKS = 4, DAY_MS = 86400000;
   var AREAS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
   /* the repeatable actions; ids start with "r-"; filled in with US sources */
-  var REPEATS = [];
+  var REPEATS = [
+    { id: 'r-smoke-test', area: 'M5', en: 'Press the test button on every smoke alarm', org: 'U.S. Fire Administration', url: 'https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/smoke-alarms/' },
+    { id: 'r-escape-drill', area: 'M5', en: 'Walk your household through your home fire escape plan', org: 'Ready.gov', url: 'https://www.ready.gov/home-fires' },
+    { id: 'r-move150', area: 'M1', en: 'Get moving: aim for 30 minutes of activity on most days this week', org: 'CDC', url: 'https://www.cdc.gov/physical-activity-basics/guidelines/adults.html' },
+    { id: 'r-sleep-hours', area: 'M1', en: 'Go to bed and get up at the same time every day this week', org: 'CDC', url: 'https://www.cdc.gov/sleep/about/index.html' },
+    { id: 'r-balance', area: 'M2', en: 'Do some leg-strengthening and balance exercises', org: 'CDC', url: 'https://www.cdc.gov/falls/prevention/index.html' },
+    { id: 'r-phone-down', area: 'M3', en: 'Drive this week without using your phone', org: 'CDC', url: 'https://www.cdc.gov/distracted-driving/about/index.html' },
+    { id: 'r-savings-check', area: 'M4', en: 'Check your savings balance', org: 'Consumer Financial Protection Bureau', url: 'https://www.consumerfinance.gov/an-essential-guide-to-building-an-emergency-fund/' },
+    { id: 'r-install-updates', area: 'M6', en: 'Install any pending updates on your phone and computer', org: 'CISA', url: 'https://www.cisa.gov/secure-our-world/update-software' },
+    { id: 'r-unique-password', area: 'M6', en: 'Give one more account its own strong password', org: 'CISA', url: 'https://www.cisa.gov/secure-our-world/use-strong-passwords' },
+    { id: 'r-kit-expired', area: 'M7', en: 'Replace expired items in your emergency kit', org: 'Ready.gov', url: 'https://www.ready.gov/kit' },
+    { id: 'r-practice-plan', area: 'M7', en: 'Practice your emergency plan with your household', org: 'Ready.gov', url: 'https://www.ready.gov/plan' },
+    { id: 'r-talk-it-out', area: 'M8', en: 'Talk with someone you trust about how you are feeling', org: 'CDC', url: 'https://www.cdc.gov/mental-health/living-with/index.html' },
+    { id: 'r-save-papers', area: 'M9', en: 'Save a copy of one important document in a safe place', org: 'Ready.gov', url: 'https://www.ready.gov/financial-preparedness' }
+  ];
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
 
   function finite(v) { return typeof v === 'number' && isFinite(v); }
