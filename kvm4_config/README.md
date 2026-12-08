@@ -445,3 +445,10 @@
 - 올리기 전: 서버 파일 13개가 커밋 `674753e`(바로 앞 배포)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208e.tgz`(600).
 - 올린 뒤: 서버 해시 14개가 커밋과 일치, 공개 주소의 `ror-mine.js`·`index.html`·`ror-site.css` 가 커밋과 일치, `/api/health` 200. 실제 사이트 화면은 열어 보지 않음(미리보기에서만 확인). 실제 휴대폰·Safari·Firefox 미확인.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208e.tgz && rm site_en/assets/ror-mine.js`.
+
+## 배포 기록 (2026-12-08, 열일곱 번째) — 내 기준 위험지수: 손잡이 처음 값을 위 카드 비중과 같게(20261208f)
+- 내용: 손잡이가 가중치 대신 "내 지수에서 차지하는 비중"을 보여 주어 위 카드의 "% of total"과 같은 값에서 시작(커밋 `1ce894e`). 정한 비중은 가중치로 바꿔 저장(`ror-myw` 형식은 그대로). 버전 `20261208f`, 캐시 `staywith-v46`.
+- 올린 파일 12개: `site_en/assets/ror-mine.js`·`ror-week.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin`, `sw.js`). API는 바뀌지 않아 다시 시작하지 않음.
+- 올리기 전: 서버 파일 12개가 커밋 `02aeb83`(바로 앞 배포)와 같았음. 고치기 전 사본: `/root/backup/staywith-pre-20261208f.tgz`(600).
+- 올린 뒤: 서버 해시 12개가 커밋과 일치, 공개 주소의 `ror-mine.js`·`index.html`·`sw.js` 가 커밋과 일치, `/api/health` 200. 실제 사이트에서 버전 `20261208f`, 카드가 보이고 손잡이 처음 값(14 15 25 24 1 2 8 8 3%)이 위 카드 비중과 같음, 콘솔 오류 없음. 손잡이를 움직여 보는 것은 미리보기에서만 확인. 실제 휴대폰·Safari·Firefox 미확인.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208f.tgz`.
