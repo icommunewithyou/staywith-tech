@@ -28,6 +28,8 @@
       riskyTitleOne:'이번 주 사고 다발 지점 근처를 {n}번 지났어요',
       accidents:'사고 {n}건',
       accidentsOne:'사고 {n}건',
+      times:'{n}번',
+      timesOne:'{n}번',
       offerTitle:'사고 다발 지점을 지난 기록을 남겨 볼까요',
       offerBody:'위치는 이 기기에서만 다루고, 지난 지점 이름과 시각만 기기에 남아요. 앱을 열어 둔 동안만 기록돼요.',
       localTitle:'지난 7일 우리 동네 특보 {n}건',
@@ -40,7 +42,7 @@
       exampleNotice:'예시예요. 질문에 답하면 내 요약이 돼요',
       ex:{
         indexTitle:'지수가 3.0 올랐어요',indexBody:'11월 30일 97.0 → 오늘 100.0 · 가장 많이 움직인 영역은 돈 · 답을 바꿨어요',
-        riskyTitle:'이번 주 사고 다발 지점 근처를 4번 지났어요',riskyBody:'예시로 & 본길 · 사망 사고 3건 (2020–2024년) / 예시 교차로 · 부상 사고 24건 (2023–2025년)',
+        riskyTitle:'이번 주 사고 다발 지점 근처를 4번 지났어요',riskyBody:'예시로 & 본길 · 3번 · 사망 사고 3건 (2020–2024년) / 예시 교차로 · 1번 · 부상 사고 24건 (2023–2025년)',
         localTitle:'지난 7일 우리 동네 특보 2건',localBody:'12월 3일 · 대기질 경보 · 예시 카운티 / 12월 5일 · 대기질 경보 · 예시 카운티',
         familyTitle:'지난 7일 가족에게 온 특보 1건',familyBody:'12월 4일 · 대기질 경보 · 예시 카운티',
         mineTitle:'이번 주 담은 일 2개, 한 일 1개',mineBody:'이번 주 담은 일 2개, 한 일 1개예요',
@@ -66,6 +68,8 @@
       riskyTitleOne:'Near a crash hotspot {n} time this week',
       accidents:'{n} crashes',
       accidentsOne:'{n} crash',
+      times:'{n} times',
+      timesOne:'{n} time',
       offerTitle:'Keep a record of crash hotspots you pass?',
       offerBody:'Your location is handled only on this device; only the hotspot name and time are kept here. Recorded only while the app is open.',
       localTitle:'{n} local alerts in the last 7 days',
@@ -78,7 +82,7 @@
       exampleNotice:'This is an example. Answer the questions to make it yours.',
       ex:{
         indexTitle:'Index rose 3.0',indexBody:'Nov 30 97.0 → 100.0 today · Biggest move: Money · You changed your answers',
-        riskyTitle:'Near a crash hotspot 4 times this week',riskyBody:'Sample Rd & Main St · 3 fatal crashes 2020–2024 / Sample Ave & 5th St · 24 injury crashes 2023–2025',
+        riskyTitle:'Near a crash hotspot 4 times this week',riskyBody:'Sample Rd & Main St · 3 times · 3 fatal crashes 2020–2024 / Sample Ave & 5th St · 1 time · 24 injury crashes 2023–2025',
         localTitle:'2 local alerts in the last 7 days',localBody:'Dec 3 · Air Quality Alert · Sample County, ST / Dec 5 · Air Quality Alert · Sample County, ST',
         familyTitle:'1 family alert in the last 7 days',familyBody:'Dec 4 · Air Quality Alert · Sample County, ST',
         mineTitle:'Added 2, done 1 this week',mineBody:'You added 2 and finished 1 this week',
@@ -181,7 +185,7 @@
     var times=all.reduce(function(n,g){return n+g.c;},0);   /* every visit of the last 7 days, not only the places listed */
     var lines=all.slice(0,MAX_PLACES).map(function(g){
       var p=(points||[]).filter(function(x){return x[0]===g.id;})[0];
-      return p?g.n+' · '+crashLine(w,p):g.n;   /* without the points file only the name */
+      return g.n+' · '+fill(pl(w,'times',g.c),{n:g.c})+(p?' · '+crashLine(w,p):'');   /* without the points file: name and visits only */
     });
     return {k:w.k.risky,v:String(times),t:fill(pl(w,'riskyTitle',times),{n:times}),d:lines.join(' / ')};
   }

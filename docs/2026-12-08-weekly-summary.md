@@ -7,7 +7,7 @@ Ported from rorlabs.ai (commits `7e5444d..39c6db7`, `docs/2026-12-08-이번-주-
 The "Weekly summary" tile on the home page (and the hero story cards) opens up to six cards about the last 7 days, in this order; a card with nothing to say is left out:
 
 1. Index: how the index moved since the most recent day kept 7 to 60 days earlier, the area that moved most, and why ("You changed your answers" when the answers changed, else "The calculation was updated" when the engine version changed).
-2. Risky places: crash hotspots this device passed ("Near a crash hotspot 3 times this week"), up to three places, each with its crash line. Off until the visitor turns the log on; until then an offer card with "Turn on" and "No thanks".
+2. Risky places: crash hotspots this device passed ("Near a crash hotspot 3 times this week"), up to three places, each with how many times it was passed and its crash line. Off until the visitor turns the log on; until then an offer card with "Turn on" and "No thanks".
 3. Local alerts: the air-quality alerts this site sent this device.
 4. Family: the family alerts this site sent this device.
 5. My to-do: items added and done this week.
@@ -21,13 +21,13 @@ A visitor with no score sees six example cards, each marked "Example", without b
 - Visit log (`ror-visits`): `{id, n, at}`, a hotspot counted at most once an hour, older than 90 days dropped. A position counts when it is within the hotspot's own radius (150 m for FARS hotspots, 100 m for the city ones) and the reported accuracy is 100 m or better. Recorded only while the switch is on, the page is visible and the vault (if any) is open. Locking stops the watch; unlocking starts it again.
 - Both lists live in the sealed store (`site/assets/ror-sealed.js`): plain without a vault, AES-GCM under the vault key with one. Loads, writes and reseals run one after another (`update(name, fn)` for read-modify-write). They are never in the backup file, the vault blob, the locked copy, the pairing payload, the push subscription or a family route. "Delete everything" and adopting a backup from another vault wipe them.
 - The hotspot file is loaded only when needed (switch on, or the summary opened with the switch on), never in the page's script list. No points file → no switch and no offer card (`POINTS_URL`).
-- Place line by kind: `fatal` "US-19 & Sea Ranch Dr · 3 fatal crashes 2020–2024", `ksi` "… · 4 serious or fatal crashes 2023–2025", `inj` "… · 24 injury crashes 2023–2025". Singular for 1.
+- Place line: name · times passed · crashes by kind (spec §4.2 "이름 · 횟수 · 사고 n건"): `fatal` "US-19 & Sea Ranch Dr · 2 times · 3 fatal crashes 2020–2024", `ksi` "… · 1 time · 4 serious or fatal crashes 2023–2025", `inj` "… · 24 injury crashes 2023–2025". Singular for 1 ("1 time", "1 fatal crash"). Without the points file the line is "name · 2 times".
 - Switch copy (places panel, and the offer card): "Your location is handled only on this device; only the hotspot name and time are kept here. Recorded only while the app is open." with a "Data sources" link to `privacy.html#data-sources`.
 - A push tap opens `/#week`: the summary opens, a locked vault is asked to unlock first, and the automatic sign-up prompt is skipped on that load.
 
 ## Server
 
-- `api/week.js` (as rorlabs.ai): per push subscription id, the alerts sent in the last 14 days (at most 40) `{at, k, a, fam, t}` and `sentWk`, the ISO week the Monday push last went. Dropped on unsubscribe and when the subscription is gone (`prune` before every weekly run). Started in `VISITS_TZ` (default `America/New_York`) with `{engine: E.VERSION, model: MODEL.version()}`; a version change is remembered with its time (`changedAt`).
+- `api/week.js` (as rorlabs.ai): per push subscription id, the alerts sent in the last 14 days (at most 40) `{at, k, a, fam, t}` (`t` is the title as sent; a family title holds the member’s name) and `sentWk`, the ISO week the Monday push last went. Dropped on unsubscribe and when the subscription is gone (`prune` before every weekly run). Started in `VISITS_TZ` (default `America/New_York`) with `{engine: E.VERSION, model: MODEL.version()}`; a version change is remembered with its time (`changedAt`).
 - `POST /api/push/week {endpoint}` → `{items}`: the last 7 days for that subscription. 400 for a missing, empty or longer-than-1024 endpoint.
 - Recorded on each alert actually sent (a failed, duplicate, capped or dry-run one is not):
   - `api/us-alerts.js` (air-quality alerts, own and family share `deliverWith`): `{k: event, a: 'County, ST' (the state alone when the county name is unknown), fam, t: the title as sent}`.

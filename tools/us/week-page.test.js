@@ -145,12 +145,22 @@ test('buildCards: own and family alerts split by fam, only last 7 days', () => {
   assert.strictEqual(fam.v, '1');
 });
 
-test('visit card: the brief’s exact text and place line', () => {
+test('visit card: the brief’s text, and the place line name · times · crashes (spec §4.2)', () => {
   const pts = [[9, 'US-19 & Sea Ranch Dr', 28.2, -82.7, 3, 4, 'Pasco, FL', 'fatal', 150]];
   const c = W.buildCards(Object.assign({}, SCORED, { visits: mk(9, 'US-19 & Sea Ranch Dr', 3), points: pts })).find((x) => x.k === K('risky'));
   assert.strictEqual(c.t, 'Near a crash hotspot 3 times this week');
-  assert.strictEqual(c.d, 'US-19 & Sea Ranch Dr · 3 fatal crashes 2020–2024');
+  assert.strictEqual(c.d, 'US-19 & Sea Ranch Dr · 3 times · 3 fatal crashes 2020–2024');
   assert.strictEqual(c.v, '3');
+  const two = W.buildCards(Object.assign({}, SCORED, { visits: mk(9, 'US-19 & Sea Ranch Dr', 2), points: pts })).find((x) => x.k === K('risky'));
+  assert.strictEqual(two.d, 'US-19 & Sea Ranch Dr · 2 times · 3 fatal crashes 2020–2024');
+});
+
+test('visit card: one visit reads "1 time", in the title and in the place line', () => {
+  const pts = [[9, 'US-19 & Sea Ranch Dr', 28.2, -82.7, 3, 4, 'Pasco, FL', 'fatal', 150]];
+  const c = W.buildCards(Object.assign({}, SCORED, { visits: mk(9, 'US-19 & Sea Ranch Dr', 1), points: pts })).find((x) => x.k === K('risky'));
+  assert.strictEqual(c.t, 'Near a crash hotspot 1 time this week');
+  assert.strictEqual(c.d, 'US-19 & Sea Ranch Dr · 1 time · 3 fatal crashes 2020–2024');
+  assert.ok(!/\b1 times\b/.test(c.t + c.d));
 });
 
 test('visit card: place line by kind, most visited first, at most 3 places, counts every visit', () => {
@@ -163,12 +173,12 @@ test('visit card: place line by kind, most visited first, at most 3 places, coun
   assert.strictEqual(c.v, '7');
   const lines = c.d.split(' / ');
   assert.deepStrictEqual(lines, [
-    'W Madison St & N Pulaski Rd · 4 serious or fatal crashes 2023–2025',
-    'Atlantic Ave & Pennsylvania Ave · 24 injury crashes 2023–2025',
-    'A Rd & 1st St · 5 fatal crashes 2020–2024',
+    'W Madison St & N Pulaski Rd · 3 times · 4 serious or fatal crashes 2023–2025',
+    'Atlantic Ave & Pennsylvania Ave · 2 times · 24 injury crashes 2023–2025',
+    'A Rd & 1st St · 1 time · 5 fatal crashes 2020–2024',
   ]);
-  const bare = W.buildCards(Object.assign({}, SCORED, { visits: mk(1, 'A Rd & 1st St', 1) })).find((x) => x.k === K('risky'));
-  assert.strictEqual(bare.d, 'A Rd & 1st St', 'without the points file only the name');
+  const bare = W.buildCards(Object.assign({}, SCORED, { visits: mk(1, 'A Rd & 1st St', 2) })).find((x) => x.k === K('risky'));
+  assert.strictEqual(bare.d, 'A Rd & 1st St · 2 times', 'without the points file: name and visits');
 });
 
 test('buildCards: my list counts added and done in the last 7 days', () => {
@@ -224,7 +234,7 @@ test('English uses the singular for 1', () => {
   const all = cards.map((c) => c.t + ' ' + c.d).join(' | ');
   assert.ok(all.includes('1 local alert in') && all.includes('1 family alert in'));
   assert.ok(all.includes('Near a crash hotspot 1 time this week'));
-  assert.ok(all.includes('P · 1 fatal crash 2020–2024'));
+  assert.ok(all.includes('P · 1 time · 1 fatal crash 2020–2024'));
   const ex = W.buildCards({ hasScore: false, ko: false, now: NOW }).map((c) => c.t + ' ' + c.d).join(' | ');
   assert.ok(!/\b1 (times|alerts|crashes)/.test(ex));
 });
@@ -371,6 +381,7 @@ test('privacy page: sent-alert record row, on-device history and visit log, date
   const pr = src('privacy.html');
   assert.match(pr, /<tr><td>Sent-alert record<\/td>/);
   assert.ok(pr.includes('kept for 14 days'));
+  assert.ok(pr.includes('the alert title as it was sent (for a family alert the title includes the family member’s name'), 'the stored title, with the member name in family titles');
   assert.ok(pr.includes('Your index history and, if you turn it on, your log of crash hotspots you passed'));
   assert.match(pr, /class="eff">[^<]*weekly summary[^<]*December 8, 2026|class="eff">[^<]*December 8, 2026[^<]*weekly summary/);
 });
