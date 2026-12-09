@@ -217,10 +217,10 @@
   function vaultWrite(){ /* encrypt {s1,s2} with the in-memory key */
     if(!state.key)return Promise.reject(new Error('locked'));
     var iv=crypto.getRandomValues(new Uint8Array(12));var data=enc.encode(JSON.stringify({s1:state.s1,s2:keptS2(),pl:state.places||null,t:Date.now()}));
-    return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},state.key,data).then(function(ct){state.vault={v:1,kdf:'PBKDF2-SHA256-250k',salt:state.vault.salt,iv:b64(iv),ct:b64(new Uint8Array(ct))};ls('ror-vault',state.vault);ls('ror-s1',null);ls('ror-s2',null);state.plain=false;state.needsMigration=false;if(window.RORKeep)window.RORKeep.changed();return sealed?sealed.resealAll():undefined;});
+    return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},state.key,data).then(function(ct){state.vault={v:1,kdf:'PBKDF2-SHA256-250k',salt:state.vault.salt,iv:b64(iv),ct:b64(new Uint8Array(ct))};ls('ror-vault',state.vault);ls('ror-s1',null);ls('ror-s2',null);state.plain=false;state.needsMigration=false;if(window.RORKeep)window.RORKeep.changed();if(window.RORAuto)window.RORAuto.unlocked();return sealed?sealed.resealAll():undefined;});
   }
   function vaultCreate(pass){var salt=crypto.getRandomValues(new Uint8Array(16));return deriveKey(pass,salt).then(function(k){state.key=k;state.vault={salt:b64(salt)};state.locked=false;return vaultWrite();});}
-  function vaultOpen(pass){var v=state.vault;return deriveKey(pass,unb64(v.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.ct)).then(function(pt){var o=JSON.parse(dec.decode(pt));state.key=k;state.s1=o.s1||null;state.s2=o.s2||null;state.s2Temp=false;state.places=o.pl||null;state.locked=false;hydrate();if(window.RORKeep)window.RORKeep.opened();if(healthStale())askHealthSoon(1200);return sealed?sealed.loadAll().then(function(){if(window.RORWeek){window.RORWeek.record();if(window.RORWeek.watchStart)window.RORWeek.watchStart();}}):undefined;});});}
+  function vaultOpen(pass){var v=state.vault;return deriveKey(pass,unb64(v.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.ct)).then(function(pt){var o=JSON.parse(dec.decode(pt));state.key=k;state.s1=o.s1||null;state.s2=o.s2||null;state.s2Temp=false;state.places=o.pl||null;state.locked=false;hydrate();if(window.RORKeep)window.RORKeep.opened();if(window.RORAuto)window.RORAuto.unlocked();if(healthStale())askHealthSoon(1200);return sealed?sealed.loadAll().then(function(){if(window.RORWeek){window.RORWeek.record();if(window.RORWeek.watchStart)window.RORWeek.watchStart();}}):undefined;});});}
   function vaultLock(){state.key=null;if(window.RORWeek&&window.RORWeek.watchStop)window.RORWeek.watchStop();if(sealed)sealed.clear();state.s1=null;state.s2=null;state.s2Temp=false;state.places=null;state.locked=!!state.vault;hydrate();applied=null;updateLockBadge();if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();}
   function persistSensitive(cb){ /* save s1/s2 on device; sets up the vault on first use */
     if(!CRYPTO||state.plain&&!state.vault&&state.skipVault){ls('ror-s1',state.s1);ls('ror-s2',keptS2());state.plain=true;cb&&cb();return;}
@@ -634,7 +634,7 @@
     var note=el('div','ob-note ok',T.s2DeviceNote);note.style.marginTop='12px';body.appendChild(note);
     var ft=el('div','ob-ft');
     var man=el('button','ob-b pri',T.s2Manual);man.type='button';man.onclick=function(){renderForm(m);};
-    var fv=el('button','ob-b nv',T.s2Files);fv.type='button';fv.onclick=function(){if(window.RORFiles)window.RORFiles.open();};
+    var fv=el('button','ob-b nv',T.s2Files+(window.RORFiles&&window.RORFiles.newCount&&window.RORFiles.newCount()>0?' ('+window.RORFiles.newCount()+')':''));fv.type='button';fv.onclick=function(){if(window.RORFiles)window.RORFiles.open();};
     ft.appendChild(fv);ft.appendChild(man);
     if(state.s2){var sv=el('button','ob-b gh',T.s2Saved);sv.type='button';sv.onclick=function(){computeStage2(m,sv);};ft.appendChild(sv);}
     body.appendChild(ft);
@@ -877,6 +877,7 @@
     try{
       if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)jobs.push(navigator.serviceWorker.getRegistration().then(function(reg){return reg&&reg.pushManager?reg.pushManager.getSubscription():null;}).then(function(sub){if(!sub)return null;quiet(wipeSend('/push/unsubscribe',{endpoint:sub.endpoint}));return sub.unsubscribe();}));
       if(navigator.storage&&navigator.storage.getDirectory)jobs.push(navigator.storage.getDirectory().then(function(dir){return dir.removeEntry('ror',{recursive:true});}));
+      if(window.caches)jobs.push(caches.delete('ror-share'));   /* something shared from another app and never read */
       if(window.indexedDB)jobs.push(new Promise(function(res){var rq=indexedDB.deleteDatabase('ror-fs');rq.onsuccess=rq.onerror=rq.onblocked=function(){res();};}));
     }catch(e){}
     return within(Promise.all(jobs.map(quiet)),WIPE_LOCAL_MS);

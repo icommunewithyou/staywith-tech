@@ -159,6 +159,10 @@
   function folderRelink(){if(!folderHandle)return folderLink();return folderHandle.requestPermission({mode:'readwrite'}).then(function(p){folderState=p==='granted'?'granted':'prompt';if(folderState==='granted')toast(T.folderOk);});}
   function isKnown(name,size){var key=name+'|'+size;if(skipped.indexOf(key)>-1)return true;return (manifest||[]).some(function(m){return m.name===name&&m.size===size;});}
   function skipFile(name,size){return loadManifest().then(function(){var key=name+'|'+size;if(skipped.indexOf(key)<0)skipped.push(key);return saveManifest();});}
+  /* the quiet check when the vault opens (ror-auto.js): it never asks for permission, and without the key it finds nothing,
+     because a list that cannot be read would make every file look new */
+  var newFound=[];
+  function scanNew(){if(!state.key)return Promise.resolve([]);return folderInit().then(folderScan).then(function(fs){newFound=fs;return fs;}).catch(function(){newFound=[];return [];});}
   function folderScan(){ /* top-level files not yet read and not skipped */
     if(!folderOn())return Promise.resolve([]);
     return loadManifest().then(function(){return (async function(){var out=[];for await (const [name,h] of folderHandle.entries()){if(h.kind!=='file')continue;var ext=name.split('.').pop().toLowerCase();if(SCAN_EXT.indexOf(ext)<0)continue;var f=await h.getFile();if(!isKnown(f.name,f.size))out.push(f);}return out;})();});
@@ -549,7 +553,7 @@
     });
   }
 
-  window.RORFiles={open:openVault,cert:openCert,importFiles:importFiles,addText:addText,addImage:addImage,guide:openGuide,sources:CAT.sources,extract:extract,guessSource:guessSource,manifest:function(){return manifest;},reset:function(){manifest=null;skipped=[];},   /* after a restore or a lock the list is read from storage again */
+  window.RORFiles={open:openVault,cert:openCert,importFiles:importFiles,addText:addText,addImage:addImage,guide:openGuide,sources:CAT.sources,extract:extract,guessSource:guessSource,manifest:function(){return manifest;},records:function(){return loadManifest();},sizeLimit:function(ext){return IMG_EXT.indexOf(ext)>-1?LIMITS.pdf:limitFor(ext);},scanNew:scanNew,newCount:function(){return newFound.filter(function(f){return !isKnown(f.name,f.size);}).length;},reset:function(){manifest=null;skipped=[];newFound=[];},   /* after a restore or a lock the list is read from storage again */
     /* the inner pieces, for the tests in tools/us/files-page.test.js */
     _test:{saveRecord:saveRecord,skipFile:skipFile,isKnown:isKnown,scan:folderScan,linkFolder:linkTo,rowNode:rowNode,limits:LIMITS,csvRows:csvRows,pdfPaths:PDF,last:function(){return lastModel;},
       model:function(input,res,srcId){return makeModel(input,res,srcId,null,null);}}};
