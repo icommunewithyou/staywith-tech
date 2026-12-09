@@ -517,3 +517,19 @@
   - 확인하지 못한 것: 실제 안드로이드 기기의 공유 메뉴, 폴더를 연결한 상태의 새 파일 막대, 오래된 기록 카드 화면(시험으로만 확인).
   - 서비스 워커 없이 `/share-in`에 POST하면 서버는 404를 돌려준다(본문을 저장하지 않는다).
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261210a-20261210-062102.tgz --no-same-owner && rm site_en/assets/ror-auto.js`.
+
+## 배포 기록 (2026-12-10, 스물세 번째) — 앱의 운전 기록과 웹 안내(20261210b)
+
+- 커밋 `e77c444`. 올린 파일 13개(모두 `site/` → `site_en/`):
+  - 새 파일: `assets/ror-drive.js`(운전 판정: 급가속·급제동·급출발·시속 130km 초과 시간. 앱이 적은 시각·속도만 읽는다).
+  - 바뀐 파일: `assets/ror-week.js`(운전 카드, 웹에서는 "운전 기록은 앱에서" 안내 카드, 사고 다발 지점 통과 횟수 연결), `assets/ror-onboard.js`(모두 지우기에 운전 기록 포함), `index.html`(스크립트 목록), `privacy.html`(운전 기록 문단), `sw.js`와 나머지 html 7개(버전만).
+  - 버전 `20261210b`, 캐시 `staywith-v52`.
+- 앱 쪽 코드는 별도 비공개 저장소 `staywith-app`에 있다(서버에는 올라가지 않는다).
+- 올리기 전: 서버 파일 12개가 모두 직전 커밋 `38a5422`와 같았다(`ror-drive.js`는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261210b-20261209-232837.tgz`(600, `/root/ror_sites` 기준 경로, 파일 12개).
+- 올린 뒤:
+  - 서버 파일 13개의 해시가 커밋 `e77c444`와 같다.
+  - `/api/health` 200, 첫 화면 `?v=` 26곳이 모두 `20261210b`, 캐시 `staywith-v52`, `ror-drive.js` 200.
+  - 브라우저: `RORDrive`가 실리고, 웹에서는 `available()`이 false이며 운전 버튼이 나오지 않는다. 콘솔 오류 없음.
+- 확인하지 못한 것: 실제 휴대폰의 앱에서 운전 버튼이 나오는지, 기록·자동 시작·사고 다발 지점 횟수가 동작하는지.
+- 시험: `node --test tools/us` 1155개 통과.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261210b-20261209-232837.tgz --no-same-owner && rm site_en/assets/ror-drive.js`.
