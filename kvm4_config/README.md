@@ -500,3 +500,20 @@
   - `/api/health` 200, 첫 화면 `?v=` 24곳이 모두 `20261208j`, 캐시 `staywith-v50`.
   - 서비스 워커·캐시를 지우고 다시 열었을 때 `ror-streak.js?v=20261208j`가 실렸고 콘솔 오류는 없었다. 목표 카드 버튼·할 일 창 줄은 미리보기에서 눌러 봤다. 실제 휴대폰은 미확인.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208j-20261208-233429.tgz --no-same-owner && rm site_en/assets/ror-streak.js`.
+
+## 배포 기록 (2026-12-10, 스물두 번째) — 기록이 덜 번거롭게 들어오게(20261210a)
+- 내용: 커밋 `76ea044`. 설계 `docs/superpowers/specs/2026-12-09-on-device-auto-records-design.md`.
+  - 보관함을 열면 연결한 기록 폴더를 한 번 확인하고, 새 파일이 있으면 화면 아래 막대로 알린다. 누르기 전에는 아무것도 열지 않는다.
+  - 안드로이드에서 사이트를 설치한 경우 다른 앱의 "공유"로 파일·글자를 넣을 수 있다. 서비스 워커가 받아 기기에 잠깐 두고, 페이지가 한 번 읽은 뒤 바로 지운다. 서버로 가지 않는다.
+  - 이번 주 요약에 "확인한 지 오래된 기록" 카드(신용점수·잔액·투자 90일, 소득·보험·사고 이력 1년). 카드 한도 6 → 7.
+  - 처리방침에 공유한 파일·글자에 관한 문장 하나를 더했다.
+  - 버전 `20261210a`, 캐시 `staywith-v51`.
+- 올린 파일 15개: `site_en/assets/`의 ror-auto(새 파일)·ror-files·ror-onboard·ror-week `.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin` `.html`과 `manifest.json`), `sw.js`. `api/`는 바꾸지 않았고 컨테이너도 다시 켜지 않았다.
+- 올리기 전: 서버 파일 14개 가운데 13개가 커밋 `c55c357`과 같았다. `manifest.json`은 해시가 달랐으나 줄바꿈만 다르고 내용은 같았다. 고치기 전 사본: `/root/backup/staywith-pre-20261210a-20261210-062102.tgz`(600, `/root/ror_sites` 기준 경로).
+- 올린 뒤:
+  - 서버 해시 15개가 커밋과 일치했고, 공개 주소의 `ror-auto.js`·`ror-week.js`·`sw.js`·`manifest.json`도 커밋과 일치했다.
+  - `/api/health` 200, 첫 화면 `?v=` 25곳이 모두 `20261210a`, 캐시 `staywith-v51`. 콘솔 오류 없음.
+  - 미리보기에서 확인한 것: 공유한 파일이 네트워크로 나가지 않고 기기에 담겼다가 읽은 뒤 지워지고 주소가 정리됨, 창을 닫아도 "What you shared is ready to read" 막대로 남음.
+  - 확인하지 못한 것: 실제 안드로이드 기기의 공유 메뉴, 폴더를 연결한 상태의 새 파일 막대, 오래된 기록 카드 화면(시험으로만 확인).
+  - 서비스 워커 없이 `/share-in`에 POST하면 서버는 404를 돌려준다(본문을 저장하지 않는다).
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261210a-20261210-062102.tgz --no-same-owner && rm site_en/assets/ror-auto.js`.
