@@ -2,9 +2,9 @@
    Everything here runs on this device from its own records; the page part below makes one request (the alerts sent to this device). */
 (function(root,factory){if(typeof module==='object'&&module.exports){module.exports=factory();}else{root.RORWeek=factory();}})(typeof self!=='undefined'?self:this,function(){
   var DAY=86400000,HOUR=3600000;
-  var POINTS_URL='/assets/hotspot-points.js?v=20261210a';   /* this site's points file; '' on a site without one: then no switch and no offer card */
+  var POINTS_URL='/assets/hotspot-points.js?v=20261210b';   /* this site's points file; '' on a site without one: then no switch and no offer card */
   var VISIT_MAX_ACCURACY=100,GEO_OPTS={enableHighAccuracy:true,maximumAge:30000,timeout:60000};
-  var HIST_DAYS=400,VISIT_DAYS=90,WEEK_DAYS=7,BASE_MAX_DAYS=60,MAX_CARDS=7,MAX_PLACES=3,R_EARTH=6371000,FRESH_DAYS_UNTIL=60,MONTH_DAYS=30;
+  var HIST_DAYS=400,VISIT_DAYS=90,WEEK_DAYS=7,BASE_MAX_DAYS=60,MAX_CARDS=8,KM_TO_MI=0.621371,MAX_PLACES=3,R_EARTH=6371000,FRESH_DAYS_UNTIL=60,MONTH_DAYS=30;
 
   /* staywith.tech: the risky places are U.S. crash hotspots (hotspot-points.js): kind 'fatal' (NHTSA FARS 2020–2024),
      'ksi' (Chicago, San Francisco, Austin, Washington DC, Denver, Seattle: serious or fatal, 2023–2025) or 'inj' (New York City: injury, 2023–2025) */
@@ -13,7 +13,7 @@
       area:{M1:'건강',M2:'사고',M3:'교통',M4:'돈',M5:'집',M6:'범죄·보안',M7:'재해·환경',M8:'마음·관계',M9:'법·제도'},
       crash:{fatal:'사망 사고 {n}건 (2020–2024년)',ksi:'중상·사망 사고 {n}건 (2023–2025년)',inj:'부상 사고 {n}건 (2023–2025년)'},
       crashOne:{fatal:'사망 사고 {n}건 (2020–2024년)',ksi:'중상·사망 사고 {n}건 (2023–2025년)',inj:'부상 사고 {n}건 (2023–2025년)'},
-      k:{index:'지수',risky:'위험한 곳',local:'우리 동네 특보',family:'가족',mine:'내 할 일',goal:'이번 주 목표',fresh:'내 기록'},
+      k:{index:'지수',risky:'위험한 곳',local:'우리 동네 특보',family:'가족',mine:'내 할 일',goal:'이번 주 목표',fresh:'내 기록',drive:'운전'},
       today:'오늘',
       start:'기록을 시작했어요. 다음 주부터 비교해요',
       same:'지수 {v}, 그대로예요',
@@ -39,6 +39,10 @@
       mineTitle:'이번 주 담은 일 {a}개, 한 일 {b}개',
       mineBody:'이번 주 담은 일 {a}개, 한 일 {b}개예요',
       streak:'연속 {n}주',
+      driveTitle:'이번 주 운전 {n}번을 기록했어요',driveTitleOne:'이번 주 운전 1번을 기록했어요',
+      driveBody:'{km} km. 급제동 {b}번, 급가속 {a}번, 급출발 {s}번, 시속 130km 초과 {m}분. 속도로 센 이 사이트의 자체 기준이며 보험사 점수가 아니에요.',
+      driveNoneTitle:'이번 주에 기록한 운전이 없어요',driveNoneBody:'출발하기 전에 “Start a drive”를 누르세요. 시각과 속도가 이 휴대폰에 남고, 달린 경로는 저장하지 않아요. 사고 다발 지점 기록을 켜 두었다면 지나간 지점도 함께 적혀요.',
+      driveWebTitle:'운전 기록은 앱에서 해요',driveWebBody:'웹에서는 이 사이트가 열려 있는 동안만 동작해서 운전을 기록할 수 없어요. Stay With 앱은 화면이 꺼져 있어도 급제동·급가속·급출발·과속을 기록해요. 앱은 아직 앱 스토어에 없어요.',
       freshTitle:'확인한 지 오래된 기록이 있어요',
       freshLine:'{name}: {n}개월 전에 확인했어요',
       freshLineDays:'{name}: {n}일 전에 확인했어요',
@@ -57,7 +61,7 @@
       area:{M1:'Health',M2:'Accidents',M3:'Driving',M4:'Money',M5:'Home',M6:'Crime',M7:'Disaster',M8:'Mind',M9:'Legal'},
       crash:{fatal:'{n} fatal crashes 2020–2024',ksi:'{n} serious or fatal crashes 2023–2025',inj:'{n} injury crashes 2023–2025'},
       crashOne:{fatal:'{n} fatal crash 2020–2024',ksi:'{n} serious or fatal crash 2023–2025',inj:'{n} injury crash 2023–2025'},
-      k:{index:'Index',risky:'Risky places',local:'Local alerts',family:'Family',mine:'My to-do',goal:'This week’s goal',fresh:'My records'},
+      k:{index:'Index',risky:'Risky places',local:'Local alerts',family:'Family',mine:'My to-do',goal:'This week’s goal',fresh:'My records',drive:'Driving'},
       today:'today',
       start:'Recording has started. We compare from next week',
       same:'Index {v}, unchanged',
@@ -83,6 +87,10 @@
       mineTitle:'Added {a}, done {b} this week',
       mineBody:'You added {a} and finished {b} this week',
       streak:'{n}-week streak',
+      driveTitle:'{n} drives recorded this week',driveTitleOne:'1 drive recorded this week',
+      driveBody:'{mi} miles. Hard brakes {b}, hard accelerations {a}, hard starts {s}, over 80 mph {m} min. Counted from speed by this site’s own rule, not an insurer’s.',
+      driveNoneTitle:'No drives recorded this week',driveNoneBody:'Tap “Start a drive” before you set off. Time and speed are kept on this phone; your route is not stored. If your crash-hotspot record is on, the hotspots you pass are noted too.',
+      driveWebTitle:'Driving records are made in the app',driveWebBody:'On the web, this site works only while it is open, so it cannot record a drive. The Stay With app records hard braking, hard acceleration, hard starts and speeding while your screen is off. The app is not in the app stores yet.',
       freshTitle:'Some of your records are getting old',
       freshLine:'Your {name} was confirmed {n} months ago',
       freshLineDays:'Your {name} was confirmed {n} days ago',
@@ -219,6 +227,15 @@
     if(!r)return null;
     return {k:w.k.goal,v:fill(w.streak,{n:goal.count||0}),t:(ko&&r.ko)||r.en,d:r.org,goal:{id:r.id,done:!!goal.done}};
   }
+  /* driving (from RORDrive): on the web a notice that drives are recorded by the app; in the app this week's counts */
+  function driveCard(dr,w){
+    if(!dr)return null;
+    if(!dr.app)return {k:w.k.drive,t:w.driveWebTitle,d:w.driveWebBody,drive:true};
+    var x=dr.week;
+    if(!x||!x.drives)return {k:w.k.drive,t:w.driveNoneTitle,d:w.driveNoneBody,drive:true};
+    return {k:w.k.drive,v:String(x.drives),t:x.drives===1?w.driveTitleOne:fill(w.driveTitle,{n:x.drives}),
+      d:fill(w.driveBody,{mi:Math.round(x.km*KM_TO_MI),km:Math.round(x.km),b:x.hardBrake,a:x.hardAccel,s:x.hardStart,m:x.speedingMinutes}),drive:true};
+  }
   /* values confirmed long ago (from RORAuto.staleItems): one line each. Under two months the age is said in days. */
   function freshCard(items,w){
     var lines=(items||[]).filter(function(x){return x&&w.freshName[x.field]&&x.days>0;}).map(function(x){
@@ -251,6 +268,7 @@
     cards.push(mineCard(o.list,now,w));
     cards.push(goalCard(o.goal,ko,w));
     cards.push(freshCard(o.fresh,w));
+    cards.push(driveCard(o.drive,w));
     return cards.filter(Boolean).slice(0,MAX_CARDS);
   }
 
@@ -310,7 +328,7 @@
     function cards(alerts){
       var pts=win.RORHotspotPoints;
       var cs=buildCards({hist:sealed.get('hist'),visits:sealed.get('visits'),visitsOn:visitsIsOn(),points:(pts&&pts.p)||null,alerts:alerts||[],list:state.list||[],
-        goal:streakGoal(),fresh:fresh(),now:Date.now(),ko:KO,hasScore:hasScore()});
+        goal:streakGoal(),fresh:fresh(),drive:win.RORDrive?{app:win.RORDrive.available(),week:win.RORDrive.week(Date.now())}:null,now:Date.now(),ko:KO,hasScore:hasScore()});
       return cs.some(function(c){return c.ex;})?cs:filterOffer(cs,{pointsOk:!!POINTS_URL,closed:ls(OFFER_KEY)===true});
     }
 
@@ -359,7 +377,7 @@
 
     function openSummary(){
       if(state.locked&&win.RORLabs.openUnlock){win.RORLabs.openUnlock(openSummary);return Promise.resolve();}
-      return record().then(function(){return Promise.all([fetchAlerts(),visitsFlag()?loadPoints():null,win.RORFiles&&win.RORFiles.records?win.RORFiles.records().catch(function(){return null;}):null]);}).then(function(r){
+      return record().then(function(){return Promise.all([fetchAlerts(),visitsFlag()?loadPoints().then(function(p){return drainDriveHits().then(function(){return p;},function(){return p;});}):null,win.RORFiles&&win.RORFiles.records?win.RORFiles.records().catch(function(){return null;}):null]);}).then(function(r){
         var al=r[0],cs=cards(al),vs=cs.map(function(c,i){return view(c,i,cs.length);});
         win.RORLabs.openStories(0,vs,{title:P.title,decorate:decorate});
       });
@@ -417,12 +435,27 @@
     function visitsOn(){
       if(!POINTS_URL||!geo)return Promise.resolve(false);
       return new Promise(function(res){
-        geo.getCurrentPosition(function(){ls(VISIT_KEY,true);watchStart();res(true);},function(){I.toast(P.noPos);res(false);},{maximumAge:60000,timeout:20000});
+        geo.getCurrentPosition(function(){ls(VISIT_KEY,true);watchStart();syncDrive();res(true);},function(){I.toast(P.noPos);res(false);},{maximumAge:60000,timeout:20000});
       });
     }
-    function visitsOff(){ls(VISIT_KEY,null);watchStop();}
+    function visitsOff(){ls(VISIT_KEY,null);watchStop();syncDrive();}
+    /* inside the app: while the switch is on, the app counts hotspots passed on a recorded drive with the same points and
+       the same rule (ror-drive.js); what it counted is added to the same sealed list once the vault is open */
+    function syncDrive(){
+      var Dr=win.RORDrive;
+      if(!Dr||!Dr.available||!Dr.available())return Promise.resolve();
+      if(!visitsFlag()){if(Dr.clearHits)Dr.clearHits();return Promise.resolve(Dr.setHotspots([],0)).catch(function(){});}
+      return loadPoints().then(function(pts){return pts?Dr.setHotspots(pts.p,(pts.meta&&pts.meta.radius)||100):null;}).catch(function(){});
+    }
+    function drainDriveHits(){
+      var Dr=win.RORDrive,pts=win.RORHotspotPoints,hits=Dr&&Dr.takeHits?Dr.takeHits():[];
+      if(!hits.length||!pts||state.locked)return Promise.resolve();
+      var byId={};pts.p.forEach(function(p){byId[p[0]]=p;});
+      return Promise.resolve(sealed.update('visits',function(v){return hits.reduce(function(acc,h){return byId[h.id]?addVisit(acc,byId[h.id],h.at):acc;},v);})).then(function(){Dr.clearHits();});
+    }
     doc.addEventListener('visibilitychange',function(){if(doc.visibilityState==='visible')watchStart();else watchStop();});
     watchStart();
+    syncDrive();
 
     pure.visitsOn=visitsOn;
     pure.visitsOff=visitsOff;

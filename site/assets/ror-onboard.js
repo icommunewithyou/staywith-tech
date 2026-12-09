@@ -875,6 +875,7 @@
   function wipeLocalStores(){
     var quiet=function(p){return Promise.resolve(p).catch(function(){});},jobs=[];
     try{
+      if(window.RORDrive&&window.RORDrive.wipe)jobs.push(window.RORDrive.wipe());else try{localStorage.removeItem('ror-drive');}catch(e){}
       if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)jobs.push(navigator.serviceWorker.getRegistration().then(function(reg){return reg&&reg.pushManager?reg.pushManager.getSubscription():null;}).then(function(sub){if(!sub)return null;quiet(wipeSend('/push/unsubscribe',{endpoint:sub.endpoint}));return sub.unsubscribe();}));
       if(navigator.storage&&navigator.storage.getDirectory)jobs.push(navigator.storage.getDirectory().then(function(dir){return dir.removeEntry('ror',{recursive:true});}));
       if(window.caches)jobs.push(caches.delete('ror-share'));   /* something shared from another app and never read */
