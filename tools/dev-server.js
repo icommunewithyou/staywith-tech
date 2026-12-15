@@ -28,7 +28,7 @@ function passToApi(req, res) {
   out.on('error', (e) => { res.writeHead(502); res.end(JSON.stringify({ error: 'preview api: ' + e.message })); });
   req.pipe(out);
 }
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain', '.xml': 'application/xml' };
 
 /* "Pass it on" in the preview: same module as production, kept in a throwaway folder; the operator key here is the word "preview" */

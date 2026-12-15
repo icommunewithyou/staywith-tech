@@ -62,7 +62,47 @@ test('covering paints over every pixel of the box with a few flat blocks', () =>
 test('the cover-up says what it could not do, in both languages', () => {
   for (const lang of ['en', 'ko']) for (const k of ['looking', 'found', 'noFaces', 'failed', 'how', 'remove', 'draw', 'add', 'keys']) assert.ok(R.TEXT[lang][k], lang + ' ' + k);
   assert.match(R.TEXT.en.how, /drag over it/);
-  assert.match(R.TEXT.en.noFaces, /cannot find faces/);
+  assert.match(R.TEXT.en.noFaces, /could not be looked for/);
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'assets', 'ror-redact.js'), 'utf8');
   assert.ok(!/innerHTML|console\.log/.test(js));
+});
+
+test('every file the face finder needs is in the repository with the recorded hash', () => {
+  const crypto = require('crypto');
+  const FACE = path.join(__dirname, '..', '..', 'site', 'assets', 'face');
+  const rows = fs.readFileSync(path.join(FACE, 'SOURCES.md'), 'utf8').split('\n').filter(l => /^\| [a-z]/.test(l)).map(l => l.split('|').map(c => c.trim()));
+  assert.deepStrictEqual(rows.map(r => r[1]), ['vision_bundle.esm.js', 'wasm/vision_wasm_internal.js', 'wasm/vision_wasm_internal.wasm', 'blaze_face_short_range.tflite']);
+  rows.forEach(r => { const b = fs.readFileSync(path.join(FACE, r[1])); assert.strictEqual(b.length, +r[2], r[1]); assert.strictEqual(crypto.createHash('sha256').update(b).digest('hex'), r[3], r[1]); });
+  assert.ok(fs.existsSync(path.join(FACE, 'LICENSE')) && fs.existsSync(path.join(FACE, 'NOTICE')));
+});
+
+test('the face finder comes only from this site, and the site does not let its files talk to another server', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'assets', 'ror-redact.js'), 'utf8');
+  assert.deepStrictEqual(R.FACE_PATHS, { bundle: '/assets/face/vision_bundle.esm.js', loader: '/assets/face/wasm/vision_wasm_internal.js', binary: '/assets/face/wasm/vision_wasm_internal.wasm', model: '/assets/face/blaze_face_short_range.tflite' });
+  assert.ok(!/https?:\/\//.test(js.replace(/\/\*[\s\S]*?\*\//g, '')), 'no outside address in the code');
+  const caddy = fs.readFileSync(path.join(__dirname, '..', '..', 'kvm4_config', 'Caddyfile'), 'utf8');
+  const connect = /connect-src ([^;]*);/.exec(caddy)[1];
+  assert.strictEqual(connect, "'self' https://nominatim.openstreetmap.org", 'the logging address inside the bundle is not allowed');
+});
+
+test('a photo is looked over whole, in nine overlapping halves and in 49 overlapping quarters, so a small face far away is seen larger', () => {
+  const tiles = R.faceTiles(1600, 1200);
+  assert.strictEqual(tiles.length, 1 + 9 + 49);
+  assert.deepStrictEqual(tiles[10], { x: 0, y: 0, w: 400, h: 300 });
+  assert.deepStrictEqual(tiles[11], { x: 200, y: 0, w: 400, h: 300 });
+  assert.deepStrictEqual(tiles[58], { x: 1200, y: 900, w: 400, h: 300 });
+  assert.deepStrictEqual(tiles[0], { x: 0, y: 0, w: 1600, h: 1200 });
+  assert.deepStrictEqual(tiles[1], { x: 0, y: 0, w: 800, h: 600 });
+  assert.deepStrictEqual(tiles[5], { x: 400, y: 300, w: 800, h: 600 });
+  assert.deepStrictEqual(tiles[9], { x: 800, y: 600, w: 800, h: 600 });
+  assert.deepStrictEqual(R.faceTiles(300, 200), [{ x: 0, y: 0, w: 300, h: 200 }], 'a small picture is looked at once');
+  /* a face found in a part is put back where it is in the whole picture */
+  assert.deepStrictEqual(R.faceBox({ originX: 100, originY: 50, width: 40, height: 40 }, { x: 400, y: 300, w: 800, h: 600 }, 1600, 1200), { x: 490, y: 340, w: 60, h: 60, kind: 'face' });
+  assert.strictEqual(R.faceBox(null, { x: 0, y: 0, w: 10, h: 10 }, 100, 100), null);
+});
+
+test('one face found several times is covered once', () => {
+  const a = { x: 100, y: 100, w: 100, h: 100, kind: 'face' }, same = { x: 105, y: 98, w: 100, h: 104, kind: 'face' }, other = { x: 400, y: 100, w: 100, h: 100, kind: 'face' }, edge = { x: 180, y: 100, w: 100, h: 100, kind: 'face' };
+  assert.deepStrictEqual(R.distinct([a, same, other, edge]), [a, other, edge]);
+  assert.deepStrictEqual(R.distinct([]), []);
 });

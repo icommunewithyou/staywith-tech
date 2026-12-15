@@ -1,6 +1,6 @@
 /* ROR Labs — covering what should not be in a public photo, on this device, before it is sent anywhere:
    house numbers (found with the text reader already kept on this site under /assets/ocr/) and faces (found with the
-   browser's own face finder where it has one). What is found is only a start: the person sees every photo with the
+   face finder kept on this site under /assets/face/, or the browser's own where that one cannot start). What is found is only a start: the person sees every photo with the
    covered areas marked, can drag over anything that was missed and tap a cover to take it away.
    A cover is one flat colour (the area's own average), painted into the picture itself: nothing under it is sent.
    window.RORRedact: find(canvas) → Promise<{boxes, faces, numbers}>, editor(canvas, boxes, lang) → {node, boxes()}, apply(canvas, boxes). */
@@ -11,6 +11,11 @@
 })(typeof window !== 'undefined' ? window : this, function (win) {
   'use strict';
   var OCR = '/assets/ocr/';
+  var FACE_PATHS = { bundle: '/assets/face/vision_bundle.esm.js', loader: '/assets/face/wasm/vision_wasm_internal.js', binary: '/assets/face/wasm/vision_wasm_internal.wasm', model: '/assets/face/blaze_face_short_range.tflite' };
+  var FACE_MIN = 0.4;           /* the finder's own 0–1 score; a cover too many is only one tap to remove */
+  var SAME_SHARE = 0.5;         /* two boxes sharing this much of their joint area are one face */
+  var TILE_SPLITS = [2, 4];
+  var TILE_FROM = 640;          /* a picture with a side this long is also looked over in parts */
   var MIN_CONF = 60;            /* the reader's own 0–100 score; below this a "number" is more often a crack or a shadow */
   var WORD_MAX = 8;
   var GROW_NUMBER = 0.3, GROW_FACE = 0.25;
@@ -24,7 +29,7 @@
     en: {
       looking: function (i, n) { return 'Looking for faces and house numbers in photo ' + i + ' of ' + n + '…'; },
       found: function (n) { return n === 0 ? 'Nothing was covered automatically.' : n === 1 ? '1 area was covered automatically.' : n + ' areas were covered automatically.'; },
-      noFaces: 'This browser cannot find faces by itself. Cover any face yourself.',
+      noFaces: 'Faces could not be looked for on this device. Cover any face yourself.',
       failed: 'The automatic check did not run. Cover faces and house numbers yourself.',
       how: 'Check every photo. To cover a face, a house number or a licence plate, press “Cover an area” and drag over it. Tap a cover to remove it.',
       draw: 'Cover an area', drawing: 'Drag on the photo', add: 'Add a cover in the middle', keys: 'Cover. Arrow keys move it, Shift and arrow keys change its size, Enter removes it.',
@@ -33,7 +38,7 @@
     ko: {
       looking: function (i, n) { return '사진 ' + n + '장 중 ' + i + '번째에서 얼굴과 번지수를 찾는 중…'; },
       found: function (n) { return n === 0 ? '자동으로 가린 곳이 없어요.' : '자동으로 ' + n + '곳을 가렸어요.'; },
-      noFaces: '이 브라우저는 얼굴을 스스로 찾지 못해요. 얼굴은 직접 가려 주세요.',
+      noFaces: '이 기기에서는 얼굴을 찾아보지 못했어요. 얼굴은 직접 가려 주세요.',
       failed: '자동 확인이 되지 않았어요. 얼굴과 번지수를 직접 가려 주세요.',
       how: '사진을 모두 확인해 주세요. 얼굴, 번지수, 번호판을 가리려면 “가릴 곳 그리기”를 누르고 그 위를 끌어 주세요. 가린 곳을 누르면 지워져요.',
       draw: '가릴 곳 그리기', drawing: '사진 위를 끌어 주세요', add: '가운데에 가림 추가', keys: '가림. 방향키로 옮기고, Shift와 방향키로 크기를 바꾸고, Enter로 지워요.',
@@ -84,9 +89,39 @@
       ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     }
   }
+  /* the whole picture, then half-size and quarter-size parts, each row and column overlapping the next by half: the finder
+     is made for faces that fill much of what it sees, and a face on a seam is whole in the neighbouring part */
+  function faceTiles(w, h) {
+    var all = [{ x: 0, y: 0, w: w, h: h }];
+    if (Math.max(w, h) < TILE_FROM) return all;
+    TILE_SPLITS.forEach(function (n) {
+      var tw = Math.round(w / n), th = Math.round(h / n), steps = 2 * n - 1;
+      for (var r = 0; r < steps; r++) for (var c = 0; c < steps; c++) all.push({ x: Math.round(c * (w - tw) / (steps - 1)), y: Math.round(r * (h - th) / (steps - 1)), w: tw, h: th });
+    });
+    return all;
+  }
+  /* a face found inside a part, as a cover in the whole picture */
+  function faceBox(b, tile, w, h) {
+    if (!b || !tile) return null;
+    var g = grow({ x: tile.x + b.originX, y: tile.y + b.originY, w: b.width, h: b.height }, w, h, GROW_FACE);
+    return g ? { x: g.x, y: g.y, w: g.w, h: g.h, kind: 'face' } : null;
+  }
+  /* the parts overlap, so one face is often found more than once: a box that mostly lies on one already kept is dropped */
+  function distinct(boxes) {
+    var kept = [];
+    boxes.forEach(function (b) {
+      var isRepeat = kept.some(function (k) {
+        var w = Math.min(k.x + k.w, b.x + b.w) - Math.max(k.x, b.x), h = Math.min(k.y + k.h, b.y + b.h) - Math.max(k.y, b.y);
+        if (w <= 0 || h <= 0) return false;
+        return w * h >= SAME_SHARE * (k.w * k.h + b.w * b.h - w * h);
+      });
+      if (!isRepeat) kept.push(b);
+    });
+    return kept;
+  }
   function apply(canvas, boxes) { var ctx = canvas.getContext('2d'); (boxes || []).forEach(function (b) { cover(ctx, b); }); }
 
-  var api = { TEXT: TEXT, numberWord: numberWord, wordsOf: wordsOf, grow: grow, numberBoxes: numberBoxes, cover: cover, apply: apply };
+  var api = { TEXT: TEXT, FACE_PATHS: FACE_PATHS, faceTiles: faceTiles, faceBox: faceBox, distinct: distinct, numberWord: numberWord, wordsOf: wordsOf, grow: grow, numberBoxes: numberBoxes, cover: cover, apply: apply };
   var doc = win && win.document;
   if (!doc || !doc.createElement) return api;
 
@@ -109,12 +144,44 @@
     loading.catch(function () { loading = null; });
     return loading;
   }
-  function done() { var w = worker; worker = null; loading = null; if (w) Promise.resolve(w.terminate()).catch(function () { /* it is gone either way */ }); }
+  var finding = null;
+  function done() {
+    var w = worker; worker = null; loading = null; if (w) Promise.resolve(w.terminate()).catch(function () { /* it is gone either way */ });
+    var f = finding; finding = null; if (f) f.then(function (d) { d.close(); }).catch(function () { /* it never started */ });
+  }
+  /* the face finder: its code, its engine and its model all come from this site */
+  function finder() {
+    if (!finding) {
+      finding = within(import(FACE_PATHS.bundle).then(function (m) {
+        return m.FaceDetector.createFromOptions({ wasmLoaderPath: FACE_PATHS.loader, wasmBinaryPath: FACE_PATHS.binary },
+          { baseOptions: { modelAssetPath: FACE_PATHS.model, delegate: 'CPU' }, runningMode: 'IMAGE', minDetectionConfidence: FACE_MIN });
+      }), READ_MS);
+      finding.catch(function () { finding = null; });
+    }
+    return finding;
+  }
+  function part(canvas, t) {
+    if (t.w === canvas.width && t.h === canvas.height) return canvas;
+    var c = doc.createElement('canvas'); c.width = t.w; c.height = t.h;
+    c.getContext('2d').drawImage(canvas, t.x, t.y, t.w, t.h, 0, 0, t.w, t.h);
+    return c;
+  }
+  function facesHere(canvas) {
+    return finder().then(function (d) {
+      var out = [];
+      faceTiles(canvas.width, canvas.height).forEach(function (t) {
+        var r = d.detect(part(canvas, t));
+        ((r && r.detections) || []).forEach(function (x) { var b = faceBox(x && x.boundingBox, t, canvas.width, canvas.height); if (b) out.push(b); });
+      });
+      return distinct(out);
+    });
+  }
   function numbersIn(canvas) {
     return reader().then(function (w) { return within(w.recognize(canvas, {}, { blocks: true }), READ_MS); })
       .then(function (r) { return numberBoxes(wordsOf(r && r.data), canvas.width, canvas.height); });
   }
-  function facesIn(canvas) {
+  function facesIn(canvas) { return facesHere(canvas).then(null, function () { return browserFaces(canvas); }); }
+  function browserFaces(canvas) {
     if (typeof win.FaceDetector !== 'function') return Promise.resolve(null);
     return Promise.resolve().then(function () { return new win.FaceDetector({ fastMode: false, maxDetectedFaces: 20 }).detect(canvas); })
       .then(function (list) {

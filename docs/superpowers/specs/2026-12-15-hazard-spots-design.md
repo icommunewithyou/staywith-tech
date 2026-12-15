@@ -209,3 +209,11 @@ The owner asked that faces and building numbers be covered automatically when a 
 - Page: each screen has its own address (Back works); a second try at posting does not send photos again; a photo that comes out too large is saved again with less detail; drawing a cover with a finger starts only after "Cover an area", and "Add a cover in the middle" plus arrow keys work without dragging; without the cover-up script no photo is taken.
 - Photos are cached by browsers for 5 minutes, not a day.
 - Not changed, known: a blocked person can register a new ID; the site's own Content-Security-Policy header replaces the stricter one the photo route sends (the photo is still served as an image only); "most agreed" paging can skip or repeat a spot when counts change between pages; the first-flag e-mail is at most one an hour for all spots together.
+
+## 12. Face finder added, December 15, 2026 (owner approved the download)
+
+- Files under `site/assets/face/` (see `SOURCES.md` there): Google MediaPipe tasks-vision 1.4.0 (bundle 156 KB, engine 14.8 MB, about 4.2 MB compressed) and the BlazeFace short-range model (230 KB). Loaded only when a photo is chosen.
+- Each photo is looked over whole, in nine overlapping half-size parts and in 49 overlapping quarter-size parts (about 0.3 s more per photo on the test computer), so a face that is small in the picture is seen larger; repeats of one face are merged. The browser's own finder is used only if this one cannot start.
+- The bundle contains a client for a Google logging address and tries to use it. The site's `connect-src` blocks it (seen blocked in the preview; a test pins the policy).
+- The bundle is stored as `vision_bundle.esm.js` because the live web server does not serve `.mjs` as a script.
+- Measured in the preview: drawn faces about 180, 105 and 63 px wide in a 1600 px picture were found; the 180 px one was checked covered in the uploaded file. Not measured: real photographs, faces turned away, far away or partly hidden.
