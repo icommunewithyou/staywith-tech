@@ -553,3 +553,20 @@
 - 알고 남긴 것: 차단된 사람이 새 ID로 다시 올릴 수 있다. 사진 응답의 더 엄격한 보안 헤더는 사이트 공통 헤더로 바뀐다(사진은 이미지로만 보인다). "동의 많은 순"은 넘기는 사이 숫자가 바뀌면 글이 빠지거나 겹칠 수 있다.
 - 시험: `node --test tools/us` 1205개 통과.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261215a-20261215-132041.tgz --no-same-owner && rm site_en/hazards.html site_en/hazards-admin.html site_en/assets/ror-hazards.js site_en/assets/ror-redact.js site_en/assets/hazards-admin.js api/hazards.js && docker restart ror_api_en`. 올라온 글과 사진(`data_en/hazards.json`, `data_en/hazards/`)은 그대로 남는다.
+
+## 배포 기록 (2026-12-15, 스물다섯 번째) — 위험한 곳 사진의 얼굴 자동 가리기(20261215b)
+
+- 커밋 `1e25ef4`. 올린 파일 21개(모두 `site/` → `site_en/`). `api/`는 바꾸지 않았고 컨테이너도 다시 켜지 않았다.
+  - 새 폴더 `assets/face/`(7개): `vision_bundle.esm.js`, `wasm/vision_wasm_internal.js`, `wasm/vision_wasm_internal.wasm`(14.8MB, 전송 시 약 4.4MB), `blaze_face_short_range.tflite`, `LICENSE`, `NOTICE`, `SOURCES.md`(출처와 해시). 구글 MediaPipe tasks-vision 1.4.0과 BlazeFace 모델을 그대로 옮긴 것(Apache-2.0).
+  - 바뀐 파일: `assets/ror-redact.js`(얼굴 찾기: 사진 전체 + 절반 크기 9조각 + 4분의 1 크기 49조각, 겹친 결과 합치기), `privacy.html`(문장 하나), `sw.js`·`assets/ror-week.js`와 나머지 html 10개(버전만).
+  - 버전 `20261215b`, 캐시 `staywith-v54`.
+- 꾸러미 이름: 서버 nginx가 `.mjs`를 스크립트로 내보내지 않아 `vision_bundle.mjs`를 내용 그대로 `vision_bundle.esm.js`로 저장했다.
+- 꾸러미 안에 구글 기록 주소(`odml.pa.googleapis.com`)로 보내려는 코드가 있고 실행 중에 실제로 시도한다. 사이트 CSP `connect-src`가 막는다. 이 값이 바뀌면 `tools/us/redact.test.js`가 실패한다. `connect-src`를 넓힐 때는 이 점을 먼저 볼 것.
+- 올리기 전: 서버의 기존 파일 14개가 모두 직전 커밋 `b3ecd6f`와 같았다(`assets/face/`는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261215b-20261215-132940.tgz`(600, `/root/ror_sites` 기준 경로, 파일 14개).
+- 올린 뒤:
+  - 서버 파일 21개의 해시가 커밋 `1e25ef4`와 같다.
+  - `/api/health` 200, 첫 화면 `?v=` 26곳이 모두 `20261215b`, 캐시 `staywith-v54`. 얼굴 파일 4개 200(스크립트는 `application/javascript`, 엔진은 `application/wasm`).
+  - 실제 사이트 브라우저: 그린 얼굴 3개(1600px 사진에서 폭 180·105·63px)를 모두 찾았다(파일을 처음 받는 것까지 4.1초). 구글 주소로 나간 요청 없음(콘솔에 CSP 차단 기록).
+- 확인하지 못한 것: 진짜 사람 사진, 옆모습·가려진 얼굴·아주 먼 얼굴, 실제 휴대폰의 속도와 메모리, 실제 사이트에서 글 올리기. 번지수 자동 가리기는 여전히 놓칠 때가 있다.
+- 시험: `node --test tools/us` 1209개 통과.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261215b-20261215-132940.tgz --no-same-owner && rm -r site_en/assets/face`.
