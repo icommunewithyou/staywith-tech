@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script>(function(){try{var t=localStorage.getItem('ror-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hazard spots · ROR Labs</title>
+<meta name="description" content="Dangerous places people have seen, with photos and the exact spot, counted per county. Public to read.">
+<link rel="canonical" href="https://staywith.tech/hazards.html">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261215a">
+<style>
+.hz{max-width:760px;margin:0 auto;padding:40px 20px 24px;line-height:1.6;display:grid;gap:16px}
+.hz h1{font-family:Sora,var(--kr);font-size:clamp(30px,6vw,44px);letter-spacing:-.03em;line-height:1.1;margin:0}
+.hz h2{font-size:20px;margin:8px 0 0}
+.hz h3{font-size:15px;margin:8px 0 4px}
+#hz-app{display:grid;gap:16px}
+.hz-911{font-weight:800;border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin:0}
+.hz-lead{font-size:17px;color:var(--muted);margin:0;max-width:62ch}
+.hz-note,.hz-meta,.hz-totals{font-size:14px;color:var(--muted);margin:0}
+.hz-totals{color:var(--ink);font-weight:700}
+.hz-warn{margin:0;font-size:14px;font-weight:700}
+.hz-status{min-height:1.5em;font-weight:700;margin:0}
+.hz-btn{font:inherit;font-weight:700;font-size:14px;border-radius:999px;padding:9px 16px;min-height:44px;border:2px solid var(--navy);background:transparent;color:var(--navy);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-self:start}
+.hz-btn.go{background:var(--navy);color:#fff}
+.hz-btn.quiet{border-color:var(--line);color:var(--muted)}
+.hz-btn[aria-pressed="true"]{background:var(--navy-soft)}
+.hz-btn:disabled{opacity:.5;cursor:default}
+.hz-link{font:inherit;font-weight:700;background:none;border:0;padding:0;min-height:44px;color:var(--navy);cursor:pointer;text-decoration:underline;justify-self:start;text-align:left}
+.hz-btn:focus-visible,.hz-link:focus-visible,.hz select:focus-visible,.hz input:focus-visible,.hz textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.hz-filters{display:flex;gap:12px;flex-wrap:wrap}
+.hz-f,.hz-field{display:grid;gap:6px;font-size:13px;font-weight:700}
+.hz select,.hz input[type=text],.hz textarea{font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+.hz-list{display:grid;gap:14px}
+.hz-card,.hz-form,.hz-rank,.hz-county{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;gap:10px}
+.hz-shots{display:grid;gap:8px}
+.hz-shots img{width:100%;max-height:420px;object-fit:cover;border-radius:12px;background:var(--surface-2)}
+.hz-head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px}
+.hz-kind{font-weight:800}
+.hz-fixed{font-weight:800;border:1px solid var(--ink);border-radius:999px;padding:1px 10px}
+.hz-day{color:var(--muted);margin-left:auto}
+.hz-text{margin:0;overflow-wrap:anywhere}
+.hz-acts,.hz-row{display:flex;gap:8px;flex-wrap:wrap}
+.hz-row input{flex:1;min-width:200px}
+.hz-rank-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.hz-rank ol{margin:0;padding-left:22px}
+.hz-n{color:var(--muted);font-size:14px}
+.hz-check{display:flex;gap:10px;align-items:flex-start;font-weight:700;font-size:14px}
+.hz-check input{width:22px;height:22px;margin-top:2px}
+.hz-place{margin:0;font-weight:700;overflow-wrap:anywhere}
+.hz-prep{display:grid;gap:8px}
+.hz-nav{display:flex;align-items:center;gap:16px;max-width:760px;margin:0 auto;padding:20px 20px 0;font-size:14px}
+.hz-nav a{color:var(--ink);text-decoration:none;font-weight:700}
+.hz-nav .home{font-family:Sora,var(--kr);font-weight:800;font-size:18px;margin-right:auto}
+.hz-foot{max-width:760px;margin:0 auto;padding:24px 20px 64px;color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+.hz-foot a{color:var(--muted)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hz-btn.go{color:#141414}}
+:root[data-theme="dark"] .hz-btn.go{color:#141414}
+@media (max-width:560px){.hz-rank-cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hz-nav"><a class="home" href="/">ROR Labs</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></header>
+<main class="hz">
+  <h1 id="hz-title">Hazard spots</h1>
+  <div id="hz-app"></div>
+  <noscript><p>This page needs JavaScript to show the spots.</p></noscript>
+</main>
+<footer class="hz-foot"><span>© 2026 ROR Labs</span><a href="/">Home</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Use</a></footer>
+<script src="/assets/ror-redact.js?v=20261215a" defer></script>
+<script src="/assets/ror-hazards.js?v=20261215a" defer></script>
+</body>
+</html>

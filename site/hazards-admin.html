@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Hazard spots · review</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261215a">
+<style>
+  body{padding:32px 0 80px}
+  .adm{max-width:760px;margin:0 auto;padding:0 20px;display:grid;gap:18px}
+  .adm h1{font-size:26px;font-weight:800}
+  .adm h2{font-size:18px;font-weight:800;margin-top:14px}
+  .adm-key{display:flex;gap:10px;flex-wrap:wrap}
+  .adm-key input{flex:1;min-width:220px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .adm-msg{color:var(--muted);min-height:1.4em}
+  .adm-list{display:grid;gap:12px}
+  .adm-row{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;gap:10px}
+  .adm-k{font-size:12px;font-weight:700;color:var(--muted)}
+  .adm-t{overflow-wrap:anywhere}
+  .adm-p{display:flex;gap:8px;flex-wrap:wrap}
+  .adm-p img{width:160px;height:120px;object-fit:cover;border-radius:10px;background:var(--surface-2)}
+  .adm-b{display:flex;gap:8px;flex-wrap:wrap}
+  .adm-b button{font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;min-height:44px;border:2px solid var(--navy);background:transparent;color:var(--navy);cursor:pointer}
+  .adm-b button.go{background:var(--navy);color:#fff}
+  .adm-b button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .adm-b button.go{color:#141414}}
+  :root[data-theme="dark"] .adm-b button.go{color:#141414}
+</style>
+</head>
+<body>
+<main class="adm">
+  <h1 id="title"></h1>
+  <p class="adm-msg" id="lead"></p>
+  <form class="adm-key" id="keyForm">
+    <input type="password" id="key" autocomplete="off">
+    <button class="btn btn-navy" type="submit" id="openBtn"></button>
+  </form>
+  <p class="adm-msg" id="msg" role="status" aria-live="polite"></p>
+  <h2 id="flaggedH" hidden></h2>
+  <div id="flagged" class="adm-list"></div>
+  <h2 id="recentH" hidden></h2>
+  <div id="recent" class="adm-list"></div>
+  <h2 id="blockedH" hidden></h2>
+  <div id="blocked" class="adm-list"></div>
+</main>
+<script src="/assets/hazards-admin.js?v=20261215a" defer></script>
+</body>
+</html>

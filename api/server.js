@@ -94,6 +94,32 @@ function feedMember(b) {
   return m ? { key: m.key, name: m.name, fresh: Date.now() - m.since < FEED_FRESH_MS } : null;
 }
 function feedAnswer(res, r) { return json(res, r.error ? (FEED_STATUS[r.error] || 400) : 200, r); }
+/* hazard spots (hazards.js): dangerous places people post, public to read. The one request that carries a photo may be larger. */
+const hazards = require('./hazards.js').init(DATA_DIR, { counties: US_COUNTIES });
+const HAZARD_STATUS = { rate: 429, account: 403, consent: 403, blocked: 403, forbidden: 403, own: 403, none: 404, large: 413, save: 500, full: 507 };
+const HAZARD_PHOTO_BODY = 900 * 1024;
+const HAZARD_WRITES = ['/api/hazards', '/api/hazards/photo', '/api/hazards/agree', '/api/hazards/fixed', '/api/hazards/flag', '/api/hazards/delete', '/api/hazards/mine'];
+const HAZARD_SWEEP_MS = 15 * 60 * 1000;
+function hazardAnswer(res, r) { return json(res, r.error ? (HAZARD_STATUS[r.error] || 400) : 200, r); }
+/* nothing hides a flagged spot, so the operator hears of the first flag on one, at most once an hour; the note carries no text and no ID */
+let lastHazardAlert = 0;
+function hazardAlert() {
+  if (!OPERATOR_EMAIL || !mail.configured || Date.now() - lastHazardAlert < ALERT_GAP_MS) return;
+  const before = lastHazardAlert;
+  lastHazardAlert = Date.now();
+  /* a note that did not go out does not use up the hour */
+  const failed = (why) => { lastHazardAlert = before; console.log('hazards: operator note not sent' + why); };
+  mail.send(OPERATOR_EMAIL, 'Hazard spots: something was flagged', 'A hazard spot was flagged. It is still shown. Open the hazard operator page to look at it.')
+    .then(r => { if (!r.sent) failed(''); }, e => failed(' (' + e.message + ')'));
+}
+/* a stored photo, as an image and nothing else: no sniffing, no script, no frame */
+function sendPhoto(res, file) {
+  fs.readFile(file, (err, bytes) => {
+    if (err) return json(res, 404, { error: 'none' });
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': bytes.length, 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'same-site' });
+    res.end(bytes);
+  });
+}
 /* offers from businesses for people who agreed to marketing (offers.js), and enquiries from businesses (inquiry.js) */
 const OFFERS_MIN_COUNT = require('./offers.js').MIN_COUNT;
 const offers = require('./offers.js').init(DATA_DIR);
@@ -110,7 +136,7 @@ function senderOf(b) {
 /* where an alert can reach this browser, when it sends its push address along */
 function pushIdOf(b) { return b && typeof b.endpoint === 'string' && b.endpoint.length < 1024 ? push.idOf(b.endpoint) : undefined; }
 /* a stop request: write everything that is still waiting to disk, then leave */
-function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['feed', feed], ['family', family], ['week', week], ['offers', offers], ['inquiry', inquiry], ['visits', visits]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
+function saveAll() { for (const [name, part] of [['scores', scores], ['accounts', account], ['push', push], ['places', places], ['suggest', suggest], ['feed', feed], ['hazards', hazards], ['family', family], ['week', week], ['offers', offers], ['inquiry', inquiry], ['visits', visits]]) { try { part.flush(); } catch (e) { console.log(name + ': could not save on stop (' + e.message + ')'); } } }
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { saveAll(); setTimeout(() => process.exit(0), 200); });
 const LINK_ROUTES = { '/api/account/link/start': 'linkStart', '/api/account/link/check': 'linkCheck', '/api/account/link/claim': 'linkClaim', '/api/account/devices': 'devices', '/api/account/devices/remove': 'deviceRemove' };
 const LINK_STATUS = { auth: 403, code: 403, proof: 403, token: 403, rate: 429, full: 409 };
@@ -369,6 +395,47 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET' && url.pathname === '/api/feed/admin') return json(res, 200, Object.assign(feed.admin(), { stats: feed.stats() }));
       if (req.method === 'POST' && url.pathname === '/api/feed/decide') return feedAnswer(res, feed.decide(await readBody(req)));
     }
+    /* ---- hazard spots: anyone reads; a signed-up account posts, agrees, marks fixed, flags ---- */
+    if (req.method === 'GET' && url.pathname.startsWith('/api/hazards')) {
+      const q = url.searchParams;
+      if (url.pathname === '/api/hazards') return json(res, 200, hazards.list({ state: q.get('state'), county: q.get('county'), kind: q.get('kind'), open: q.get('open'), sort: q.get('sort'), after: q.get('after') }));
+      if (url.pathname === '/api/hazards/rank') return json(res, 200, hazards.rank({ state: q.get('state') }));
+      const photo = url.pathname.match(/^\/api\/hazards\/photo\/([0-9a-f]{16}\.jpg)$/);
+      if (photo) { const file = hazards.photoFile(photo[1]); return file ? sendPhoto(res, file) : json(res, 404, { error: 'none' }); }
+      if (url.pathname.startsWith('/api/hazards/photo/')) return json(res, 404, { error: 'none' });
+      const sheet = url.pathname.match(/^\/api\/hazards\/county\/([0-9]{5})\.csv$/);
+      if (sheet) {
+        const csv = hazards.csv(sheet[1]);
+        if (csv === null) return json(res, 404, { error: 'none' });
+        res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="hazards-' + sheet[1] + '.csv"', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+        return res.end('\uFEFF' + csv);
+      }
+      const one = url.pathname.match(/^\/api\/hazards\/county\/([^/]+)$/);
+      if (one) { const c = hazards.county(one[1]); return c ? json(res, 200, c) : json(res, 404, { error: 'none' }); }
+    }
+    if (req.method === 'POST' && HAZARD_WRITES.includes(url.pathname)) {
+      if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
+      const isPhoto = url.pathname === '/api/hazards/photo';
+      const b = await readBody(req, isPhoto ? HAZARD_PHOTO_BODY : undefined);
+      const who = feedMember(b);
+      if (!who) return json(res, 403, { error: 'account' });
+      const m = { key: who.key, name: who.name, fresh: who.fresh, ip, agree: b.agree === true, id: b.id };
+      if (isPhoto) return hazardAnswer(res, hazards.addPhoto(m, b.image));
+      if (url.pathname === '/api/hazards') return hazardAnswer(res, hazards.post(Object.assign(m, { kind: b.kind, text: b.text, lat: b.lat, lon: b.lon, county: b.county, photos: b.photos })));
+      if (url.pathname === '/api/hazards/agree') return hazardAnswer(res, hazards.agree(m));
+      if (url.pathname === '/api/hazards/fixed') return hazardAnswer(res, hazards.fixed(m));
+      if (url.pathname === '/api/hazards/delete') return hazardAnswer(res, hazards.remove(m));
+      if (url.pathname === '/api/hazards/mine') return hazardAnswer(res, hazards.mine(m));
+      const r = hazards.flag(m);
+      if (r.first) hazardAlert();
+      /* the flagger is not told whether theirs was the first */
+      return hazardAnswer(res, r.error ? r : { ok: true });
+    }
+    if (url.pathname === '/api/hazards/admin' || url.pathname === '/api/hazards/decide') {
+      if (!operator(req, res, ip)) return;
+      if (req.method === 'GET' && url.pathname === '/api/hazards/admin') return json(res, 200, Object.assign(hazards.admin(), { stats: hazards.stats() }));
+      if (req.method === 'POST' && url.pathname === '/api/hazards/decide') return hazardAnswer(res, hazards.decide(await readBody(req)));
+    }
     /* ---- accounts: ID for the feed + recovery. ID encrypted at rest, no e-mail stored; passphrase only inside the answer-sealed blob ---- */
     if (req.method === 'POST' && url.pathname === '/api/account/check') { const b = await readBody(req); return json(res, 200, account.check(b && b.id)); }
     if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); /* a new ID (not the same browser asking again) counts toward the day's sign-ups from this address */
@@ -381,7 +448,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
     if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const r = account.marketing(Object.assign({}, b, { pushId: pushIdOf(b) })); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/status') { const b = await readBody(req); const r = account.status(b); return json(res, r.error ? 403 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); keep.drop(key); family.forget(key); } return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); hazards.forget(key); keep.drop(key); family.forget(key); } return json(res, r.error ? 403 : 200, r); }
     /* one account on several devices: a signed-in device makes a code, the new device reads the passphrase check and joins */
     /* safekeeping: who is asking is settled first, then the copy is checked for shape and stored, and only then is the account changed. The account's key never leaves the server. */
     if (req.method === 'PUT' && url.pathname === '/api/account/keep') {
@@ -472,6 +539,8 @@ async function weeklyPush() {
     if (sent || failed) console.log('week: ' + JSON.stringify({ sent, failed }));
   } catch (e) { console.log('week push failed: ' + (e && e.message || e)); }
 }
+/* photos that were uploaded and never put on a spot are deleted after an hour */
+setInterval(() => { try { hazards.sweep(); } catch (e) { console.log('hazards: sweep failed (' + (e && e.message || e) + ')'); } }, HAZARD_SWEEP_MS).unref();
 setTimeout(weeklyPush, WEEK_FIRST_MS).unref();
 setInterval(weeklyPush, WEEK_EVERY_MS).unref();
 server.listen(PORT, () => console.log('ror api on ' + PORT + ' · engine ' + E.VERSION));
