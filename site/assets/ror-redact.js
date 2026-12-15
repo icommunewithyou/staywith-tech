@@ -20,7 +20,8 @@
   var READ_SURE = 70, WORD_LETTERS = 3;     /* a line stays uncovered only when read this surely and holding this many letters */
   var TEXT_MAX = 30;                        /* patches read per photo, largest first */
   var LINE_HEIGHT = 64, LINE_MAX_WIDTH = 1600, LINE_PAD = 0.15, GROW_LINE = 0.08;
-  var FACE_MIN = 0.4;           /* the finder's own 0–1 score; a cover too many is only one tap to remove */
+  var FACE_SURE = 0.75, FACE_PAIR = 0.5, FACE_MANY = 0.4;   /* the surest score needed when 1, 2, 3 or more parts found it */
+  var FACE_MIN = 0.3;           /* the finder's own 0–1 score; a cover too many is only one tap to remove */
   var SAME_SHARE = 0.5;         /* two boxes sharing this much of their joint area are one face */
   var TILE_SPLITS = [2, 4];
   var TILE_FROM = 640;          /* a picture with a side this long is also looked over in parts */
@@ -159,9 +160,23 @@
     });
     return kept;
   }
+  /* The finder also "finds" faces in round ornaments and carved stone, usually once and without much certainty. A find is
+     kept when the finder is sure of it, or when overlapping parts of the photo agree on it. The surest box of each is used. */
+  function sureFaces(hits) {
+    var groups = [];
+    hits.filter(function (h) { return h && h.box && isFinite(h.score); })
+      .sort(function (a, b) { return b.score - a.score; })
+      .forEach(function (h) {
+        var mine = groups.filter(function (g) { return distinct([g.best.box, h.box]).length === 1; })[0];
+        if (mine) mine.seen += 1; else groups.push({ best: h, seen: 1 });
+      });
+    return groups.filter(function (g) {
+      return g.best.score >= FACE_SURE || (g.seen >= 2 && g.best.score >= FACE_PAIR) || (g.seen >= 3 && g.best.score >= FACE_MANY);
+    }).map(function (g) { return g.best.box; });
+  }
   function apply(canvas, boxes) { var ctx = canvas.getContext('2d'); (boxes || []).forEach(function (b) { cover(ctx, b); }); }
 
-  var api = { TEXT: TEXT, TEXT_PATHS: TEXT_PATHS, textInputSize: textInputSize, textRegions: textRegions, coverLine: coverLine, sortLines: sortLines, FACE_PATHS: FACE_PATHS, faceTiles: faceTiles, faceBox: faceBox, distinct: distinct, numberWord: numberWord, wordsOf: wordsOf, grow: grow, numberBoxes: numberBoxes, cover: cover, apply: apply };
+  var api = { TEXT: TEXT, TEXT_PATHS: TEXT_PATHS, textInputSize: textInputSize, textRegions: textRegions, coverLine: coverLine, sortLines: sortLines, FACE_PATHS: FACE_PATHS, faceTiles: faceTiles, faceBox: faceBox, distinct: distinct, sureFaces: sureFaces, numberWord: numberWord, wordsOf: wordsOf, grow: grow, numberBoxes: numberBoxes, cover: cover, apply: apply };
   var doc = win && win.document;
   if (!doc || !doc.createElement) return api;
 
@@ -210,9 +225,12 @@
       var out = [];
       faceTiles(canvas.width, canvas.height).forEach(function (t) {
         var r = d.detect(part(canvas, t));
-        ((r && r.detections) || []).forEach(function (x) { var b = faceBox(x && x.boundingBox, t, canvas.width, canvas.height); if (b) out.push(b); });
+        ((r && r.detections) || []).forEach(function (x) {
+          var b = faceBox(x && x.boundingBox, t, canvas.width, canvas.height), c = x && x.categories && x.categories[0];
+          if (b) out.push({ box: b, score: c ? c.score : NaN });
+        });
       });
-      return distinct(out);
+      return sureFaces(out);
     });
   }
   /* the text finder: says where writing is in a photo of a street or a wall; its code, engine and model come from this site */

@@ -155,3 +155,21 @@ test('a line that could not be read is covered, and a photo with no writing foun
   assert.match(src, /if \(!lines\.length\) return numbersLoose\(canvas\);/);
   assert.match(src, /parts\.unread\.forEach\(cover\);/);
 });
+
+test('a find counts as a face when the finder is sure, or when overlapping parts of the photo agree on it', () => {
+  const at = (x, y, w, score) => ({ box: { x, y, w, h: w, kind: 'face' }, score });
+  /* measured on photographs: a round metal ornament was "found" once at 0.67; carved stone twice at 0.33 and 0.37 */
+  assert.deepStrictEqual(R.sureFaces([at(490, 351, 722, 0.67)]), []);
+  assert.deepStrictEqual(R.sureFaces([at(1523, 868, 78, 0.33), at(1504, 868, 100, 0.37)]), []);
+  /* sure on its own */
+  assert.deepStrictEqual(R.sureFaces([at(100, 100, 200, 0.8)]), [at(100, 100, 200, 0.8).box]);
+  /* two parts agree and one of them is fairly sure */
+  assert.deepStrictEqual(R.sureFaces([at(100, 100, 200, 0.45), at(105, 102, 200, 0.55)]), [at(105, 102, 200, 0.55).box]);
+  /* a small face far away: weak each time, but seen in three parts */
+  assert.deepStrictEqual(R.sureFaces([at(269, 971, 60, 0.40), at(271, 972, 59, 0.39), at(267, 968, 65, 0.48)]), [at(267, 968, 65, 0.48).box]);
+  assert.deepStrictEqual(R.sureFaces([at(269, 971, 60, 0.35), at(271, 972, 59, 0.36), at(267, 968, 65, 0.38)]), []);
+  /* two faces are kept apart */
+  assert.strictEqual(R.sureFaces([at(0, 0, 100, 0.9), at(500, 500, 100, 0.9)]).length, 2);
+  assert.deepStrictEqual(R.sureFaces([]), []);
+  assert.deepStrictEqual(R.sureFaces([{ box: null, score: 0.9 }, at(0, 0, 100, NaN)]), []);
+});

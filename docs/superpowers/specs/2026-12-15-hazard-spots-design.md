@@ -226,3 +226,10 @@ The owner asked that faces and building numbers be covered automatically when a 
 - If the text finder cannot start, the old way (reader over the whole photo) is used.
 - Measured in the preview on four photographs from Wikimedia Commons (not kept in the repository): the house numbers were covered in all four (metal 1301; carved 166/164; painted 184 3/4 on a street front; a row of seven number plates). On the sign-heavy one 20 lines were covered and five sign lines left showing. 0.8 to 1.9 s per photo.
 - Seen in the same run: the face finder put a large cover on things that are not faces in two of the four photographs, and missed a small face behind a window. Not measured: phones, night photos, licence plates on real cars.
+
+## 14. Fewer covers on things that are not faces, December 15, 2026
+
+- Measured: the face finder "found" a round metal ornament once (score 0.67, whole photo only) and carved stone several times (0.30 to 0.46, mostly once each). Drawn faces were found in three or more overlapping parts each (0.39 to 0.79).
+- Rule (`sureFaces`): a find is kept when its best score is 0.75 or more; or two overlapping parts agree and the best is 0.5 or more; or three or more agree and the best is 0.4 or more. The finder's own cut is lowered to 0.3 so that weak agreeing finds count.
+- After the change, in the preview: no face cover on the two photographs that had them; the three drawn faces still covered; one small cover remains on a door intercom in the fourth photograph.
+- The numbers come from four photographs and one drawing. Not measured on photographs of real faces: the rule may now miss a real face that is found only once and weakly.
