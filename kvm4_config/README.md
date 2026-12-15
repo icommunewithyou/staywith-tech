@@ -502,14 +502,14 @@
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261208j-20261208-233429.tgz --no-same-owner && rm site_en/assets/ror-streak.js`.
 
 ## 배포 기록 (2026-12-10, 스물두 번째) — 기록이 덜 번거롭게 들어오게(20261210a)
-- 내용: 커밋 `76ea044`. 설계 `docs/superpowers/specs/2026-12-09-on-device-auto-records-design.md`.
+- 내용: 커밋 `1bb1ce3`. 설계 `docs/superpowers/specs/2026-12-09-on-device-auto-records-design.md`.
   - 보관함을 열면 연결한 기록 폴더를 한 번 확인하고, 새 파일이 있으면 화면 아래 막대로 알린다. 누르기 전에는 아무것도 열지 않는다.
   - 안드로이드에서 사이트를 설치한 경우 다른 앱의 "공유"로 파일·글자를 넣을 수 있다. 서비스 워커가 받아 기기에 잠깐 두고, 페이지가 한 번 읽은 뒤 바로 지운다. 서버로 가지 않는다.
   - 이번 주 요약에 "확인한 지 오래된 기록" 카드(신용점수·잔액·투자 90일, 소득·보험·사고 이력 1년). 카드 한도 6 → 7.
   - 처리방침에 공유한 파일·글자에 관한 문장 하나를 더했다.
   - 버전 `20261210a`, 캐시 `staywith-v51`.
 - 올린 파일 15개: `site_en/assets/`의 ror-auto(새 파일)·ror-files·ror-onboard·ror-week `.js`, 페이지 10개(`biz-admin`, `business`, `feed-admin`, `health-data`, `ideas-admin`, `index`, `privacy`, `terms`, `visits-admin` `.html`과 `manifest.json`), `sw.js`. `api/`는 바꾸지 않았고 컨테이너도 다시 켜지 않았다.
-- 올리기 전: 서버 파일 14개 가운데 13개가 커밋 `c55c357`과 같았다. `manifest.json`은 해시가 달랐으나 줄바꿈만 다르고 내용은 같았다. 고치기 전 사본: `/root/backup/staywith-pre-20261210a-20261210-062102.tgz`(600, `/root/ror_sites` 기준 경로).
+- 올리기 전: 서버 파일 14개 가운데 13개가 커밋 `7f140c4`과 같았다. `manifest.json`은 해시가 달랐으나 줄바꿈만 다르고 내용은 같았다. 고치기 전 사본: `/root/backup/staywith-pre-20261210a-20261210-062102.tgz`(600, `/root/ror_sites` 기준 경로).
 - 올린 뒤:
   - 서버 해시 15개가 커밋과 일치했고, 공개 주소의 `ror-auto.js`·`ror-week.js`·`sw.js`·`manifest.json`도 커밋과 일치했다.
   - `/api/health` 200, 첫 화면 `?v=` 25곳이 모두 `20261210a`, 캐시 `staywith-v51`. 콘솔 오류 없음.
@@ -520,14 +520,14 @@
 
 ## 배포 기록 (2026-12-10, 스물세 번째) — 앱의 운전 기록과 웹 안내(20261210b)
 
-- 커밋 `e77c444`. 올린 파일 13개(모두 `site/` → `site_en/`):
+- 커밋 `76908a6`. 올린 파일 13개(모두 `site/` → `site_en/`):
   - 새 파일: `assets/ror-drive.js`(운전 판정: 급가속·급제동·급출발·시속 130km 초과 시간. 앱이 적은 시각·속도만 읽는다).
   - 바뀐 파일: `assets/ror-week.js`(운전 카드, 웹에서는 "운전 기록은 앱에서" 안내 카드, 사고 다발 지점 통과 횟수 연결), `assets/ror-onboard.js`(모두 지우기에 운전 기록 포함), `index.html`(스크립트 목록), `privacy.html`(운전 기록 문단), `sw.js`와 나머지 html 7개(버전만).
   - 버전 `20261210b`, 캐시 `staywith-v52`.
 - 앱 쪽 코드는 별도 비공개 저장소 `staywith-app`에 있다(서버에는 올라가지 않는다).
-- 올리기 전: 서버 파일 12개가 모두 직전 커밋 `38a5422`와 같았다(`ror-drive.js`는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261210b-20261209-232837.tgz`(600, `/root/ror_sites` 기준 경로, 파일 12개).
+- 올리기 전: 서버 파일 12개가 모두 직전 커밋 `d86f55f`와 같았다(`ror-drive.js`는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261210b-20261209-232837.tgz`(600, `/root/ror_sites` 기준 경로, 파일 12개).
 - 올린 뒤:
-  - 서버 파일 13개의 해시가 커밋 `e77c444`와 같다.
+  - 서버 파일 13개의 해시가 커밋 `76908a6`와 같다.
   - `/api/health` 200, 첫 화면 `?v=` 26곳이 모두 `20261210b`, 캐시 `staywith-v52`, `ror-drive.js` 200.
   - 브라우저: `RORDrive`가 실리고, 웹에서는 `available()`이 false이며 운전 버튼이 나오지 않는다. 콘솔 오류 없음.
 - 확인하지 못한 것: 실제 휴대폰의 앱에서 운전 버튼이 나오는지, 기록·자동 시작·사고 다발 지점 횟수가 동작하는지.
@@ -536,16 +536,16 @@
 
 ## 배포 기록 (2026-12-15, 스물네 번째) — 위험한 곳(Hazard spots)과 사진 가리기(20261215a)
 
-- 커밋 `5b1765d`. 올린 파일 18개.
+- 커밋 `00d3f7f`. 올린 파일 18개.
   - `api/`(2개): `hazards.js`(새 파일), `server.js`(`/api/hazards*` 경로). 컨테이너 `ror_api_en`을 다시 켰다. 사진은 `data_en/hazards/`에, 글은 `data_en/hazards.json`에 쌓인다.
   - `site/` → `site_en/`(16개): 새 파일 `hazards.html`, `hazards-admin.html`, `assets/ror-hazards.js`, `assets/ror-redact.js`, `assets/hazards-admin.js`. 바뀐 파일 `index.html`(아래 링크), `privacy.html`·`terms.html`(12월 15일자 문단), `sw.js`·`assets/ror-week.js`와 나머지 html 6개(버전만).
   - 버전 `20261215a`, 캐시 `staywith-v53`.
 - 기능: 계정이 있는 사람이 위험한 곳을 사진 1~10장·정확한 위치·종류·설명으로 올린다. 누구나 목록·카운티 순위·카운티 합계를 보고 카운티별 CSV를 받는다. "나도 봤어요"·"고쳐졌어요"(3명이면 고쳐짐)·신고. 신고돼도 숨기지 않고 운영자가 `hazards-admin.html`에서 본다(첫 신고 때 운영자 메일, 한 시간에 한 통).
 - 한도: 사진 전체 4GB, 한 주소 하루 60장, 글 20,000개. 올리기 전 서버 빈 공간 185GB.
 - 사진 가리기: 기기에서 올리기 전에 한다. 번지수는 사이트의 글자 인식으로, 얼굴은 브라우저에 기능이 있을 때만 자동. 미리보기 시험에서 번지수를 한 사진에서는 찾고 비슷한 다른 사진에서는 못 찾았다. 확실한 것은 손으로 가리기다.
-- 올리기 전: 서버의 기존 파일 12개가 모두 직전 커밋 `aba1015`와 같았다(새 파일 6개는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261215a-20261215-132041.tgz`(600, `/root/ror_sites` 기준 경로, 파일 12개).
+- 올리기 전: 서버의 기존 파일 12개가 모두 직전 커밋 `9d5e6fc`와 같았다(새 파일 6개는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261215a-20261215-132041.tgz`(600, `/root/ror_sites` 기준 경로, 파일 12개).
 - 올린 뒤:
-  - 서버 파일 18개의 해시가 커밋 `5b1765d`와 같다. 컨테이너 running.
+  - 서버 파일 18개의 해시가 커밋 `00d3f7f`와 같다. 컨테이너 running.
   - `/api/health` 200, 첫 화면 `?v=` 26곳이 모두 `20261215a`, 캐시 `staywith-v53`, 새 페이지 2개와 스크립트 3개 200.
   - `/api/hazards` 200(빈 목록), `/api/hazards/rank` 200, `/api/hazards/county/06037` 200, `__proto__` 404, 운영자 경로는 키 없이 403, 계정 없는 쓰기 403.
   - 브라우저: `hazards.html`이 뜨고 `RORHazards`·`RORRedact`가 실린다. 콘솔 오류 없음.
@@ -556,15 +556,15 @@
 
 ## 배포 기록 (2026-12-15, 스물다섯 번째) — 위험한 곳 사진의 얼굴 자동 가리기(20261215b)
 
-- 커밋 `1e25ef4`. 올린 파일 21개(모두 `site/` → `site_en/`). `api/`는 바꾸지 않았고 컨테이너도 다시 켜지 않았다.
+- 커밋 `ec286fe`. 올린 파일 21개(모두 `site/` → `site_en/`). `api/`는 바꾸지 않았고 컨테이너도 다시 켜지 않았다.
   - 새 폴더 `assets/face/`(7개): `vision_bundle.esm.js`, `wasm/vision_wasm_internal.js`, `wasm/vision_wasm_internal.wasm`(14.8MB, 전송 시 약 4.4MB), `blaze_face_short_range.tflite`, `LICENSE`, `NOTICE`, `SOURCES.md`(출처와 해시). 구글 MediaPipe tasks-vision 1.4.0과 BlazeFace 모델을 그대로 옮긴 것(Apache-2.0).
   - 바뀐 파일: `assets/ror-redact.js`(얼굴 찾기: 사진 전체 + 절반 크기 9조각 + 4분의 1 크기 49조각, 겹친 결과 합치기), `privacy.html`(문장 하나), `sw.js`·`assets/ror-week.js`와 나머지 html 10개(버전만).
   - 버전 `20261215b`, 캐시 `staywith-v54`.
 - 꾸러미 이름: 서버 nginx가 `.mjs`를 스크립트로 내보내지 않아 `vision_bundle.mjs`를 내용 그대로 `vision_bundle.esm.js`로 저장했다.
 - 꾸러미 안에 구글 기록 주소(`odml.pa.googleapis.com`)로 보내려는 코드가 있고 실행 중에 실제로 시도한다. 사이트 CSP `connect-src`가 막는다. 이 값이 바뀌면 `tools/us/redact.test.js`가 실패한다. `connect-src`를 넓힐 때는 이 점을 먼저 볼 것.
-- 올리기 전: 서버의 기존 파일 14개가 모두 직전 커밋 `b3ecd6f`와 같았다(`assets/face/`는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261215b-20261215-132940.tgz`(600, `/root/ror_sites` 기준 경로, 파일 14개).
+- 올리기 전: 서버의 기존 파일 14개가 모두 직전 커밋 `42fb686`와 같았다(`assets/face/`는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261215b-20261215-132940.tgz`(600, `/root/ror_sites` 기준 경로, 파일 14개).
 - 올린 뒤:
-  - 서버 파일 21개의 해시가 커밋 `1e25ef4`와 같다.
+  - 서버 파일 21개의 해시가 커밋 `ec286fe`와 같다.
   - `/api/health` 200, 첫 화면 `?v=` 26곳이 모두 `20261215b`, 캐시 `staywith-v54`. 얼굴 파일 4개 200(스크립트는 `application/javascript`, 엔진은 `application/wasm`).
   - 실제 사이트 브라우저: 그린 얼굴 3개(1600px 사진에서 폭 180·105·63px)를 모두 찾았다(파일을 처음 받는 것까지 4.1초). 구글 주소로 나간 요청 없음(콘솔에 CSP 차단 기록).
 - 확인하지 못한 것: 진짜 사람 사진, 옆모습·가려진 얼굴·아주 먼 얼굴, 실제 휴대폰의 속도와 메모리, 실제 사이트에서 글 올리기. 번지수 자동 가리기는 여전히 놓칠 때가 있다.
@@ -573,13 +573,13 @@
 
 ## 배포 기록 (2026-12-15, 스물여섯 번째) — 위험한 곳 사진의 번지수(글자) 자동 가리기(20261215c)
 
-- 커밋 `8f4c6da`. 올린 파일 19개(모두 `site/` → `site_en/`). `api/`는 바꾸지 않았고 컨테이너도 다시 켜지 않았다.
+- 커밋 `9a48181`. 올린 파일 19개(모두 `site/` → `site_en/`). `api/`는 바꾸지 않았고 컨테이너도 다시 켜지 않았다.
   - 새 폴더 `assets/text/`(5개): `ort.wasm.min.esm.js`, `ort-wasm-simd-threaded.esm.js`, `ort-wasm-simd-threaded.wasm`(14.8MB, 전송 시 약 4.0MB), `text-det.onnx`(4.7MB, 압축 안 됨), `SOURCES.md`(출처와 해시). onnxruntime-web 1.31.1(MIT)과 PP-OCRv4 글자 위치 찾기 모델(Apache-2.0)을 그대로 옮긴 것. 스크립트 두 개는 서버가 `.mjs`를 몰라 이름만 `.esm.js`로 바꿨다.
   - 바뀐 파일: `assets/ror-redact.js`, `sw.js`·`assets/ror-week.js`와 html 11개(버전만). 버전 `20261215c`, 캐시 `staywith-v55`.
 - 동작: 모델이 사진에서 글자 줄을 찾고, 줄마다 잘라 기존 글자 인식(`assets/ocr/`)으로 읽는다. 자신 있게(70 이상) 일반 단어로 읽힌 줄만 남기고 나머지는 가린다. 읽지 못한 줄(30줄 초과, 읽기 실패)도 가린다. 글자를 하나도 못 찾으면 예전 방식(사진 전체 읽기)으로 한 번 더 본다. 그래서 간판·안내문도 자주 가려진다(눌러서 지울 수 있음).
-- 올리기 전: 서버의 기존 파일 14개가 모두 직전 커밋 `380db94`와 같았다(`assets/text/`는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261215c-20261215-134254.tgz`(600, `/root/ror_sites` 기준 경로, 파일 14개).
+- 올리기 전: 서버의 기존 파일 14개가 모두 직전 커밋 `f23032d`와 같았다(`assets/text/`는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261215c-20261215-134254.tgz`(600, `/root/ror_sites` 기준 경로, 파일 14개).
 - 올린 뒤:
-  - 서버 파일 19개의 해시가 커밋 `8f4c6da`와 같다.
+  - 서버 파일 19개의 해시가 커밋 `9a48181`와 같다.
   - `/api/health` 200, 첫 화면 `?v=` 26곳이 모두 `20261215c`, 캐시 `staywith-v55`. 새 파일 4개 200(스크립트 `application/javascript`, 엔진 `application/wasm`).
   - 실제 사이트 브라우저: 그린 문 위 번지수 "4521"은 가리고 "STOP" 표지판은 남겼다(파일을 처음 받는 것까지 4.3초). 사이트 밖으로 나간 요청은 원래 쓰던 글꼴 스타일뿐.
 - 미리보기에서 잰 것(배포 전): 위키미디어 공용 실제 사진 4장(금속 1301, 돌에 새긴 166/164, 거리 전경 184¾, 번지수 팻말 7개)의 번지수가 모두 가려졌다. 장당 0.8~2.7초.
@@ -589,10 +589,10 @@
 
 ## 배포 기록 (2026-12-15, 스물일곱 번째) — 얼굴 아닌 것을 가리던 문제 수정(20261215d)
 
-- 커밋 `e1e5f40`. 올린 파일 14개(모두 `site/` → `site_en/`): `assets/ror-redact.js`(얼굴 판정 규칙), `sw.js`·`assets/ror-week.js`와 html 11개(버전만). 버전 `20261215d`, 캐시 `staywith-v56`. `api/`와 컨테이너는 그대로.
+- 커밋 `af61372`. 올린 파일 14개(모두 `site/` → `site_en/`): `assets/ror-redact.js`(얼굴 판정 규칙), `sw.js`·`assets/ror-week.js`와 html 11개(버전만). 버전 `20261215d`, 캐시 `staywith-v56`. `api/`와 컨테이너는 그대로.
 - 규칙: 확신 0.75 이상이거나, 겹친 조각 두 곳이 같은 자리를 가리키고 최고 0.5 이상이거나, 세 곳 이상이 가리키고 최고 0.4 이상일 때만 얼굴로 가린다. 사진 4장과 그림 1장으로 정한 숫자다.
-- 올리기 전: 서버의 14개 파일이 모두 직전 커밋 `040d5e6`과 같았다. 고치기 전 사본: `/root/backup/staywith-pre-20261215d-20261215-134813.tgz`(600, `/root/ror_sites` 기준 경로, 파일 14개).
-- 올린 뒤: 서버 14개 파일 해시가 커밋 `e1e5f40`과 같다. `/api/health` 200, 첫 화면 `?v=` 26곳 모두 `20261215d`, 캐시 `staywith-v56`. 실제 사이트 브라우저: 그린 얼굴 3개는 모두 가리고, 큰 고리 그림에는 가림이 없었다.
+- 올리기 전: 서버의 14개 파일이 모두 직전 커밋 `ee2f342`과 같았다. 고치기 전 사본: `/root/backup/staywith-pre-20261215d-20261215-134813.tgz`(600, `/root/ror_sites` 기준 경로, 파일 14개).
+- 올린 뒤: 서버 14개 파일 해시가 커밋 `af61372`과 같다. `/api/health` 200, 첫 화면 `?v=` 26곳 모두 `20261215d`, 캐시 `staywith-v56`. 실제 사이트 브라우저: 그린 얼굴 3개는 모두 가리고, 큰 고리 그림에는 가림이 없었다.
 - 미리보기에서 잰 것(배포 전): 잘못 가리던 실제 사진 2장(금속 장식, 돌 조각)에서 얼굴 가림이 사라졌다. 인터폰에 작은 가림 하나는 남는다.
 - 확인하지 못한 것: 진짜 사람 얼굴 사진. 한 번만 약하게 잡히는 진짜 얼굴은 이제 놓칠 수 있다. 실제 휴대폰.
 - 시험: `node --test tools/us` 1216개 통과.
