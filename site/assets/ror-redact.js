@@ -12,6 +12,14 @@
   'use strict';
   var OCR = '/assets/ocr/';
   var FACE_PATHS = { bundle: '/assets/face/vision_bundle.esm.js', loader: '/assets/face/wasm/vision_wasm_internal.js', binary: '/assets/face/wasm/vision_wasm_internal.wasm', model: '/assets/face/blaze_face_short_range.tflite' };
+  var TEXT_PATHS = { lib: '/assets/text/ort.wasm.min.esm.js', glue: '/assets/text/ort-wasm-simd-threaded.esm.js', binary: '/assets/text/ort-wasm-simd-threaded.wasm', model: '/assets/text/text-det.onnx' };
+  var TEXT_SIDE = 960, TEXT_STEP = 32;      /* what the text finder was made for: long side up to 960, sides in steps of 32 */
+  var TEXT_CUT = 0.3, TEXT_SURE = 0.5;      /* a point counts as writing from 0.3; a patch is kept when its points average 0.5 */
+  var TEXT_MIN_AREA = 10, TEXT_GROW = 1.6;  /* the finder marks the core of a line: the patch is grown back by area × 1.6 / edge */
+  var TEXT_MEAN = [0.485, 0.456, 0.406], TEXT_STD = [0.229, 0.224, 0.225];
+  var READ_SURE = 70, WORD_LETTERS = 3;     /* a line stays uncovered only when read this surely and holding this many letters */
+  var TEXT_MAX = 30;                        /* patches read per photo, largest first */
+  var LINE_HEIGHT = 64, LINE_MAX_WIDTH = 1600, LINE_PAD = 0.15, GROW_LINE = 0.08;
   var FACE_MIN = 0.4;           /* the finder's own 0–1 score; a cover too many is only one tap to remove */
   var SAME_SHARE = 0.5;         /* two boxes sharing this much of their joint area are one face */
   var TILE_SPLITS = [2, 4];
@@ -76,6 +84,38 @@
     return words.filter(function (x) { return x.conf >= MIN_CONF && numberWord(x.text) && x.w * x.h <= TOO_BIG * w * h; })
       .map(function (x) { var g = grow(x, w, h, GROW_NUMBER); return g ? { x: g.x, y: g.y, w: g.w, h: g.h, kind: 'number' } : null; }).filter(Boolean);
   }
+  function textInputSize(w, h) {
+    var k = Math.min(1, TEXT_SIDE / Math.max(w, h));
+    var fit = function (v) { return Math.max(TEXT_STEP, Math.round(v * k / TEXT_STEP) * TEXT_STEP); };
+    return [fit(w), fit(h)];
+  }
+  /* prob: the finder's answer, one value per point of its W × H picture. Touching points over the cut are one patch. */
+  function textRegions(prob, W, H, kx, ky) {
+    var seen = new Uint8Array(W * H), out = [], stack = [];
+    for (var start = 0; start < W * H; start++) {
+      if (seen[start] || !(prob[start] >= TEXT_CUT)) continue;
+      var x0 = W, y0 = H, x1 = -1, y1 = -1, n = 0, sum = 0;
+      stack.push(start); seen[start] = 1;
+      while (stack.length) {
+        var i = stack.pop(), x = i % W, y = (i - x) / W;
+        n++; sum += prob[i];
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        var next = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1];
+        for (var j = 0; j < 4; j++) { var q = next[j]; if (q >= 0 && !seen[q] && prob[q] >= TEXT_CUT) { seen[q] = 1; stack.push(q); } }
+      }
+      if (n < TEXT_MIN_AREA || sum / n < TEXT_SURE) continue;
+      var bw = x1 - x0 + 1, bh = y1 - y0 + 1, d = bw * bh * TEXT_GROW / (2 * (bw + bh));
+      var g = grow({ x: (x0 - d) * kx, y: (y0 - d) * ky, w: (bw + 2 * d) * kx, h: (bh + 2 * d) * ky }, Math.round(W * kx), Math.round(H * ky), 0);
+      if (g) out.push(g);
+    }
+    return out;
+  }
+  /* The reader often misreads writing on walls and signs, so a line is covered unless it was read with confidence as plain
+     words: a house number read wrongly is covered too. The person can take a cover off again. */
+  function coverLine(text, confidence) {
+    if (typeof text !== 'string' || !(confidence >= READ_SURE)) return true;
+    return /[0-9]/.test(text) || text.replace(/[^A-Za-z]/g, '').length < WORD_LETTERS;
+  }
   /* the area becomes one flat colour, the average of what was there */
   function cover(ctx, box) {
     var cols = Math.min(BLOCKS, box.w), rows = Math.min(BLOCKS, box.h);
@@ -121,14 +161,15 @@
   }
   function apply(canvas, boxes) { var ctx = canvas.getContext('2d'); (boxes || []).forEach(function (b) { cover(ctx, b); }); }
 
-  var api = { TEXT: TEXT, FACE_PATHS: FACE_PATHS, faceTiles: faceTiles, faceBox: faceBox, distinct: distinct, numberWord: numberWord, wordsOf: wordsOf, grow: grow, numberBoxes: numberBoxes, cover: cover, apply: apply };
+  var api = { TEXT: TEXT, TEXT_PATHS: TEXT_PATHS, textInputSize: textInputSize, textRegions: textRegions, coverLine: coverLine, sortLines: sortLines, FACE_PATHS: FACE_PATHS, faceTiles: faceTiles, faceBox: faceBox, distinct: distinct, numberWord: numberWord, wordsOf: wordsOf, grow: grow, numberBoxes: numberBoxes, cover: cover, apply: apply };
   var doc = win && win.document;
   if (!doc || !doc.createElement) return api;
 
   /* ---- finding ---- */
   var loading = null, worker = null;
   function within(p, ms) { return new Promise(function (res, rej) { var t = win.setTimeout(function () { rej(new Error('timeout')); }, ms); p.then(function (v) { win.clearTimeout(t); res(v); }, function (e) { win.clearTimeout(t); rej(e); }); }); }
-  function reader() {
+  function reader(mode) { return readerWorker().then(function (w) { return Promise.resolve(w.setParameters({ tessedit_pageseg_mode: mode })).then(function () { return w; }); }); }
+  function readerWorker() {
     if (worker) return Promise.resolve(worker);
     if (!loading) loading = new Promise(function (res, rej) {
       if (win.Tesseract) return res();
@@ -137,16 +178,14 @@
     }).then(function () {
       if (!win.Tesseract) throw new Error('load');
       return within(win.Tesseract.createWorker('eng', 1, { workerPath: OCR + 'worker.min.js', corePath: OCR + 'core', langPath: OCR + 'lang', workerBlobURL: false }), READ_MS);
-    }).then(function (w) {
-      /* sparse text: words wherever they are, as on a wall or a mailbox, not lines of a page */
-      return Promise.resolve(w.setParameters({ tessedit_pageseg_mode: '11' })).then(function () { worker = w; return w; });
-    });
+    }).then(function (w) { worker = w; return w; });
     loading.catch(function () { loading = null; });
     return loading;
   }
-  var finding = null;
+  var finding = null, texting = null;
   function done() {
     var w = worker; worker = null; loading = null; if (w) Promise.resolve(w.terminate()).catch(function () { /* it is gone either way */ });
+    var t = texting; texting = null; if (t) t.then(function (x) { return x.session.release(); }).catch(function () { /* it never started */ });
     var f = finding; finding = null; if (f) f.then(function (d) { d.close(); }).catch(function () { /* it never started */ });
   }
   /* the face finder: its code, its engine and its model all come from this site */
@@ -176,10 +215,68 @@
       return distinct(out);
     });
   }
-  function numbersIn(canvas) {
-    return reader().then(function (w) { return within(w.recognize(canvas, {}, { blocks: true }), READ_MS); })
+  /* the text finder: says where writing is in a photo of a street or a wall; its code, engine and model come from this site */
+  function textFinder() {
+    if (!texting) {
+      texting = within(import(TEXT_PATHS.lib).then(function (ort) {
+        ort.env.wasm.wasmPaths = { mjs: TEXT_PATHS.glue, wasm: TEXT_PATHS.binary };
+        ort.env.wasm.numThreads = 1;
+        return ort.InferenceSession.create(TEXT_PATHS.model, { executionProviders: ['wasm'] }).then(function (session) { return { ort: ort, session: session }; });
+      }), READ_MS);
+      texting.catch(function () { texting = null; });
+    }
+    return texting;
+  }
+  function scaled(source, sx, sy, sw, sh, w, h) {
+    var c = doc.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
+    return c;
+  }
+  function linesIn(canvas) {
+    return textFinder().then(function (t) {
+      var size = textInputSize(canvas.width, canvas.height), W = size[0], H = size[1], n = W * H;
+      var px = scaled(canvas, 0, 0, canvas.width, canvas.height, W, H).getContext('2d').getImageData(0, 0, W, H).data;
+      /* the model was taught on pictures in blue-green-red order */
+      var input = new Float32Array(3 * n);
+      for (var i = 0; i < n; i++) for (var ch = 0; ch < 3; ch++) input[ch * n + i] = (px[i * 4 + (2 - ch)] / 255 - TEXT_MEAN[ch]) / TEXT_STD[ch];
+      var feeds = {}; feeds[t.session.inputNames[0]] = new t.ort.Tensor('float32', input, [1, 3, H, W]);
+      return within(t.session.run(feeds), READ_MS).then(function (out) {
+        var map = out[t.session.outputNames[0]];
+        return textRegions(map.data, W, H, canvas.width / W, canvas.height / H);
+      });
+    });
+  }
+  function sortLines(lines, max) {
+    var bySize = lines.slice().sort(function (a, b) { return b.w * b.h - a.w * a.h; });
+    return { read: bySize.slice(0, max), unread: bySize.slice(max) };
+  }
+  /* each line the finder marked is cut out, made a readable size and read as one line. A line that is not read, because
+     there are too many or the reader failed on it, is covered. Where the finder sees no writing at all the old way looks. */
+  function numbersByLine(canvas) {
+    return linesIn(canvas).then(function (lines) {
+      if (!lines.length) return numbersLoose(canvas);
+      var parts = sortLines(lines, TEXT_MAX), out = [];
+      var cover = function (line) { var g = grow(line, canvas.width, canvas.height, GROW_LINE); if (g) out.push({ x: g.x, y: g.y, w: g.w, h: g.h, kind: 'number' }); };
+      parts.unread.forEach(cover);
+      return reader('7').then(function (w) {
+        return parts.read.reduce(function (p, line) {
+          return p.then(function () {
+            var cut = grow(line, canvas.width, canvas.height, LINE_PAD) || line, k = LINE_HEIGHT / cut.h;
+            var crop = scaled(canvas, cut.x, cut.y, cut.w, cut.h, Math.max(1, Math.min(LINE_MAX_WIDTH, Math.round(cut.w * k))), LINE_HEIGHT);
+            return within(w.recognize(crop), READ_MS).then(function (r) {
+              if (coverLine(String((r && r.data && r.data.text) || '').trim(), r && r.data && r.data.confidence)) cover(line);
+            }, function () { cover(line); });
+          });
+        }, Promise.resolve()).then(function () { return out; });
+      });
+    });
+  }
+  /* without the text finder: the reader looks at the whole photo for loose words, which it often misses */
+  function numbersLoose(canvas) {
+    return reader('11').then(function (w) { return within(w.recognize(canvas, {}, { blocks: true }), READ_MS); })
       .then(function (r) { return numberBoxes(wordsOf(r && r.data), canvas.width, canvas.height); });
   }
+  function numbersIn(canvas) { return numbersByLine(canvas).then(null, function () { return numbersLoose(canvas); }); }
   function facesIn(canvas) { return facesHere(canvas).then(null, function () { return browserFaces(canvas); }); }
   function browserFaces(canvas) {
     if (typeof win.FaceDetector !== 'function') return Promise.resolve(null);

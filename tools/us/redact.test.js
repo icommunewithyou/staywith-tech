@@ -106,3 +106,52 @@ test('one face found several times is covered once', () => {
   assert.deepStrictEqual(R.distinct([a, same, other, edge]), [a, other, edge]);
   assert.deepStrictEqual(R.distinct([]), []);
 });
+
+test('the picture given to the text finder is at most 960 on its long side, with both sides multiples of 32', () => {
+  assert.deepStrictEqual(R.textInputSize(1600, 1200), [960, 736]);
+  assert.deepStrictEqual(R.textInputSize(1200, 1600), [736, 960]);
+  assert.deepStrictEqual(R.textInputSize(640, 480), [640, 480]);
+  assert.deepStrictEqual(R.textInputSize(20, 10), [32, 32]);
+});
+
+test('places where the text finder is sure there is writing become boxes, grown a little and scaled back to the picture', () => {
+  const W = 64, H = 32, prob = new Float32Array(W * H);
+  const fill = (x0, y0, w, h, v) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) prob[y * W + x] = v; };
+  fill(10, 10, 20, 6, 0.9);     /* a word */
+  fill(45, 4, 2, 2, 0.9);       /* a speck: too small */
+  fill(40, 20, 12, 6, 0.35);    /* faint: over the cut but not sure enough */
+  const out = R.textRegions(prob, W, H, 2, 2);
+  assert.strictEqual(out.length, 1);
+  /* 20 × 6 at (10,10): area 120, edge 52, so it grows by 120 × 1.6 / 52 ≈ 3.7 on each side, then × 2 */
+  assert.deepStrictEqual(out[0], { x: 12, y: 12, w: 56, h: 28 });
+  assert.deepStrictEqual(R.textRegions(new Float32Array(W * H), W, H, 1, 1), []);
+});
+
+test('a line of writing is left showing only when it was read with confidence as plain words; anything else is covered', () => {
+  /* read on real photos: sign words came back at 75 to 83, a metal house number as "HOT)" at 9 */
+  for (const [text, sure] of [['DELIVER', 78], ['BICYCLE RIDING', 83], ['| ROLLER BLADING |', 77]]) assert.strictEqual(R.coverLine(text, sure), false, text);
+  for (const [text, sure] of [['1301', 90], ['49-12 49-28', 25], ['31 Place', 80], ['HOT)', 9], ['MOSA Ich', 34], ['', 0], ['A', 94], ['Apt 4B', 95], [null, 99], ['STOP', NaN]]) assert.strictEqual(R.coverLine(text, sure), true, String(text));
+});
+
+test('every file the text finder needs is in the repository with the recorded hash, and comes only from this site', () => {
+  const crypto = require('crypto');
+  const DIR = path.join(__dirname, '..', '..', 'site', 'assets', 'text');
+  const rows = fs.readFileSync(path.join(DIR, 'SOURCES.md'), 'utf8').split('\n').filter(l => /^\| [a-z]/.test(l)).map(l => l.split('|').map(c => c.trim()));
+  assert.deepStrictEqual(rows.map(r => r[1]), ['ort.wasm.min.esm.js', 'ort-wasm-simd-threaded.esm.js', 'ort-wasm-simd-threaded.wasm', 'text-det.onnx']);
+  rows.forEach(r => { const b = fs.readFileSync(path.join(DIR, r[1])); assert.strictEqual(b.length, +r[2], r[1]); assert.strictEqual(crypto.createHash('sha256').update(b).digest('hex'), r[3], r[1]); });
+  assert.deepStrictEqual(R.TEXT_PATHS, { lib: '/assets/text/ort.wasm.min.esm.js', glue: '/assets/text/ort-wasm-simd-threaded.esm.js', binary: '/assets/text/ort-wasm-simd-threaded.wasm', model: '/assets/text/text-det.onnx' });
+});
+
+test('only the largest lines of writing are read; the rest are covered unread, never left showing', () => {
+  const lines = [{ x: 0, y: 0, w: 10, h: 10 }, { x: 0, y: 0, w: 50, h: 10 }, { x: 0, y: 0, w: 30, h: 10 }];
+  assert.deepStrictEqual(R.sortLines(lines, 2), { read: [lines[1], lines[2]], unread: [lines[0]] });
+  assert.deepStrictEqual(R.sortLines([], 2), { read: [], unread: [] });
+  assert.deepStrictEqual(lines.map(l => l.w), [10, 50, 30]);
+});
+
+test('a line that could not be read is covered, and a photo with no writing found is still looked over the old way', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'assets', 'ror-redact.js'), 'utf8');
+  assert.match(src, /function \(\) \{ cover\(line\); \}/);
+  assert.match(src, /if \(!lines\.length\) return numbersLoose\(canvas\);/);
+  assert.match(src, /parts\.unread\.forEach\(cover\);/);
+});

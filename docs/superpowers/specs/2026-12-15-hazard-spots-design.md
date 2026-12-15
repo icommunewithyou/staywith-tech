@@ -217,3 +217,12 @@ The owner asked that faces and building numbers be covered automatically when a 
 - The bundle contains a client for a Google logging address and tries to use it. The site's `connect-src` blocks it (seen blocked in the preview; a test pins the policy).
 - The bundle is stored as `vision_bundle.esm.js` because the live web server does not serve `.mjs` as a script.
 - Measured in the preview: drawn faces about 180, 105 and 63 px wide in a 1600 px picture were found; the 180 px one was checked covered in the uploaded file. Not measured: real photographs, faces turned away, far away or partly hidden.
+
+## 13. Text finder for house numbers, December 15, 2026 (owner approved the download)
+
+- Files under `site/assets/text/` (see `SOURCES.md` there): onnxruntime-web 1.31.1 (two scripts 54 KB and 25 KB, engine 14.8 MB) and the PP-OCRv4 text detection model (4.7 MB). Loaded only when a photo is chosen.
+- Two steps. The model marks every line of writing in the photo (about 0.4 s on the test computer). Each line, largest 30, is cut out and read with the reader already in `/assets/ocr/`.
+- Rule: a line is covered unless it was read with confidence 70 or more as plain words (three letters or more, no digit). The reader misreads street writing too often to trust "this is not a number": a metal "1301" came back as "HOT)" at confidence 9. So misread lines are covered too, and some ordinary signs get a cover the person can tap off.
+- If the text finder cannot start, the old way (reader over the whole photo) is used.
+- Measured in the preview on four photographs from Wikimedia Commons (not kept in the repository): the house numbers were covered in all four (metal 1301; carved 166/164; painted 184 3/4 on a street front; a row of seven number plates). On the sign-heavy one 20 lines were covered and five sign lines left showing. 0.8 to 1.9 s per photo.
+- Seen in the same run: the face finder put a large cover on things that are not faces in two of the four photographs, and missed a small face behind a window. Not measured: phones, night photos, licence plates on real cars.
