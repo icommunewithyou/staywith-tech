@@ -533,3 +533,23 @@
 - 확인하지 못한 것: 실제 휴대폰의 앱에서 운전 버튼이 나오는지, 기록·자동 시작·사고 다발 지점 횟수가 동작하는지.
 - 시험: `node --test tools/us` 1155개 통과.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261210b-20261209-232837.tgz --no-same-owner && rm site_en/assets/ror-drive.js`.
+
+## 배포 기록 (2026-12-15, 스물네 번째) — 위험한 곳(Hazard spots)과 사진 가리기(20261215a)
+
+- 커밋 `5b1765d`. 올린 파일 18개.
+  - `api/`(2개): `hazards.js`(새 파일), `server.js`(`/api/hazards*` 경로). 컨테이너 `ror_api_en`을 다시 켰다. 사진은 `data_en/hazards/`에, 글은 `data_en/hazards.json`에 쌓인다.
+  - `site/` → `site_en/`(16개): 새 파일 `hazards.html`, `hazards-admin.html`, `assets/ror-hazards.js`, `assets/ror-redact.js`, `assets/hazards-admin.js`. 바뀐 파일 `index.html`(아래 링크), `privacy.html`·`terms.html`(12월 15일자 문단), `sw.js`·`assets/ror-week.js`와 나머지 html 6개(버전만).
+  - 버전 `20261215a`, 캐시 `staywith-v53`.
+- 기능: 계정이 있는 사람이 위험한 곳을 사진 1~10장·정확한 위치·종류·설명으로 올린다. 누구나 목록·카운티 순위·카운티 합계를 보고 카운티별 CSV를 받는다. "나도 봤어요"·"고쳐졌어요"(3명이면 고쳐짐)·신고. 신고돼도 숨기지 않고 운영자가 `hazards-admin.html`에서 본다(첫 신고 때 운영자 메일, 한 시간에 한 통).
+- 한도: 사진 전체 4GB, 한 주소 하루 60장, 글 20,000개. 올리기 전 서버 빈 공간 185GB.
+- 사진 가리기: 기기에서 올리기 전에 한다. 번지수는 사이트의 글자 인식으로, 얼굴은 브라우저에 기능이 있을 때만 자동. 미리보기 시험에서 번지수를 한 사진에서는 찾고 비슷한 다른 사진에서는 못 찾았다. 확실한 것은 손으로 가리기다.
+- 올리기 전: 서버의 기존 파일 12개가 모두 직전 커밋 `aba1015`와 같았다(새 파일 6개는 서버에 없었다). 고치기 전 사본: `/root/backup/staywith-pre-20261215a-20261215-132041.tgz`(600, `/root/ror_sites` 기준 경로, 파일 12개).
+- 올린 뒤:
+  - 서버 파일 18개의 해시가 커밋 `5b1765d`와 같다. 컨테이너 running.
+  - `/api/health` 200, 첫 화면 `?v=` 26곳이 모두 `20261215a`, 캐시 `staywith-v53`, 새 페이지 2개와 스크립트 3개 200.
+  - `/api/hazards` 200(빈 목록), `/api/hazards/rank` 200, `/api/hazards/county/06037` 200, `__proto__` 404, 운영자 경로는 키 없이 403, 계정 없는 쓰기 403.
+  - 브라우저: `hazards.html`이 뜨고 `RORHazards`·`RORRedact`가 실린다. 콘솔 오류 없음.
+- 확인하지 못한 것: 실제 사이트에서 글 올리기(계정을 만들어야 해서 하지 않았다. 미리보기에서는 올리기·가리기·삭제·뒤로 가기를 확인), 실제 휴대폰에서의 사진 고르기·끌어서 가리기, 얼굴 자동 가리기(시험한 브라우저에 기능이 없다), 운영자 메일 도착.
+- 알고 남긴 것: 차단된 사람이 새 ID로 다시 올릴 수 있다. 사진 응답의 더 엄격한 보안 헤더는 사이트 공통 헤더로 바뀐다(사진은 이미지로만 보인다). "동의 많은 순"은 넘기는 사이 숫자가 바뀌면 글이 빠지거나 겹칠 수 있다.
+- 시험: `node --test tools/us` 1205개 통과.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261215a-20261215-132041.tgz --no-same-owner && rm site_en/hazards.html site_en/hazards-admin.html site_en/assets/ror-hazards.js site_en/assets/ror-redact.js site_en/assets/hazards-admin.js api/hazards.js && docker restart ror_api_en`. 올라온 글과 사진(`data_en/hazards.json`, `data_en/hazards/`)은 그대로 남는다.
