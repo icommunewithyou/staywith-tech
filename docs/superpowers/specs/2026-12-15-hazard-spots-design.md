@@ -233,3 +233,12 @@ The owner asked that faces and building numbers be covered automatically when a 
 - Rule (`sureFaces`): a find is kept when its best score is 0.75 or more; or two overlapping parts agree and the best is 0.5 or more; or three or more agree and the best is 0.4 or more. The finder's own cut is lowered to 0.3 so that weak agreeing finds count.
 - After the change, in the preview: no face cover on the two photographs that had them; the three drawn faces still covered; one small cover remains on a door intercom in the fourth photograph.
 - The numbers come from four photographs and one drawing. Not measured on photographs of real faces: the rule may now miss a real face that is found only once and weakly.
+
+## 15. Face finder measured on photographs of people, December 15, 2026
+
+Five street photographs from Wikimedia Commons (not kept in the repository), each looked at by eye against the finder's boxes, with the rule of section 14.
+
+- Near, clear faces (three people walking toward the camera, faces about 90 px in a 1600 px picture): all found, scores 0.89 to 0.94, in three or four parts each. Covered.
+- Small or far faces, and faces turned away (a walker on a bridge, people on crossings, a crowd under umbrellas): mostly not found at all. One blurred profile was found (0.42, three parts) and covered; the person next to them was not.
+- Things that are not faces: many finds between 0.30 and 0.70 (traffic lights, windows, bags, legs, a round vent, a patch of road). Most are dropped by the rule, but some pass because several parts agree: about ten in the crowded photograph, one or two in each of the others.
+- So the score separates clear faces (0.89 and up) from everything else; agreement between parts does not separate real small faces from look-alikes. Keeping only finds of 0.75 or more would remove nearly all wrong covers and lose the one blurred profile. Finding small faces needs a different model, not a different threshold.
