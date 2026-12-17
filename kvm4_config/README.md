@@ -607,3 +607,12 @@
 - 그대로 둔 것: 운영자 화면(`hazards-admin.html`)은 한국어 브라우저에서 한글로 나온다.
 - 시험: `node --test tools/us` 1219개 통과.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261217a-20261217-114326.tgz --no-same-owner`.
+
+## 배포 기록 (2026-12-17, 스물아홉 번째) — 위험한 곳 운영자 화면 영어 고정(20261217b)
+
+- 커밋 `e7ab595`. 올린 파일 14개(모두 `site/` → `site_en/`): `assets/hazards-admin.js`(브라우저 언어와 상관없이 영어), `hazards-admin.html`·`sw.js`·`assets/ror-week.js`와 나머지 html(버전만). 버전 `20261217b`, 캐시 `staywith-v58`. `api/`와 컨테이너는 그대로.
+- 올리기 전: 서버의 14개 파일이 모두 직전 커밋과 같았다. 고치기 전 사본: `/root/backup/staywith-pre-20261217b-20261217-115322.tgz`(600, `/root/ror_sites` 기준 경로, 파일 14개).
+- 올린 뒤: 서버 14개 파일 해시가 커밋 `e7ab595`와 같다. `/api/health` 200, 첫 화면 `?v=` 26곳 모두 `20261217b`, 캐시 `staywith-v58`. 실제 사이트 브라우저(한국어 설정): `/hazards-admin.html`이 영어로 나오고 한글이 없다.
+- 그대로 둔 것: `feed-admin.html`, `biz-admin.html`은 한국어 브라우저에서 한글로 나온다.
+- 시험: `node --test tools/us` 1220개 통과.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261217b-20261217-115322.tgz --no-same-owner`.
