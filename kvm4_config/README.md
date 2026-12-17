@@ -597,3 +597,13 @@
 - 확인하지 못한 것: 진짜 사람 얼굴 사진. 한 번만 약하게 잡히는 진짜 얼굴은 이제 놓칠 수 있다. 실제 휴대폰.
 - 시험: `node --test tools/us` 1216개 통과.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261215d-20261215-134813.tgz --no-same-owner`.
+
+## 배포 기록 (2026-12-17, 스물여덟 번째) — 첫 화면에서 위험한 곳으로 가는 입구, 위험한 곳 페이지 영어 고정(20261217a)
+
+- 커밋 `bd70ea0`. 올린 파일 15개(모두 `site/` → `site_en/`): `index.html`(카드 묶음 마지막 줄에 "Hazard spots" 카드, 맨 위 줄에 경고 삼각형 바로가기), `assets/ror-site.css`(마지막 줄 3칸, 바로가기 모양), `assets/ror-hazards.js`(브라우저 언어와 상관없이 영어), `sw.js`·`assets/ror-week.js`와 나머지 html(버전만). 버전 `20261217a`, 캐시 `staywith-v57`. `api/`와 컨테이너는 그대로.
+- 올리기 전: 서버의 15개 파일이 모두 직전 커밋과 같았다. 고치기 전 사본: `/root/backup/staywith-pre-20261217a-20261217-114326.tgz`(600, `/root/ror_sites` 기준 경로, 파일 15개).
+- 올린 뒤: 서버 15개 파일 해시가 커밋 `bd70ea0`과 같다. `/api/health` 200, 첫 화면 `?v=` 26곳 모두 `20261217a`, 캐시 `staywith-v57`. 실제 사이트 브라우저(한국어 설정): 첫 화면에 바로가기와 카드가 있고 둘 다 `/hazards.html`로 간다. 위험한 곳 페이지는 영어로 나온다.
+- 본 것: 배포 직후 같은 브라우저에서 `/hazards.html`을 열면 저장돼 있던 예전 화면(한글)이 한 번 나왔고, 새로 불러오자 영어가 나왔다. 이미 들어와 본 사람은 브라우저가 예전 화면을 버릴 때까지 한글을 볼 수 있다.
+- 그대로 둔 것: 운영자 화면(`hazards-admin.html`)은 한국어 브라우저에서 한글로 나온다.
+- 시험: `node --test tools/us` 1219개 통과.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261217a-20261217-114326.tgz --no-same-owner`.
