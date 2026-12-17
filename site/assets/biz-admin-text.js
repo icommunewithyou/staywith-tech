@@ -155,11 +155,6 @@
     var line = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : (Object.prototype.hasOwnProperty.call(en, key) ? en[key] : key);
     return line.replace(/\{([a-z]+)\}/g, function (whole, name) { return values && values[name] != null ? String(values[name]) : whole; });
   }
-  /* the operator's own choice wins; otherwise a Korean browser reads Korean */
-  function pick(saved, browserLang) {
-    if (saved === 'ko' || saved === 'en') return saved;
-    return /^ko\b/i.test(String(browserLang || '')) ? 'ko' : 'en';
-  }
-  var api = { words: words, say: say, pick: pick };
+  var api = { words: words, say: say };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BizAdminText = api;
 })(typeof window !== 'undefined' ? window : globalThis);

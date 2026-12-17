@@ -26,12 +26,13 @@ test('a line is filled in with its values, and an unknown language falls back to
   assert.strictEqual(TEXT.say('ko', 'no-such-line'), 'no-such-line');
 });
 
-test('the language is Korean for a Korean browser unless the operator chose otherwise', () => {
-  assert.strictEqual(TEXT.pick(null, 'ko-KR'), 'ko');
-  assert.strictEqual(TEXT.pick(null, 'en-US'), 'en');
-  assert.strictEqual(TEXT.pick('en', 'ko-KR'), 'en');
-  assert.strictEqual(TEXT.pick('ko', 'en-US'), 'ko');
-  assert.strictEqual(TEXT.pick('xx', undefined), 'en');
+test('the business and feed operator pages are in English whatever the browser asks for, with no language switch', () => {
+  assert.strictEqual(TEXT.pick, undefined);
+  for (const f of ['biz-admin.html', 'feed-admin.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', '..', 'site', f), 'utf8');
+    assert.match(html, /var lang = 'en'/, f);
+    assert.doesNotMatch(html, /navigator\.language|data-lang|adm-lang|ror-admin-lang|[\uac00-\ud7a3]/, f);
+  }
 });
 
 test('every line the page asks for exists', () => {

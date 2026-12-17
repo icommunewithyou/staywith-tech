@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Business offers · operator</title>
 <link rel="icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261217b">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261217c">
 <style>
   body{padding:32px 0 80px}
   .adm{max-width:820px;margin:0 auto;padding:0 20px;display:grid;gap:18px}
@@ -37,20 +37,13 @@
   .adm-b button{font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;min-height:44px;border:2px solid var(--navy);background:transparent;color:var(--navy);cursor:pointer}
   .adm-fine{font-size:13px;color:var(--muted)}
   .adm-top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-  .adm-lang{display:flex;gap:6px}
-  .adm-lang button{font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:6px 14px;min-height:44px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
-  .adm-lang button[aria-pressed="true"]{border-color:var(--navy);color:var(--navy)}
-  .adm-lang button:focus-visible,.adm-b button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .adm-b button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 </style>
 </head>
 <body>
 <main class="adm">
   <div class="adm-top">
     <h1 data-t="title"></h1>
-    <div class="adm-lang" role="group" aria-label="Language / 언어">
-      <button type="button" data-lang="ko" lang="ko">한국어</button>
-      <button type="button" data-lang="en" lang="en">English</button>
-    </div>
   </div>
   <p class="adm-msg" data-t="keyHint"></p>
   <form class="adm-key" id="keyForm">
@@ -93,17 +86,16 @@
     <div id="inquiries" style="display:grid;gap:12px"></div>
   </div>
 </main>
-<script src="/assets/biz-admin-text.js?v=20261217b"></script>
+<script src="/assets/biz-admin-text.js?v=20261217c"></script>
 <script>
 (function () {
   'use strict';
   var TEXT = window.BizAdminText;
-  var LANG_KEY = 'ror-admin-lang';
   var ERRORS = { text: 'errText', url: 'errUrl', filter: 'errFilter', push: 'errPush', forbidden: 'errForbidden', rate: 'errRate', 'not found': 'errGone' };
   var key = '', last = null;
   var msg = document.getElementById('msg');
-  function saved() { try { return localStorage.getItem(LANG_KEY); } catch (e) { return null; } }
-  var lang = TEXT.pick(saved(), navigator.language);
+  /* the U.S. site is in English for everyone, the operator included */
+  var lang = 'en';
   function t(name, values) { return TEXT.say(lang, name, values); }
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, words) { var e = document.createElement(tag); if (cls) e.className = cls; if (words != null) e.textContent = words; return e; }
@@ -114,7 +106,6 @@
     document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t(e.getAttribute('data-t')); });
     document.querySelectorAll('[data-t-aria]').forEach(function (e) { e.setAttribute('aria-label', t(e.getAttribute('data-t-aria'))); });
     document.querySelectorAll('[data-t-ph]').forEach(function (e) { e.setAttribute('placeholder', t(e.getAttribute('data-t-ph'))); });
-    document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
     if (last) draw(last);
   }
   function api(method, path, body) {
@@ -189,14 +180,6 @@
     });
   }
   function load() { return api('GET', '/api/offers/admin').then(function (d) { last = d; draw(d); }); }
-  document.querySelectorAll('[data-lang]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      lang = b.getAttribute('data-lang');
-      try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* the choice then lasts for this visit only */ }
-      msg.textContent = '';
-      paint();
-    });
-  });
   $('keyForm').addEventListener('submit', function (e) {
     e.preventDefault();
     key = $('key').value;
