@@ -629,3 +629,19 @@
 - 올린 뒤: 서버 14개 파일 해시가 커밋 `cf62517`과 같고 정책 줄도 커밋의 값과 같다. `site_en` 755. `/`, `/hazards.html`, `/feed-admin.html`, `/assets/ror-week.js`, `/api/health` 200. 첫 화면 `?v=` 26곳 모두 `20261217c`, 캐시 `staywith-v59`. 실제 페이지 4개의 페이지 안 스크립트 5개가 모두 실제 정책 머리글에 들어 있다. 실제 사이트 브라우저(한국어 설정): 두 운영자 화면이 영어로 나오고 단추가 없으며 막힌 것이 없다. 첫 화면도 정상.
 - 시험: `node --test tools/us` 1220개 통과.
 - 되돌리기(전부): `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261217c-20261217-120058.tgz --no-same-owner && docker exec ror_caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`.
+
+## 배포 기록 (2026-12-17, 서른한 번째) — 운영자 키를 화면에서 설정·변경(20261217d)
+
+- 커밋 `c3d8662`. 설계: `docs/superpowers/specs/2026-12-17-operator-key-design.md`.
+- 올린 파일 18개: `api/opkey.js`(새 파일), `api/server.js`, `site_en/operator-key.html`·`assets/operator-key.js`(새 파일), `assets/ror-site.css`, 운영자 화면 다섯 개(키 화면 링크 한 줄), `sw.js`·`assets/ror-week.js`와 나머지 html(버전만). 버전 `20261217d`, 캐시 `staywith-v60`. 보안 정책(Caddyfile) 변경 없음.
+- 올리는 방법: `git -c core.autocrlf=false archive HEAD:site … | tar xf - -C site_en`, `archive HEAD:api … | tar xf - -C api`(바로 풀기). 올린 뒤 `site_en` 755, `api` 755 확인.
+- 올리기 전: 서버의 바뀔 파일 15개가 모두 직전 커밋과 같았고 새 파일 3개는 없었다. 고치기 전 사본: `/root/backup/staywith-pre-20261217d-20261217-122131.tgz`(600, `/root/ror_sites` 기준 경로, 15개).
+- 다시 시작: `docker restart ror_api_en` 하나(4초쯤). 이 서버에는 한국 사이트의 API 컨테이너(`ror_api_ko`)가 없어서 한국 쪽은 건드리지 않았다. `rorlabs.ai/api/health`는 전후 모두 200.
+- 올린 뒤: 서버 18개 파일 해시가 커밋과 같다. `/api/health` 200, `/api/operator/state` → `{"configured":false}`, 키 없이 `/api/feed/admin` 403, 다른 사이트에서 온 `POST /api/operator/setup` 403. `data_en/operator-setup-code.txt`가 600·root 로 생겼다(내용은 보지 않음). 첫 화면 `?v=` 26곳 모두 `20261217d`, 캐시 `staywith-v60`. 실제 사이트 브라우저: `/operator-key.html`이 "No key is set yet"와 코드 칸을 보여 주고 막힌 것이 없다. 운영자 화면에 키 화면 링크가 있다.
+- 확인하지 못한 것: 실제 사이트에서 코드를 넣어 키를 정하는 것(운영자가 직접 한다).
+- 운영자가 하는 일
+  - 코드 보기: `ssh … root@<서버> "cat /root/ror_sites/data_en/operator-setup-code.txt"` → `https://staywith.tech/operator-key.html`에서 코드와 새 키 입력. 코드는 한 번 쓰면 파일이 지워진다.
+  - 키 바꾸기: 같은 화면에서 지금 키와 새 키 입력.
+  - 키를 잊었을 때: `rm /root/ror_sites/data_en/operator-key.json && docker restart ror_api_en` → 새 코드가 생긴다.
+- 시험: `node --test tools/us` 1255개 통과. 코드 검토·보안 검토에서 CRITICAL·HIGH 없음.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261217d-20261217-122131.tgz --no-same-owner && rm -f api/opkey.js site_en/operator-key.html site_en/assets/operator-key.js && docker restart ror_api_en`. (키를 이미 정했다면 `data_en/operator-key.json`은 남아도 예전 코드가 읽지 않는다.)
