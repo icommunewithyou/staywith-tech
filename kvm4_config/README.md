@@ -616,3 +616,16 @@
 - 그대로 둔 것: `feed-admin.html`, `biz-admin.html`은 한국어 브라우저에서 한글로 나온다.
 - 시험: `node --test tools/us` 1220개 통과.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261217b-20261217-115322.tgz --no-same-owner`.
+
+## 배포 기록 (2026-12-17, 서른 번째) — 피드·사업자 운영자 화면 영어 고정, 보안 정책 줄 교체(20261217c)
+
+- 커밋 `cf62517`. 올린 파일 14개(모두 `site/` → `site_en/`): `feed-admin.html`·`biz-admin.html`(브라우저 언어 확인과 "한국어 / English" 단추 제거, 항상 영어), `assets/biz-admin-text.js`(언어 고르는 함수 제거), `sw.js`·`assets/ror-week.js`와 나머지 html(버전만). 버전 `20261217c`, 캐시 `staywith-v59`. `api/`는 그대로, 컨테이너 재시작 없음.
+- `Caddyfile`: 두 화면의 페이지 안 스크립트가 바뀌어 `header Content-Security-Policy` 한 줄을 저장소 `kvm4_config/Caddyfile`의 새 값으로 교체. 교체 전 서버의 그 줄은 직전 커밋의 값과 같았다. 새 파일은 그 한 줄만 다르고, 컨테이너 안에서 `caddy validate` → Valid. 제자리 덮어쓰기 후 `docker exec ror_caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`.
+- 올리기 전: 서버의 14개 파일이 모두 직전 커밋과 같았다. 고치기 전 사본: `/root/backup/staywith-pre-20261217c-20261217-120058.tgz`(600, `/root/ror_sites` 기준 경로, 14개 파일 + `Caddyfile`), `/root/ror_sites/Caddyfile.bak_20261217`(600).
+- **사고 두 가지(모두 고침)**:
+  1. 정책을 바꾼 뒤 파일을 옮기는 명령이 서버에 없는 `cpio`를 써서 멈췄다. 다시 옮길 때까지 약 30초 동안 두 운영자 화면의 스크립트가 새 정책에 막혀 있었다.
+  2. 다시 옮길 때 임시 폴더(700)를 통째로 `tar`로 풀어서 `site_en` 폴더 권한이 700으로 바뀌었고, 그동안 사이트 전체가 열리지 않았다(약 1~2분, 12:01:5x UTC부터). `chmod 755 site_en`으로 되돌렸다. 그 사이 웹 서버 기록의 거부(403)는 2건으로, 둘 다 이 배포의 확인 요청이었다.
+- 앞으로: 임시 폴더에서 `site_en`으로 옮길 때는 폴더 자체(`.`)를 담지 말고 파일 이름을 하나씩 적어 옮긴다(평소처럼 `git archive … | tar xf - -C site_en`로 바로 푸는 방식은 이 문제가 없다). 옮긴 뒤 `stat -c %a site_en`이 755인지 본다.
+- 올린 뒤: 서버 14개 파일 해시가 커밋 `cf62517`과 같고 정책 줄도 커밋의 값과 같다. `site_en` 755. `/`, `/hazards.html`, `/feed-admin.html`, `/assets/ror-week.js`, `/api/health` 200. 첫 화면 `?v=` 26곳 모두 `20261217c`, 캐시 `staywith-v59`. 실제 페이지 4개의 페이지 안 스크립트 5개가 모두 실제 정책 머리글에 들어 있다. 실제 사이트 브라우저(한국어 설정): 두 운영자 화면이 영어로 나오고 단추가 없으며 막힌 것이 없다. 첫 화면도 정상.
+- 시험: `node --test tools/us` 1220개 통과.
+- 되돌리기(전부): `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261217c-20261217-120058.tgz --no-same-owner && docker exec ror_caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`.
