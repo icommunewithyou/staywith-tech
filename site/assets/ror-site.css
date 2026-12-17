@@ -720,3 +720,6 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 
 /* the shortcut to the hazards page looks like the dark-mode button, but stays on phones where that one is hidden */
 .nav .hz-link{display:grid;text-decoration:none}
+
+/* links inside the small grey lines of the operator pages */
+.adm-msg a{color:var(--navy);font-weight:700;text-decoration:underline}

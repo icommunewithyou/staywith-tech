@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Operator key</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261217d">
+<style>
+  body{padding:32px 0 80px}
+  .adm{max-width:520px;margin:0 auto;padding:0 20px;display:grid;gap:18px}
+  .adm h1{font-size:26px;font-weight:800}
+  .adm-msg{color:var(--muted);min-height:1.4em}
+  .opk{display:grid;gap:14px}
+  .opk label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+  .opk input{width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .opk input:focus-visible,.opk-links a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .opk .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  .opk button{justify-self:start;min-height:44px}
+  .opk-links{display:grid;gap:8px;padding:0;list-style:none}
+  .opk-links a{font-weight:700;color:var(--navy)}
+</style>
+</head>
+<body>
+<main class="adm">
+  <h1>Operator key</h1>
+  <p class="adm-msg" id="lead">Checking whether a key is set…</p>
+  <form class="opk" id="keyForm" hidden>
+    <div id="codeRow" hidden>
+      <label for="code">Setup code</label>
+      <input type="password" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <p class="hint">The code is in a file on the server (operator-setup-code.txt in the data folder). It works once.</p>
+    </div>
+    <div id="curRow" hidden>
+      <label for="cur">Current operator key</label>
+      <input type="password" id="cur" autocomplete="current-password" spellcheck="false">
+    </div>
+    <div>
+      <label for="k1">New operator key</label>
+      <input type="password" id="k1" autocomplete="new-password" spellcheck="false" aria-describedby="rule">
+      <p class="hint" id="rule">12 to 128 characters: letters, digits and symbols, no spaces.</p>
+    </div>
+    <div>
+      <label for="k2">Type the new key again</label>
+      <input type="password" id="k2" autocomplete="new-password" spellcheck="false">
+    </div>
+    <button class="btn btn-navy" type="submit" id="go">Set key</button>
+  </form>
+  <p class="adm-msg" id="msg" role="status" aria-live="polite" tabindex="-1"></p>
+  <div id="done" hidden>
+    <p class="adm-msg">Use the key on these pages:</p>
+    <ul class="opk-links">
+      <li><a href="/hazards-admin.html">Hazard spots · review</a></li>
+      <li><a href="/feed-admin.html">Feed · review</a></li>
+      <li><a href="/biz-admin.html">Business offers · operator</a></li>
+      <li><a href="/ideas-admin.html">Ideas · review</a></li>
+      <li><a href="/visits-admin.html">Visits</a></li>
+    </ul>
+  </div>
+</main>
+<script src="/assets/operator-key.js?v=20261217d" defer></script>
+</body>
+</html>

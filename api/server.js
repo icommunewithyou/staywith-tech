@@ -44,7 +44,8 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 /* county code → [name, state] for alert wording; alerts still work without the file, naming only the state */
 function usCountyNames() { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'us', 'counties.json'), 'utf8')); } catch (e) { console.log('us county names not loaded: ' + e.message); return {}; } }
 const push = PUSH.init(DATA_DIR, { subject: process.env.PUSH_SUBJECT || "https://staywith.tech", env: process.env });
-const ADMIN_KEY = process.env.PUSH_ADMIN_KEY || '';
+/* the operator key (opkey.js): set or changed on the site's own page, else the PUSH_ADMIN_KEY setting, else none yet */
+const opkey = require('./opkey.js').init(DATA_DIR, process.env.PUSH_ADMIN_KEY || '', { log: (line) => console.log(line) });
 const places = PLACES.init(DATA_DIR, push.cleanPlaces);
 /* families (family.js): small groups of accounts that share what each turned on */
 const family = require('./family.js').init(DATA_DIR, { tz: process.env.VISITS_TZ || 'America/New_York', gradeOf: E.gradeOf, liveIds: () => new Set(push.list().map(x => x.id)) });
@@ -148,7 +149,7 @@ const FAMILY_ROUTES = {
   leave: (me) => family.leave(me), remove: (me, b) => family.remove(me, b.member), items: (me, b) => family.setItems(me, b.items),
   snap: (me, b) => family.setSnap(me, b.snap), device: (me, b) => family.setDevice(me, pushIdOf(b), b.on === true)
 };
-function isAdmin(req) { return !!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY; }
+function isAdmin(req) { return opkey.check(req.headers['x-admin-key']); }
 const scores = mapStore(FILE, 'scores'), store = scores.data;
 /* age-group figures for the future projection: groups of 50 or more only, one answer per country per hour */
 const cohortAges = require('./cohort-ages.js').cachedAges(() => Object.values(store));
@@ -218,7 +219,7 @@ function limited(ip) { const now = Date.now(); if (hits.size > TRACKED_ADDRESSES
 /* the operator routes for alerts share the wrong-key limit of the other operator routes */
 function operator(req, res, ip) {
   if (suggest.keyBlocked(ip)) { json(res, 429, { error: 'rate' }); return false; }
-  if (!isAdmin(req)) { if (ADMIN_KEY) suggest.keyFail(ip); json(res, 403, { error: ADMIN_KEY ? 'forbidden' : 'admin key not configured' }); return false; }
+  if (!isAdmin(req)) { const hasKey = opkey.state().configured; if (hasKey) suggest.keyFail(ip); json(res, 403, { error: hasKey ? 'forbidden' : 'admin key not configured' }); return false; }
   return true;
 }
 
@@ -239,6 +240,20 @@ const server = http.createServer(async (req, res) => {
   const ip = clientAddress(req.headers['x-forwarded-for'], req.socket.remoteAddress);
   if (limited(ip)) return json(res, 429, { error: 'rate' });
   try {
+    /* the operator key: anyone may ask whether one is set; setting it takes the server's setup code, changing it the current key.
+       A wrong code or a wrong current key counts against the address like a wrong key on the operator pages. */
+    if (req.method === 'GET' && url.pathname === '/api/operator/state') return json(res, 200, opkey.state());
+    if (req.method === 'POST' && (url.pathname === '/api/operator/setup' || url.pathname === '/api/operator/change')) {
+      if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
+      if (suggest.keyBlocked(ip)) return json(res, 429, { error: 'rate' });
+      const b = await readBody(req) || {};
+      /* asked again after the wait for the body: from here to the count below nothing else runs, so a burst of wrong
+         tries sent at once is counted like tries sent one by one */
+      if (suggest.keyBlocked(ip)) return json(res, 429, { error: 'rate' });
+      const r = url.pathname === '/api/operator/setup' ? opkey.setup(b.code, b.key) : opkey.change(req.headers['x-admin-key'], b.key);
+      if (r.error === 'code' || r.error === 'forbidden') suggest.keyFail(ip);
+      return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
+    }
     if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, engine: E.VERSION, model: MODEL.version(), records: Object.keys(store).length });
 
     if (req.method === 'GET' && url.pathname === '/api/model') {
