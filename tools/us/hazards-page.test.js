@@ -113,3 +113,9 @@ test('the top bar of the first page has a shortcut to the hazards page that also
   assert.ok(nav.indexOf('hz-link') < nav.indexOf('id="themeBtn"'), 'before the dark-mode button');
   assert.match(css, /\.nav \.hz-link\{display:grid;text-decoration:none\}/);
 });
+
+test('the operator page for hazards is in English whatever language the browser asks for', () => {
+  const src = read('assets/hazards-admin.js');
+  assert.match(src, /var T = TEXT\.en, key = '';/);
+  assert.doesNotMatch(src, /navigator\.language/);
+});

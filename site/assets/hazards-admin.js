@@ -23,7 +23,8 @@
     }
   };
   var PHOTO_NAME = /^[0-9a-f]{16}\.jpg$/;
-  var T = TEXT[/^ko/i.test(navigator.language || '') ? 'ko' : 'en'], key = '';
+  /* the U.S. site is in English for everyone, the operator included */
+  var T = TEXT.en, key = '';
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function say(text) { $('msg').textContent = text || ''; }
