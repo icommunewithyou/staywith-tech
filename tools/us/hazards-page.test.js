@@ -87,3 +87,29 @@ test('the pages load their scripts from files, with the site version, and are li
   assert.deepStrictEqual(inline(adm), []);
   assert.match(read('index.html'), /href="\/hazards\.html"/);
 });
+
+test('the hazards page is in English whatever language the browser asks for: this is the U.S. site', () => {
+  const src = read('assets/ror-hazards.js');
+  assert.match(src, /var lang = 'en', T = TEXT\[lang\];/);
+  assert.doesNotMatch(src, /navigator\.language/);
+});
+
+test('the first page has a card that leads to the hazards page, and the last row of cards is three across', () => {
+  const html = read('index.html'), css = read('assets/ror-site.css');
+  const card = html.match(/<div class="tile t-hazard">[\s\S]*?<\/div>\s*<\/div>/);
+  assert.ok(card, 'card');
+  assert.match(card[0], /<a href="\/hazards\.html">Report a hazard<\/a>/);
+  assert.match(card[0], /covered on your device/);
+  assert.ok(html.indexOf('t-future') < html.indexOf('t-hazard'), 'after the other cards');
+  assert.match(css, /\.t-share,\.t-future,\.t-hazard\{grid-column:span 2\}/);
+  assert.match(css, /\.t-score,\.t-story,\.t-pulse,\.t-ask,\.t-share,\.t-future,\.t-mind,\.t-hazard\{grid-column:span 2\}/);
+  assert.doesNotMatch(css, /\.t-share,\.t-future\{grid-column:span 3\}/);
+});
+
+test('the top bar of the first page has a shortcut to the hazards page that also shows on phones', () => {
+  const html = read('index.html'), css = read('assets/ror-site.css');
+  const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf('</nav>'));
+  assert.match(nav, /<a class="theme hz-link" href="\/hazards\.html" aria-label="Hazard spots" title="Hazard spots">\s*<svg[^>]*aria-hidden="true"/);
+  assert.ok(nav.indexOf('hz-link') < nav.indexOf('id="themeBtn"'), 'before the dark-mode button');
+  assert.match(css, /\.nav \.hz-link\{display:grid;text-decoration:none\}/);
+});

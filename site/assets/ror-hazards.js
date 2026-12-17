@@ -106,7 +106,8 @@
   function start() {
     var app = doc.getElementById('hz-app');
     if (!app) return;
-    var lang = /^ko/i.test((win.navigator && win.navigator.language) || '') ? 'ko' : 'en', T = TEXT[lang];
+    /* the U.S. site is in English for everyone, whatever language the browser asks for */
+    var lang = 'en', T = TEXT[lang];
     var filters = { state: '', kind: '', open: '', sort: '' }, county = null, zipTable = null;
 
     function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }

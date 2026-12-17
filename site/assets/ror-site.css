@@ -310,7 +310,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 @media (max-width:960px){
   .hero .wrap,.feedwrap,.studio,.future,.app .wrap,.plans,.honest{grid-template-columns:1fr}
   .bento{grid-template-columns:repeat(2,1fr)}
-  .t-score,.t-story,.t-pulse,.t-ask,.t-share,.t-future,.t-mind{grid-column:span 2}
+  .t-score,.t-story,.t-pulse,.t-ask,.t-share,.t-future,.t-mind,.t-hazard{grid-column:span 2}
   .nav ul{display:none}
 }
 /* up to a small tablet the header buttons show their icons only: with labels they pushed the page 26px wider than the screen */
@@ -490,8 +490,8 @@ h1,h2,h3,h4{font-family:Sora,var(--kr);letter-spacing:-.03em;word-spacing:-.02em
 .sec-label{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:var(--radius-pill);background:var(--surface);border:1px solid var(--line);color:var(--muted)}
 .tile{border-color:var(--line);box-shadow:none;transition:transform .2s ease,box-shadow .2s ease}
 .tile:hover{box-shadow:var(--shadow)}
-/* today: 7 tiles fill a 6-column grid exactly (score 2x2, two rows of three 2-wide tiles, last row 3+3) */
-.t-share,.t-future{grid-column:span 3}
+/* today: 8 tiles fill a 6-column grid exactly (score 2x2, then rows of three 2-wide tiles) */
+.t-share,.t-future,.t-hazard{grid-column:span 2}
 .t-pulse,.t-mind{background:linear-gradient(160deg,var(--mist),var(--surface) 70%)}
 .t-ask{background:var(--night);color:#F2F2F2;border-color:transparent}
 .t-ask p,.t-ask .foot{color:#C8C8D4}
@@ -511,7 +511,7 @@ footer .wordmark{font-family:Sora,var(--kr);font-weight:800;font-size:clamp(80px
 .chap a.on{background:var(--ink);color:var(--surface)}
 .chap a:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 @media (max-width:900px){
-  .t-share,.t-future{grid-column:span 2}
+  .t-share,.t-future,.t-hazard{grid-column:span 2}
 }
 @media (max-width:480px){
   .chap a{padding:0 10px;font-size:12px}
@@ -717,3 +717,6 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .signup .su-f .su-go{grid-column:1/-1;width:100%;justify-content:center;min-height:48px;border-radius:12px;font-size:16px}
 .signup .su-link{justify-self:center}
 .signup .su-links{justify-content:center}
+
+/* the shortcut to the hazards page looks like the dark-mode button, but stays on phones where that one is hidden */
+.nav .hz-link{display:grid;text-decoration:none}
