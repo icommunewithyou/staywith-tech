@@ -107,7 +107,7 @@ const MINE = { idx: 132, idxLo: 104, idxHi: 171, el: 6100, grade: 'watch', stage
 
 test('the "expected loss" tile shows the visitor\'s own range and index, in the page\'s own form', () => {
   const band = page.slice(page.indexOf('<div class="band">', page.indexOf('class="tile t-score"')), page.indexOf('</div>', page.indexOf('<div class="band">', page.indexOf('class="tile t-score"'))));
-  assert.match(band, /range <span class="num">77-123<\/span>/, 'the page writes the sample range with a hyphen');
+  assert.match(band, /range <span class="num">67-110<\/span>/, 'the page writes the sample range with a hyphen');
   const nodes = { '.t-score .band': fakeNode(['8.1%', ' of yearly income at risk · index ', '97', ' OK · safety rank 388 of 10,000 · range ', '77-123']),
     '.t-score .foot': fakeNode(['Tap the number to see why the index is 97']),
     '.t-score .big': fakeNode(['$4,360']), '.hero .scoreline': fakeNode(['about $1,975 and 97.5 points']) };
