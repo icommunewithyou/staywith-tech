@@ -31,7 +31,7 @@
   var L=KO?{
     eb:'위험 자세히',peak:'차지하는 몫',score:'1단계 지수',sampleScore:'샘플 지수',scoreS2:'지수',loss:'이 위험의 1년 예상 손해',
     howT:'이 %는 이렇게 나왔어요',
-    how:function(n,s,p){return '9개 영역마다 내 연 소득에 맞춘 1년 예상 손해를 계산하고, 전체에서 차지하는 비율을 카드에 %로 적었어요. '+eun(n)+' 지수 '+s+'라 '+p+'%예요. 영역 지수를 그대로 다 더하면 종합 지수가 돼요.';},
+    how:function(n,s,p,t){return '9개 영역마다 내 연 소득에 맞춘 1년 예상 손해를 계산하고, 전체에서 차지하는 비율을 카드에 %로 적었어요. '+n+' 지수는 '+s+numYe(s)+'. 종합 지수 '+t+' 중 '+p+'%를 차지해요. 영역 지수를 그대로 다 더하면 종합 지수가 돼요.';},
     stepsT:function(n,s){return n+' 지수 '+s+'는 이렇게 나왔어요';},
     stepsS2:function(n,a,b){return '1단계 지수 '+a+'에 2단계 연결 자료를 더해 '+b+'가 됐어요. 아래는 1단계 계산이에요.';},
     base:'출발점 · 전국 평균',
@@ -95,7 +95,7 @@
   }:{
     eb:'Risk details',peak:'Share of loss',score:'Stage-1 index',sampleScore:'Sample index',scoreS2:'Index',loss:'Expected yearly loss',
     howT:'How this % is calculated',
-    how:function(n,s,p){return 'For each of the 9 areas, we calculate your expected yearly loss based on your income. The card shows that area’s share of the total. '+n+' is at '+s+', so it’s '+p+'%. Add up the area indices and you get your total.';},
+    how:function(n,s,p,t){return 'For each of the 9 areas, we calculate your expected yearly loss based on your income. The card shows that area’s share of the total. Your '+n+' index is '+s+', which is '+p+'% of your total index of '+t+'. Add up the area indices and you get your total.';},
     stepsT:function(n,s){return 'How '+n+' got to '+s;},
     stepsS2:function(n,a,b){return 'Stage 1 gave you '+a+'. The data you connected in stage 2 moved it to '+b+'. Here’s the stage-1 math.';},
     base:'Starting point · national average',
@@ -191,6 +191,8 @@
   function eok(v){return KO?(v>=1e12?(v/1e12).toFixed(1)+'조 원':(v/1e8).toFixed(1).replace(/\.0$/,'')+'억 원'):usd(v);}
   function man(v){return KO?Math.round(v/1e4).toLocaleString('ko-KR')+'만 원':usd(v);}
   /* 은/는 by the last syllable's final consonant */
+  /* 예요 after a number read with a final vowel (2 이, 4 사, 5 오, 9 구), 이에요 otherwise (0 영, 1 일, 3 삼, 6 육, 7 칠, 8 팔) */
+  function numYe(v){var d=String(v).slice(-1);return '2459'.indexOf(d)>-1?'예요':'이에요';}
   function eun(w){var c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'은':'는');}
   function pct(v){return Math.round(v*1000)/10+'%';}
   /* each step says what it reflects in plain words — the coefficients stay inside the engine */
@@ -243,7 +245,7 @@
     body.appendChild(top);
 
     body.appendChild(el('div','rk-h',esc(L.howT)));
-    body.appendChild(el('p','rk-p',esc(L.how(name,score,pct))));
+    body.appendChild(el('p','rk-p',esc(L.how(name,score,pct,Math.round(r.idx||0)))));
 
     var trace=r.trace&&r.trace[k];
     if(!r.stage){                                             /* sample, or details locked */
