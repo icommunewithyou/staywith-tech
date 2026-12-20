@@ -387,6 +387,15 @@ OBFUSCATOR_DIR="D:/Claude/RORLabs_ai/배포/tools/node_modules" node tools/build
 - 엔진 단계 `usAir`: 건강(M1) 손실의 10%가 대기질을 따른다고 **가정**. 근거 자료로 확인한 값이 아닌 임시값이며, 만성질환 비율(`usHealth`)에 이미 일부 반영돼 있어 작게 잡음. 최대 영향 약 −10점(M1 기준).
 - 코네티컷: EPA는 옛 카운티 코드(09001–09015)를 써서, Census 표로 찾은 ZIP에만 붙음.
 
+### 초미세먼지 몫을 재해·환경으로 (2026-12-21, 엔진 3.2.0)
+- 건강(M1) 손실 중 초미세먼지 때문인 몫을 재해·환경(M7)으로 옮김. 몫(PAF) = 1 − 1.08^(−max(0, PM2.5 + 가산 − 5)/10). 1.08은 10 µg/m³당 사망 위험(WHO 2021 대기질 지침, Chen & Hoek 2020), 5는 WHO 권고치.
+- 자료: EPA AirData "Annual Concentration by Monitor" 2025, PM2.5 FRM/FEM(88101), "PM25 Annual 2024" 기준 행 중 완결 연도만. 측정소 → 지점 → 카운티 평균. 측정소가 없는 카운티는 주의 인구가중 평균(`level: state`).
+- 공장 근처 가산(**가정**): EPA Envirofacts TRI(유해물질 배출 신고) 시설 중 폐쇄되지 않은 곳을 카운티별로 셈(`tools/us/fetch-tri-facilities.js` → `tools/us/raw/tri-open-facilities.json`, 59,229곳). 가산 = min(2.5, 0.5 × log2(1 + 배수)), 배수 = max(면적당 시설 수 ÷ 전국, 시설 수 ÷ 카운티 평균). 시설 수만 알고 배출량은 몰라서 한국(배출량 기준, 최대 10)의 1/4로 작게 잡음.
+- 결과(`api/us/pm-data.js`): 측정 카운티 577곳, 전국 인구가중 PM2.5 7.8, 평균 가산 1.4, 전국 몫 3.17%. 건강 $556.6B 중 $17.6B가 재해·환경으로 감(재해·환경 $52.2B → $69.8B, 비중 0.029 → 0.039).
+- `regions.json`: 카운티 행 9번째(인덱스 8) `[배수, PM2.5, 가산]`, 주 행 8번째(인덱스 7) `[배수, PM2.5]`.
+- 엔진 단계 `usAirPm`(M7): s = `meta.airShare`(0.253), 상·하한 0.1–4. 이 값이 있으면 AQI 단계 `usAir`(M1)는 쓰지 않음. `usHazard`의 s(`meta.hazardShare`)는 0.959 → 0.716(분모에 공기 몫 포함).
+- 예: 엘패소 2.64, LA 1.97, 해리스 1.72, 쿡 1.55, 킹 0.78, 미줄라 0.18.
+
 ### 경보 알림 (`api/us-alerts.js`)
 - 자료: 미국 기상청 `api.weather.gov/alerts/active?status=actual&event=Air Quality Alert` (키 불필요). 30분마다 조회, 미국 카운티를 등록한 구독자가 없으면 조회하지 않음.
 - 연결: 경보의 SAME 코드(0+카운티 5자리) → 구독의 `places[].us`(카운티 코드). 알림을 켤 때 ZIP으로 찾은 카운티 코드와 주만 서버에 저장(ZIP은 보내지 않음).

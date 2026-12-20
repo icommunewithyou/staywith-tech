@@ -22,9 +22,9 @@ const logn = (median, sigma) => median*Math.exp(sigma*normal());
 function usRow(f){
   const c=REG.c[f]||[], s=REG.s[f.slice(0,2)]||[];
   const pick=(ci,si)=>c[ci]!=null?[c[ci],'county']:s[si]!=null?[s[si],'state']:[null,null];
-  const dz=pick(2,1),u=pick(3,2),j=pick(4,3),h=pick(5,4),cr=pick(7,6),st=c[1]||s[0]||null,air=Array.isArray(c[6])?c[6]:[];
+  const dz=pick(2,1),u=pick(3,2),j=pick(4,3),h=pick(5,4),cr=pick(7,6),pm=pick(8,7),st=c[1]||s[0]||null,air=Array.isArray(c[6])?c[6]:[],pa=Array.isArray(pm[0])?pm[0]:[];
   if(!st) return null;
-  return {fips:f,name:c[0]||null,st,d:dz[0],dl:dz[1],u:u[0],j:j[0],jl:j[1],h:h[0],hl:h[1],nh:REG.meta.natHealth,a:air[0]!=null?air[0]:null,am:air[1]!=null?air[1]:null,ab:air[2]!=null?air[2]:null,p:s[5]!=null?s[5]:null,c:Array.isArray(cr[0])?cr[0][0]:null,cl:cr[1]};
+  return {fips:f,name:c[0]||null,st,d:dz[0],dl:dz[1],u:u[0],j:j[0],jl:j[1],h:h[0],hl:h[1],nh:REG.meta.natHealth,a:air[0]!=null?air[0]:null,am:air[1]!=null?air[1]:null,ab:air[2]!=null?air[2]:null,p:s[5]!=null?s[5]:null,c:Array.isArray(cr[0])?cr[0][0]:null,cl:cr[1],ap:pa[0]!=null?pa[0]:null,apl:pm[1]==='county'&&pa[3]!=='s'?'county':pm[1]?'state':null,apm:pa[1]!=null?pa[1]:null,apd:pm[1]==='county'&&pa[2]!=null?pa[2]:null};
 }
 const FIPS = Object.keys(REG.c);
 let W_FIPS = FIPS.map(() => 1), weighted = false;

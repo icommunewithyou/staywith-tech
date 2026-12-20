@@ -43,7 +43,7 @@
   var SHOW={age:1,sex:1,occ:1,house:1,health:1,housing:1,healthIns:1,carIns:1,empIns:1,owned:1,
     medAge:['from'],suicide:['from','sex'],district:['sido','sgg','level'],regionType:['cat'],hazard:['sido','sgg','level'],disaster:['sido'],
     court:['sido','part'],fraud:['band','agency'],roadAge:['from','to'],usFraudAge:['from','to'],usRoadAge:['from','to'],usOccJobs:['occ'],usOccInj:['occ','work'],usMedAge:['from','to','sex'],usAlone:['alone'],usOccRoad:['occ','work'],usOccMind:['occ'],usHouseJobs:['spouse'],usSelfHealth:['level'],usAccAge:['from','to','sex'],usFraudSex:['sex'],medCost:['level','sgg'],occInj:['occ','work'],hours:['band'],
-    usHazard:['name','st','level'],usJobs:['name','st','level','u'],usHealth:['name','st','level'],usMind:['name','st','level'],usAir:['name','st','level','am','ab'],usCrime:['name','st','level'],
+    usHazard:['name','st','level'],usJobs:['name','st','level','u'],usHealth:['name','st','level'],usMind:['name','st','level'],usAir:['name','st','level','am','ab'],usAirPm:['name','st','level','pm','dpm'],usCrime:['name','st','level'],
     income:['income','p','st'],assets:['months','risky'],tenure:['i','p'],invest:['loss','us'],
     assets2:['months'],invest2:['loss','us'],credit:['score'],dsr:['dsr'],debt:['ratio'],jobType:['jt'],jobYears:['years'],visits:['n'],chronic:['c'],
     pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h'],
@@ -85,6 +85,7 @@
       if(used('usJobs'))push('U.S. Bureau of Labor Statistics');
       if(used('usHealth')||used('usMind'))push('CDC PLACES');
       if(used('usAir'))push('U.S. EPA AirData');
+      if(used('usAirPm')){push('U.S. EPA AirData');push('U.S. EPA Toxics Release Inventory');push('World Health Organization');}
       if(used('usCrime'))push('Federal Bureau of Investigation');
       if(used('usFraudAge')){push('Federal Trade Commission');push('U.S. Census Bureau');}
       if(used('usRoadAge'))push('National Highway Traffic Safety Administration');

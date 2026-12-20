@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const T = require('./us-transform.js');
 const CALIB = require('./us-calib.js');
+const PM = require('./us-pm.js');
 const { unzipEntry } = require('./zip-read.js');
 const LAUS = require('./bls-laus.js');
 
@@ -40,7 +41,7 @@ const GEONAMES_URL = 'https://download.geonames.org/export/zip/US.zip', GEONAMES
 /* Connecticut: FEMA and CDC use the 2022 planning regions (09110–09190), the ZIP and unemployment files the old counties (09001–09015).
    The two do not map one to one, so for these states a ZIP's county falls back to the state row. */
 const KNOWN_CODE_GAP_STATES = ['09'];
-const MIN_COUNTIES = { disaster: 3100, jobs: 3100, health: 2800, air: 700, crime: 1800 }, MIN_ZIPS = 30000;
+const MIN_COUNTIES = { disaster: 3100, jobs: 3100, health: 2800, air: 700, crime: 1800, pm: 450 }, MIN_ZIPS = 30000;
 
 async function download(url) {
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -93,6 +94,7 @@ async function downloadZipEntry(url, entry) {
 }
 const loadGeoNames = () => downloadZipEntry(GEONAMES_URL, GEONAMES_ENTRY);
 const loadAqi = (year) => downloadZipEntry(aqiUrl(year), 'daily_aqi_by_county_' + year + '.csv');
+const PM_YEAR = 2025, loadPm = () => downloadZipEntry('https://aqs.epa.gov/aqsweb/airdata/annual_conc_by_monitor_' + PM_YEAR + '.zip', 'annual_conc_by_monitor_' + PM_YEAR + '.csv');
 async function loadPrices(key) {
   const query = new URLSearchParams({ UserID: key, method: 'GetData', datasetname: 'Regional', TableName: 'SARPP', LineCode: '1', GeoFips: 'STATE', Year: 'LAST5', ResultFormat: 'JSON' });
   for (let attempt = 0; ; attempt++) {
@@ -135,8 +137,22 @@ async function main() {
       ref: '50 states + DC', sources: ['FEMA National Risk Index · Expected Annual Loss, building value (EAL_VALB) ÷ POPULATION · ' + nriVersion] },
     d: disaster.d, state: disaster.state });
 
-  /* national baseline: loss per adult in each of the nine areas (figures and sources in us-calib.js) */
-  const calib = CALIB.calibration(disaster.natLoss);
+  /* fine particles by county (us-pm.js): EPA annual PM2.5 + open TRI facilities (fetch-tri-facilities.js) for the near-source part */
+  const population = Object.fromEntries(nri.map(f => [T.padFips(f.STCOFIPS), Number(f.POPULATION) || 0]));
+  const triFile = path.join(RAW, 'tri-open-facilities.json');
+  if (!fs.existsSync(triFile)) throw new Error('missing ' + triFile + ': run node tools/us/fetch-tri-facilities.js first');
+  const triData = JSON.parse(fs.readFileSync(triFile, 'utf8'));
+  const pm = PM.pmTable(await cached('epa-annual-conc-' + PM_YEAR + '.csv', loadPm), population, triData.d, PM.landArea(zctaText));
+  requireRows('EPA annual PM2.5', pm.measured, MIN_COUNTIES.pm);
+  writeTable('pm-data.js', 'RORUSPm', 'U.S. fine particles (PM2.5) and their share of health loss, by county', {
+    meta: { built: TODAY, year: PM_YEAR, paf: pm.nat.paf, pmNat: pm.nat.pm, dpmNat: pm.nat.dpm, measured: pm.measured, counties: pm.counties, ...pm.params,
+      fields: { rr: 'PAF ÷ U.S. PAF', pm: 'annual mean PM2.5, µg/m³ (state mean where the county has no monitor)', dpm: 'near-source addition, µg/m³ (assumption)', n: 'open TRI facilities', level: 'county or state' },
+      sources: ['U.S. EPA AirData · Annual concentration by monitor, PM2.5 FRM/FEM (88101), ' + PM_YEAR, triData.meta.source + ' · ' + triData.meta.built, 'U.S. Census Bureau 2020 county land area',
+        'World Health Organization, WHO global air quality guidelines (2021) · all-cause mortality ×1.08 per 10 µg/m³ PM2.5, guideline 5 µg/m³'] },
+    d: pm.d, state: pm.state });
+
+  /* national baseline: loss per adult in each of the nine areas (figures and sources in us-calib.js); the PM2.5 share of M1 moves to M7 */
+  const calib = CALIB.calibration(disaster.natLoss, undefined, pm.nat.paf);
   writeTable('calib-data.js', 'RORUSCalib', 'U.S. engine calibration: national yearly loss per adult by area', { meta: { built: TODAY, ...calib.meta }, L: calib.L, W: calib.W });
 
   const jobsBase = T.jobsTable(ersText, ERS_YEAR, ERS_INCOME_YEAR);
@@ -161,7 +177,6 @@ async function main() {
       counties: health.counties, sources: ['CDC PLACES: Local Data for Better Health, county data · age-adjusted prevalence · ' + placesYear] },
     d: health.d, state: health.state });
 
-  const population = Object.fromEntries(nri.map(f => [T.padFips(f.STCOFIPS), Number(f.POPULATION) || 0]));
   const air = T.airTable(aqiTexts, population, AQI_MIN_DAYS), airYears = AQI_YEARS[0] + '–' + AQI_YEARS[AQI_YEARS.length - 1];
   requireRows('EPA AirData', air.counties, MIN_COUNTIES.air);
   writeTable('air-data.js', 'RORUSAir', 'U.S. outdoor air quality (daily AQI), by county with monitors', {
@@ -198,9 +213,9 @@ async function main() {
   fs.writeFileSync(path.join(OUT, 'counties.json'), JSON.stringify(T.countyNames(nri)) + '\n');
 
   /* the page downloads these two whole (no ZIP or county is ever sent to a server) and looks the answer up on the device */
-  const names = T.countyNames(nri), bundle = T.siteBundle(disaster, jobs, health, names, air, prices, crime);
-  fs.writeFileSync(path.join(SITE_OUT, 'regions.json'), JSON.stringify({ meta: { built: TODAY, measures: health.measures, natHealth: health.nat, natRate: jobs.natRate, natAir: air.nat,
-    years: { disaster: nriVersion, jobs: jobsPeriod, health: +placesYear, air: airYears, ...(prices ? { prices: prices.year } : {}), ...(crime ? { crime: FBI_YEAR } : {}) }, sources: ['FEMA National Risk Index', 'U.S. Bureau of Labor Statistics', 'CDC PLACES', 'U.S. EPA AirData'] }, c: bundle.c, s: bundle.s }) + '\n');
+  const names = T.countyNames(nri), bundle = T.siteBundle(disaster, jobs, health, names, air, prices, crime, pm);
+  fs.writeFileSync(path.join(SITE_OUT, 'regions.json'), JSON.stringify({ meta: { built: TODAY, measures: health.measures, natHealth: health.nat, natRate: jobs.natRate, natAir: air.nat, natPm: pm.nat.pm,
+    years: { disaster: nriVersion, pm: PM_YEAR, jobs: jobsPeriod, health: +placesYear, air: airYears, ...(prices ? { prices: prices.year } : {}), ...(crime ? { crime: FBI_YEAR } : {}) }, sources: ['FEMA National Risk Index', 'U.S. Bureau of Labor Statistics', 'CDC PLACES', 'U.S. EPA AirData', 'U.S. EPA Toxics Release Inventory'] }, c: bundle.c, s: bundle.s }) + '\n');
   fs.writeFileSync(path.join(SITE_OUT, 'zip-county.json'), JSON.stringify(zips) + '\n');
 
   process.stdout.write(['calib    F ' + calib.meta.F + ' · weights ' + Object.keys(calib.W).map(k => k + ' ' + calib.W[k]).join(' ') + String.fromCharCode(10)].join(''));

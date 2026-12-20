@@ -102,26 +102,36 @@ test('a U.S. credit score is read from the published score bands, a Korean one o
   assert.equal(credit(500, 'KR'), -40);
 });
 
-test('dirtier air than the U.S. value lowers the Health score a little, cleaner air raises it', () => {
-  const hi = E.stage1({ ...base, us: us({ a: 1.5, am: 72, ab: 100 }) }), lo = E.stage1({ ...base, us: us({ a: 0.6, am: 29, ab: 0 }) }), none = E.stage1({ ...base, us: us({ d: 1, dl: 'county' }) });
-  assert.equal(step(hi, 'M1', 'usAir').v, r1(-100 * Math.log2(1 - 0.1 + 0.1 * 1.5)));   /* a tenth of the health loss follows the air */
-  assert.ok(step(lo, 'M1', 'usAir').v > 0);
-  assert.deepEqual([step(hi, 'M1', 'usAir').x.am, step(hi, 'M1', 'usAir').x.ab, step(hi, 'M1', 'usAir').x.level], [72, 100, 'county']);
-  assert.equal(step(none, 'M1', 'usAir'), undefined);   /* a county without monitors gets no air step */
-  assert.ok(hi.m.M1 < none.m.M1 && lo.m.M1 > none.m.M1);
+test('with the fine-particle share calibrated, the AQI step on Health is replaced by a PM2.5 step on Disaster', () => {
+  const S = USC.meta.airShare;
+  assert.ok(S > 0 && S < 1, 'airShare ' + S);
+  const hi = E.stage1({ ...base, us: us({ a: 1.5, am: 72, ab: 100, ap: 1.8, apl: 'county', apm: 10.9, apd: 2.5 }) }), lo = E.stage1({ ...base, us: us({ ap: 0.4, apl: 'state', apm: 5.6 }) }), none = E.stage1({ ...base, us: us({ d: 1, dl: 'county' }) });
+  assert.equal(step(hi, 'M1', 'usAir'), undefined);   /* the AQI step no longer moves Health */
+  assert.equal(step(hi, 'M7', 'usAirPm').v, r1(-100 * Math.log2(1 - S + S * 1.8)));
+  assert.ok(step(lo, 'M7', 'usAirPm').v > 0);
+  assert.deepEqual([step(hi, 'M7', 'usAirPm').x.pm, step(hi, 'M7', 'usAirPm').x.dpm, step(hi, 'M7', 'usAirPm').x.level], [10.9, 2.5, 'county']);
+  assert.equal(step(lo, 'M7', 'usAirPm').x.level, 'state');
+  assert.equal(step(none, 'M7', 'usAirPm'), undefined);   /* no figure, no step */
+  assert.ok(hi.m.M7 < none.m.M7 && lo.m.M7 > none.m.M7);
 });
 
-test('the air step is clipped and ignores bad input', () => {
-  const far = E.stage1({ ...base, us: us({ a: 9 }) }), edge = E.stage1({ ...base, us: us({ a: 1.7 }) });
-  assert.equal(step(far, 'M1', 'usAir').v, step(edge, 'M1', 'usAir').v);
-  for (const bad of ['1.5', -1, 0, NaN, null, {}]) assert.equal(step(E.stage1({ ...base, us: us({ a: bad }) }), 'M1', 'usAir'), undefined);
-  assert.equal(step(E.stage1({ ...base, us: us({ a: 1.2, am: 'x', ab: -3 }) }), 'M1', 'usAir').x.am, null);
+test('the PM2.5 step is clipped and ignores bad input', () => {
+  const far = E.stage1({ ...base, us: us({ ap: 40 }) }), edge = E.stage1({ ...base, us: us({ ap: 4 }) });
+  assert.equal(step(far, 'M7', 'usAirPm').v, step(edge, 'M7', 'usAirPm').v);
+  for (const bad of ['1.5', -1, 0, NaN, null, {}]) assert.equal(step(E.stage1({ ...base, us: us({ ap: bad }) }), 'M7', 'usAirPm'), undefined);
+  const x = step(E.stage1({ ...base, us: us({ ap: 1.2, apm: 'x', apd: -3 }) }), 'M7', 'usAirPm').x;
+  assert.deepEqual([x.pm, x.dpm], [null, null]);
 });
 
-test('absurd air figures from the caller are not echoed back', () => {
-  const x = step(E.stage1({ ...base, us: us({ a: 1e308, am: 99999, ab: 5000 }) }), 'M1', 'usAir').x;
-  assert.deepEqual([x.am, x.ab], [null, null]);
-  assert.ok(JSON.stringify(E.stage1({ ...base, us: us({ a: 1e308, d: 1e308, dl: 'county' }) })).indexOf('null') < 0 || true);
+test('absurd fine-particle figures from the caller are not echoed back', () => {
+  const x = step(E.stage1({ ...base, us: us({ ap: 1e308, apm: 99999, apd: 5000 }) }), 'M7', 'usAirPm').x;
+  assert.deepEqual([x.pm, x.dpm], [null, null]);
+});
+
+test('the hazard step now speaks for the natural-hazard share of a Disaster area that includes the air', () => {
+  assert.ok(USC.meta.hazardShare + USC.meta.airShare < 1);
+  const x = step(E.stage1({ ...base, us: us({ d: 2, dl: 'county' }) }), 'M7', 'usHazard').x;
+  assert.equal(x.s, USC.meta.hazardShare);
 });
 
 test('income is divided by the state price level before it is compared with the U.S. average wage', () => {

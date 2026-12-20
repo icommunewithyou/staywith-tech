@@ -15,7 +15,7 @@
      (U.S.: staywith tools/scale/population.js, county-weighted; KR: rorlabs-ai 배포/tools/scale/population.js; seed 20261203). Not real users. The table is the index at every 1% of that
      population; rank 1 is the safest. Regenerate it whenever the engine scale changes. */
   var RANK_Q=KO?[63,74.1,75.9,77.1,78.2,79,79.8,80.5,81.2,81.8,82.4,83,83.5,84.1,84.7,85.2,85.8,86.3,86.8,87.4,87.9,88.4,89,89.6,90.1,90.7,91.2,91.8,92.4,93,93.7,94.3,95,95.6,96.3,97,97.7,98.4,99.1,99.8,100.6,101.4,102.2,103.1,104,105,106.1,107.2,108.3,109.5,110.8,112,113.4,114.7,116,117.2,118.4,119.7,120.9,122.2,123.4,124.6,125.9,127.2,128.5,129.9,131.5,133.2,134.9,136.7,138.6,140.4,142.2,144.2,146.3,148.4,150.4,152.6,154.8,157.1,159.4,161.9,164.4,167.2,170.4,173.9,177.8,181.8,186.1,191.2,197,203.9,212,221.6,233.5,249.2,268.9,297.9,346,441.8,896.5]
-    :[77.9,90.6,93.4,95.4,97,98.3,99.6,100.7,101.8,102.8,103.8,104.7,105.6,106.5,107.4,108.3,109.1,109.9,110.8,111.6,112.4,113.1,113.9,114.6,115.4,116.1,116.9,117.6,118.3,119,119.7,120.5,121.2,121.9,122.7,123.4,124.2,124.9,125.7,126.5,127.2,128.1,128.9,129.8,130.7,131.6,132.5,133.4,134.3,135.3,136.3,137.3,138.3,139.4,140.5,141.6,142.7,143.9,145.1,146.3,147.6,148.9,150.1,151.6,152.9,154.3,155.7,157.2,158.8,160.5,162.1,163.7,165.5,167.2,169.1,170.9,172.7,174.7,176.9,179,181.2,183.7,186.1,188.9,191.7,194.5,198,201.7,205.6,210.2,215.3,221.4,228.9,237.5,249.3,264.2,284.4,312.8,360,458.7,1145.5];
+    :[69.4,80.1,82.7,84.5,86,87.2,88.4,89.4,90.4,91.4,92.3,93.2,94.1,94.9,95.8,96.7,97.4,98.3,99.1,99.9,100.7,101.4,102.2,102.9,103.7,104.4,105.1,105.8,106.5,107.2,107.9,108.6,109.3,110,110.7,111.4,112.1,112.9,113.6,114.3,115.1,115.9,116.8,117.6,118.4,119.3,120.2,121.1,122,123,124,125,126,127,128.2,129.3,130.5,131.7,132.8,134,135.3,136.6,138,139.3,140.7,142.2,143.6,145.1,146.7,148.3,149.9,151.6,153.2,155,156.7,158.6,160.6,162.5,164.5,166.8,168.9,171.3,173.7,176.3,179.1,182.1,185.4,189.1,193.1,197.9,202.9,208.8,216.5,225.3,236.8,252.1,272.1,300.2,348.4,447.7,1129.9];
   function rankOf(idx){var q=RANK_Q,n=q.length-1;if(!(idx>q[0]))return 1;if(idx>=q[n])return 10000;for(var i=1;i<=n;i++){if(idx<q[i]){var f=(i-1+(idx-q[i-1])/(q[i]-q[i-1]))/n;return Math.max(1,Math.min(10000,Math.round(f*10000)));}}return 10000;}
   /* the index is the yearly loss as a share of yearly income, times 1,200: index / 12 = % of yearly income */
   function incPct(r){return (Math.round(r.idx/12*10)/10).toFixed(1);}
@@ -413,15 +413,17 @@
   }
   /* a county row is [name, state, disaster ratio, unemployment %, unemployment ratio, health values, air]; a state row the same without the name and the air.
      air = [ratio to the U.S. value, median AQI, days a year over AQI 100], only for counties with EPA monitors (no state fallback).
+     Then crime [ratio, rate] (index 7) and, from engine 3.2.0, fine particles (index 8): county [PAF ratio, PM2.5, near-source
+     addition, 's' when the county has no monitor and the PM2.5 is its state's], state [PAF ratio, PM2.5] at index 7 of the state row, used where the county has no monitor.
      Where the county has no figure (see the build notes: Connecticut, Kentucky, Pennsylvania) the state's is used and marked 'state'. */
   function usRow(D,zip){return usRowFips(D,D.z[zip]);}
   function usRowFips(D,f){
     if(!f||!D.r||!D.r.c)return null;
     var c=D.r.c[f]||[],s=D.r.s[f.slice(0,2)]||[];
     var pick=function(ci,si){return c[ci]!=null?[c[ci],'county']:s[si]!=null?[s[si],'state']:[null,null];};
-    var dz=pick(2,1),u=pick(3,2),j=pick(4,3),h=pick(5,4),cr=pick(7,6),st=c[1]||s[0]||null,air=Array.isArray(c[6])?c[6]:[];
+    var dz=pick(2,1),u=pick(3,2),j=pick(4,3),h=pick(5,4),cr=pick(7,6),pm=pick(8,7),st=c[1]||s[0]||null,air=Array.isArray(c[6])?c[6]:[],pa=Array.isArray(pm[0])?pm[0]:[];
     if(!st)return null;
-    return {fips:f,name:c[0]||null,st:st,d:dz[0],dl:dz[1],u:u[0],j:j[0],jl:j[1],h:h[0],hl:h[1],nh:D.r.meta.natHealth,a:air[0]!=null?air[0]:null,am:air[1]!=null?air[1]:null,ab:air[2]!=null?air[2]:null,p:s[5]!=null?s[5]:null,c:Array.isArray(cr[0])?cr[0][0]:null,cl:cr[1]};
+    return {fips:f,name:c[0]||null,st:st,d:dz[0],dl:dz[1],u:u[0],j:j[0],jl:j[1],h:h[0],hl:h[1],nh:D.r.meta.natHealth,a:air[0]!=null?air[0]:null,am:air[1]!=null?air[1]:null,ab:air[2]!=null?air[2]:null,p:s[5]!=null?s[5]:null,c:Array.isArray(cr[0])?cr[0][0]:null,cl:cr[1],ap:pa[0]!=null?pa[0]:null,apl:pm[1]==='county'&&pa[3]!=='s'?'county':pm[1]?'state':null,apm:pa[1]!=null?pa[1]:null,apd:pm[1]==='county'&&pa[2]!=null?pa[2]:null};
   }
   /* ---- "Find ZIP": a small window over the ZIP question for someone who does not know the code. State → county → the ZIP codes of that county,
      all from the two files the question already uses, so the code the person picks is not sent anywhere. Any code of a county gives the same row (usRowFips). ---- */

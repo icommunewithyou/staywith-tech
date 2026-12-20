@@ -147,17 +147,19 @@ function zipExtras(text, stateFips, known) {
  * An eighth item on a county row and a seventh on a state row is property crime: [ratio to the U.S. rate, crimes per 100,000 residents].
  * State row:  [stateAbbr, disasterRR, unemploymentRate, unemploymentRR, healthValues, priceLevel] (price level: U.S. = 1, BEA).
  */
-function siteBundle(disaster, jobs, health, names, air, prices, crime) {
+function siteBundle(disaster, jobs, health, names, air, prices, crime, pm) {
   const crimeD = (crime && crime.d) || {}, crimeS = (crime && crime.state) || {}, crimePart = (o) => (o ? [o.rr, o.r] : null);
   const priceD = (prices && prices.d) || {};
+  /* fine particles (us-pm.js): county [rr, PM2.5, near-source Δ, 's' when the PM2.5 is the state mean] at index 8, state [rr, PM2.5] at index 7; the slots before them are kept */
+  const pmD = (pm && pm.d) || {}, pmS = (pm && pm.state) || {}, pmPart = (o) => (o ? [o.rr, o.pm, o.dpm, ...(o.level === 'state' ? ['s'] : [])] : null), pmStatePart = (o) => (o ? [o.rr, o.pm] : null);
   const airD = (air && air.d) || {}, airPart = (f) => (airD[f] ? [airD[f].rr, airD[f].m, airD[f].bad] : null);
   const abbr = Object.keys(names).reduce((acc, f) => acc[f.slice(0, 2)] ? acc : { ...acc, [f.slice(0, 2)]: names[f][1] }, {});
   const part = (o, k) => (o && o[k] != null ? o[k] : null);
   const fipsList = [...new Set([...Object.keys(disaster.d), ...Object.keys(jobs.d), ...Object.keys(health.d), ...Object.keys(airD)])].sort();
   const c = Object.fromEntries(fipsList.map(f => [f, [names[f] ? names[f][0] : null, abbr[f.slice(0, 2)] || null,
-    part(disaster.d[f], 'rr'), part(jobs.d[f], 'u'), part(jobs.d[f], 'rr'), health.d[f] || null, ...(air || crime ? [airPart(f)] : []), ...(crime ? [crimePart(crimeD[f])] : [])]]));
+    part(disaster.d[f], 'rr'), part(jobs.d[f], 'u'), part(jobs.d[f], 'rr'), health.d[f] || null, ...(air || crime || pm ? [airPart(f)] : []), ...(crime || pm ? [crimePart(crimeD[f])] : []), ...(pm ? [pmPart(pmD[f])] : [])]]));
   const stList = [...new Set([...Object.keys(disaster.state), ...Object.keys(jobs.state), ...Object.keys(health.state)])].sort();
-  const s = Object.fromEntries(stList.map(st => [st, [abbr[st] || null, part(disaster.state[st], 'rr'), part(jobs.state[st], 'u'), part(jobs.state[st], 'rr'), health.state[st] || null, ...(prices || crime ? [priceD[st] != null ? priceD[st] : null] : []), ...(crime ? [crimePart(crimeS[st])] : [])]]));
+  const s = Object.fromEntries(stList.map(st => [st, [abbr[st] || null, part(disaster.state[st], 'rr'), part(jobs.state[st], 'u'), part(jobs.state[st], 'rr'), health.state[st] || null, ...(prices || crime || pm ? [priceD[st] != null ? priceD[st] : null] : []), ...(crime || pm ? [crimePart(crimeS[st])] : []), ...(pm ? [pmStatePart(pmS[st])] : [])]]));
   return { c, s };
 }
 

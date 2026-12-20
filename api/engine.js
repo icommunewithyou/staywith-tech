@@ -12,7 +12,7 @@
   else root.ROREngine = factory(function (g) { return root[g] || null; });
 })(typeof self !== 'undefined' ? self : this, function (get) {
   'use strict';
-  var VERSION = '3.1.0';   /* 3.0.0 + U.S. Stage 2 from published statistics */
+  var VERSION = '3.2.0';   /* 3.1.0 + fine particles move from health to the disaster/environment area (U.S. county PM2.5) */
   /* calibration (tools/build-calibration.js): national loss per adult for each area → weights W and the average loss
      rate C. Without it the engine falls back to the old hand-set starting points. */
   var CAL = get('RORCalib', 'calib-data.js');
@@ -212,7 +212,7 @@
 
   /* ---- uncertainty: every step carries a relative error (data-driven steps less, hand-set tables more), every area
      carries the error of its national calibration; the band is 1.96 × the share-weighted combination. */
-  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3, usHazard: .35, usJobs: .4, usHealth: .4, usMind: .4, usAir: .3, usCrime: .35, usFraudAge: .35, usRoadAge: .3, usOccJobs: .3, usOccInj: .3, usMedAge: .25, usAlone: .4, usOccRoad: .35, usOccMind: .4, usHouseJobs: .35, usSelfHealth: .3, usAccAge: .3, usFraudSex: .4,
+  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3, usHazard: .35, usJobs: .4, usHealth: .4, usMind: .4, usAir: .3, usAirPm: .35, usCrime: .35, usFraudAge: .35, usRoadAge: .3, usOccJobs: .3, usOccInj: .3, usMedAge: .25, usAlone: .4, usOccRoad: .35, usOccMind: .4, usHouseJobs: .35, usSelfHealth: .3, usAccAge: .3, usFraudSex: .4,
     usChronic: .35, usCoverage: .35, usWorkClass: .35, usUI: .35, usPriorCrash: .35, usCarIns: .45, usTenure: .45, usCredit: .45 };   /* the last line: U.S. Stage 2 steps, the approximate ones wider */
   function bandOf(tr, sh, tr2, K) {
     var se2 = 0, k;
@@ -288,9 +288,13 @@
                which does not follow the neighbourhood); c = the county's property-crime rate ÷ the U.S. rate (FBI), cl its level.
        air     a tenth of the health loss (an assumption, kept small because illness rates already carry part of it);
                a = the county's median daily AQI ÷ the U.S. value (EPA AirData), am = that median, ab = days a year over AQI 100.
-               Counties without monitors have no air figure and get no step.
+               Counties without monitors have no air figure and get no step. Not used once the calibration has airShare.
+       airPm   (engine 3.2) fine particles' share of the disaster/environment loss (meta.airShare: the PM2.5 share of health
+               spending moved from M1 to M7, tools/us/us-pm.js); ap = the county's PAF ÷ the U.S. PAF (EPA PM2.5 + a near-source
+               addition for counties full of TRI facilities), apl its level ('state' where the county has no monitor),
+               apm the PM2.5, apd the near-source addition. Replaces the AQI step on M1.
      health = mean ratio of diabetes, high blood pressure and heart disease; mind = depression and poor-mental-health days. */
-  var US = { hazard: { s: USC && USC.meta && USC.meta.hazardShare > 0 && USC.meta.hazardShare <= 1 ? USC.meta.hazardShare : .85, clip: [.25, 4] }, jobs: { s: .5, clip: [.5, 2] }, health: { s: .5, clip: [.75, 1.35], at: [2, 3, 4] }, mind: { s: .5, clip: [.75, 1.35], at: [0, 1] }, air: { s: .1, clip: [.5, 1.7] },
+  var US = { hazard: { s: USC && USC.meta && USC.meta.hazardShare > 0 && USC.meta.hazardShare <= 1 ? USC.meta.hazardShare : .85, clip: [.25, 4] }, jobs: { s: .5, clip: [.5, 2] }, health: { s: .5, clip: [.75, 1.35], at: [2, 3, 4] }, mind: { s: .5, clip: [.75, 1.35], at: [0, 1] }, air: { s: .1, clip: [.5, 1.7] }, airPm: { s: USC && USC.meta && USC.meta.airShare > 0 && USC.meta.airShare < 1 ? USC.meta.airShare : 0, clip: [.1, 4] },
     crime: { s: USC && USC.meta && USC.meta.crimeShare > 0 && USC.meta.crimeShare <= 1 ? USC.meta.crimeShare : .5, clip: [.25, 3] } };
   function usNum(v) { return typeof v === 'number' && isFinite(v) && v > 0 ? v : null; }
   function usText(v, n) { return typeof v === 'string' ? v.slice(0, n) : null; }
@@ -311,9 +315,11 @@
       health: usStep(US.health, usIndex(US.health, us.h, us.nh), where, usLevel(us.hl)), mind: usStep(US.mind, usIndex(US.mind, us.h, us.nh), where, usLevel(us.hl)) };
     if (out.jobs) out.jobs.u = usNum(us.u);
     out.crime = usStep(US.crime, usNum(us.c), where, usLevel(us.cl));
-    out.air = usStep(US.air, usNum(us.a), where, 'county');
+    out.air = US.airPm.s ? null : usStep(US.air, usNum(us.a), where, 'county');   /* the PM2.5 step below replaces it */
+    out.airPm = US.airPm.s ? usStep(US.airPm, usNum(us.ap), where, usLevel(us.apl)) : null;
+    if (out.airPm) { var apm = usNum(us.apm); out.airPm.pm = apm && apm < 200 ? apm : null; out.airPm.dpm = typeof us.apd === 'number' && us.apd >= 0 && us.apd <= 20 ? us.apd : null; }
     if (out.air) { var am = usNum(us.am); out.air.am = am && am <= 500 ? am : null; out.air.ab = typeof us.ab === 'number' && us.ab >= 0 && us.ab <= 366 ? us.ab : null; }   /* AQI tops out at 500, a year at 366 days */
-    return out.hazard || out.jobs || out.health || out.mind || out.air || out.crime ? out : null;
+    return out.hazard || out.jobs || out.health || out.mind || out.air || out.airPm || out.crime ? out : null;
   }
   /* ---- U.S. personal steps — api/us/calib-data.js meta.person (tools/us/us-calib.js personTables). Each is a ratio to the
      national figure, mixed in by the share s of the area's loss it speaks for: loss × (1 − s + s × ratio).
@@ -445,7 +451,7 @@
     else if (!ue) { var rc = s.regionCat != null ? s.regionCat : regionCat(s.sido, s.sgg); for (k in REGION) add(k, REGION[k][rc] || 0, 'regionType', { cat: rc, sido: s.sido, sgg: s.sgg }); }
     if (hz) add('M7', hz.v, 'hazard', hz);
     if (ue) { if (ue.hazard) add('M7', ue.hazard.v, 'usHazard', ue.hazard); if (ue.jobs) add('M4', ue.jobs.v, 'usJobs', ue.jobs);
-      if (ue.health) add('M1', ue.health.v, 'usHealth', ue.health); if (ue.mind) add('M8', ue.mind.v, 'usMind', ue.mind); if (ue.air) add('M1', ue.air.v, 'usAir', ue.air); if (ue.crime) add('M6', ue.crime.v, 'usCrime', ue.crime); }
+      if (ue.health) add('M1', ue.health.v, 'usHealth', ue.health); if (ue.mind) add('M8', ue.mind.v, 'usMind', ue.mind); if (ue.air) add('M1', ue.air.v, 'usAir', ue.air); if (ue.airPm) add('M7', ue.airPm.v, 'usAirPm', ue.airPm); if (ue.crime) add('M6', ue.crime.v, 'usCrime', ue.crime); }
     var co = KR ? courtEffect(s.sido, s.sgg) : null; if (co) add('M9', co.v, 'court', co);
     var fe = KR ? fraudEffect(s.age, s.sido, s.sgg) : usAgeEffect('fraud', s.age); if (fe) add('M6', fe.v, KR ? 'fraud' : 'usFraudAge', fe);
     var re = KR ? roadEffect(s.age) : usAgeEffect('road', s.age); if (re) add('M3', re.v, KR ? 'roadAge' : 'usRoadAge', re);

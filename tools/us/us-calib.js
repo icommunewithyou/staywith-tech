@@ -350,22 +350,27 @@ function stage2Tables(input) {
 /**
  * @param {number} hazardLoss  FEMA expected annual building loss for the nation, dollars (from api/us/disaster-data.js)
  * @param {{BASIS?: object, FIGURES?: object}} [input]  overrides, for tests
+ * @param {number} [airPaf]  share of health spending owed to fine particles (api/us/pm-data.js meta.paf, us-pm.js): that much
+ *                           of M1 moves to M7. 0 or missing: no move, the 20261220 baseline.
  */
-function calibration(hazardLoss, input) {
+function calibration(hazardLoss, input, airPaf) {
   const B = (input && input.BASIS) || BASIS, F = (input && input.FIGURES) || FIGURES, v = (k) => F[k].value;
   if (!(hazardLoss > 0)) throw new Error('calibration: hazardLoss must be a positive dollar amount');
   const adults = B.adults.value, Yref = B.meanWage.value;
   const workShare = v('injuryCostWork') / (v('injuryCostWork') + v('injuryCostHome') + v('injuryCostPublic'));
   const homeHazard = hazardLoss * B.residentialShare.value;
+  const pafA = airPaf > 0 && airPaf < 0.5 ? airPaf : 0, air = v('healthOutOfPocket') * pafA;
   /* quality and rel (relative error of the national figure) follow the Korean table's scale */
   const areas = {
-    M1: { usd: v('healthOutOfPocket'), quality: 'official', rel: 0.2, uses: ['healthOutOfPocket'] },
+    M1: { usd: v('healthOutOfPocket') - air, quality: 'official', rel: 0.2, uses: ['healthOutOfPocket'], ...(air ? { note: 'out-of-pocket spending less the fine-particle share, which is counted in M7' } : {}) },
     M2: { usd: v('workersCompBenefits') / workShare, quality: 'proxy', rel: 0.35, uses: ['workersCompBenefits', 'injuryCostWork', 'injuryCostHome', 'injuryCostPublic'], note: 'workers’ compensation benefits ÷ the work share of injury costs' },
     M3: { usd: v('crashMedical') + v('crashProductivity') + v('crashProperty'), quality: 'official', rel: 0.2, uses: ['crashMedical', 'crashProductivity', 'crashProperty'], note: 'what crash victims lose: medical, work, damaged vehicles and property' },
     M4: { usd: v('unemployed') * Yref, quality: 'proxy', rel: 0.35, uses: ['unemployed'], note: 'unemployed people × the mean yearly wage' },
     M5: { usd: v('fireHome'), quality: 'narrow', rel: 0.5, uses: ['fireHome'], note: 'home fires only: the U.S. has no counterpart to the Korean deposit-loss figure' },
     M6: { usd: v('propertyCrime') + v('fraudReported'), quality: 'narrow', rel: 0.5, uses: ['propertyCrime', 'fraudReported'], note: 'reported losses of households and consumers only' },
-    M7: { usd: homeHazard + v('fireVehicle'), quality: 'official', rel: 0.25, uses: ['fireVehicle'], agencies: ['FEMA National Risk Index', 'U.S. Bureau of Economic Analysis'], note: 'FEMA expected annual building loss × the residential share of building value + vehicle fires' },
+    M7: { usd: homeHazard + v('fireVehicle') + air, quality: 'official', rel: 0.25, uses: air ? ['fireVehicle', 'healthOutOfPocket'] : ['fireVehicle'],
+      agencies: ['FEMA National Risk Index', 'U.S. Bureau of Economic Analysis', ...(air ? ['U.S. EPA AirData', 'World Health Organization'] : [])],
+      note: 'FEMA expected annual building loss × the residential share of building value + vehicle fires' + (air ? ' + the fine-particle share of out-of-pocket health spending (EPA PM2.5 by county, WHO 2021: ×1.08 per 10 µg/m³ above 5)' : '') },
     M8: { usd: v('mentalTreatment'), quality: 'narrow', rel: 0.5, uses: ['mentalTreatment'] },
     M9: { usd: v('civilCases') * v('judgmentShare') * v('meanJudgment'), quality: 'proxy', rel: 0.5, uses: ['civilCases', 'judgmentShare', 'meanJudgment'], note: 'civil cases × the share ending in a money judgment × the mean judgment' },
   };
@@ -378,7 +383,10 @@ function calibration(hazardLoss, input) {
   }));
   const total = Object.keys(L).reduce((s, k) => s + L[k].f, 0);
   const W = Object.fromEntries(Object.keys(L).map((k) => [k, round(L[k].f / total, 3)]));
-  return { meta: { Yref, creditRef: B.avgCreditScore.value, F: round(total, 6), adults, popYear: B.adults.year, incomeSource: B.meanWage.source, hazardShare: round(homeHazard / (homeHazard + v('fireVehicle')), 3), workShare: round(workShare, 3), crimeShare: round(v('propertyCrime') / (v('propertyCrime') + v('fraudReported')), 3),
+  /* rounding can leave the weights at 0.999 or 1.001: the largest one takes the difference, so they add up to 1 */
+  const big = Object.keys(W).reduce((a, k) => (W[k] > W[a] ? k : a)), gap = round(1 - Object.values(W).reduce((a, b) => a + b, 0), 3);
+  if (gap) W[big] = round(W[big] + gap, 3);
+  return { meta: { Yref, creditRef: B.avgCreditScore.value, F: round(total, 6), adults, popYear: B.adults.year, incomeSource: B.meanWage.source, hazardShare: round(homeHazard / (homeHazard + v('fireVehicle') + air), 3), ...(air ? { airShare: round(air / (homeHazard + v('fireVehicle') + air), 3), airPaf: pafA } : {}), workShare: round(workShare, 3), crimeShare: round(v('propertyCrime') / (v('propertyCrime') + v('fraudReported')), 3),
     ...(input && !input.AGE ? {} : { age: ageTables(input && input.AGE) }), ...(input && !input.INVEST ? {} : { invest: investTable(input && input.INVEST) }), ...(input && !input.PERSON ? {} : { person: personTables(adults, input && input.PERSON) }), ...(input && !input.STAGE2 ? {} : { stage2: stage2Tables(input && input.STAGE2) }) }, L, W };
 }
 
