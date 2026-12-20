@@ -6,10 +6,10 @@ const { calibration, FIGURES, BASIS } = require('./us-calib.js');
 
 const fig = (value) => ({ value, year: 2024, source: 's', checked: 'page' });
 const SIMPLE = {
-  BASIS: { adults: fig(1000), meanWage: fig(50000), avgCreditScore: fig(700) },
-  FIGURES: { healthOutOfPocket: fig(2e6), workersCompBenefits: fig(1e5), injuryCostWork: fig(1), injuryCostHome: fig(2), injuryCostPublic: fig(1), crashCost: fig(1e6),
-    unemployed: fig(40), fireAll: fig(3e4), fireHome: fig(1e4), propertyCrime: fig(6e4), fraudReported: fig(4e4), mentalTreatment: fig(5e5),
-    civilCases: fig(20), disputeLossShareOfWage: fig(0.05) },
+  BASIS: { adults: fig(1000), meanWage: fig(50000), avgCreditScore: fig(700), residentialShare: fig(0.5) },
+  FIGURES: { healthOutOfPocket: fig(2e6), workersCompBenefits: fig(1e5), injuryCostWork: fig(1), injuryCostHome: fig(2), injuryCostPublic: fig(1), crashMedical: fig(3e5), crashProductivity: fig(3e5), crashProperty: fig(4e5),
+    unemployed: fig(40), fireHome: fig(1e4), fireVehicle: fig(2e4), propertyCrime: fig(6e4), fraudReported: fig(4e4), mentalTreatment: fig(5e5),
+    civilCases: fig(20), judgmentShare: fig(0.25), meanJudgment: fig(10000) },
 };
 
 test('each area is the national loss per adult as a share of the mean wage', () => {
@@ -20,9 +20,10 @@ test('each area is the national loss per adult as a share of the mean wage', () 
   assert.equal(c.L.M4.usd, 2000000);           /* 40 unemployed × 50,000 */
   assert.equal(c.L.M5.usd, 10000);
   assert.equal(c.L.M6.usd, 100000);
-  assert.equal(c.L.M7.usd, 100000);            /* 80,000 hazard + 20,000 other fires */
-  assert.equal(c.L.M9.usd, 50000);             /* 20 civil cases × 5% × 50,000 */
-  assert.equal(c.meta.hazardShare, 0.8);
+  assert.equal(c.L.M3.usd, 1000000);           /* medical + lost work + damaged vehicles; no congestion, EMS or insurance administration */
+  assert.equal(c.L.M7.usd, 60000);             /* 80,000 hazard × 0.5 residential + 20,000 vehicle fires */
+  assert.equal(c.L.M9.usd, 50000);             /* 20 civil cases × 25% with a judgment × 10,000 */
+  assert.equal(c.meta.hazardShare, 0.667);
   assert.equal(c.meta.workShare, 0.25);
 });
 

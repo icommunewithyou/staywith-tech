@@ -2,6 +2,8 @@
    calibration (api/calib-data.js) so the two baselines mean the same thing. Every figure below was checked on 2026-11-28;
    `checked` says how: 'page' = read on the publisher's own web page that day, 'search' = taken from a search summary only
    (re-check against the original before relying on it), 'assumption' = our own assumption, not a statistic.
+   Only losses people bear count (re-checked 2026-12-20): damage to businesses and public property is left out, and so are
+   costs nobody personally loses (emergency services, insurance administration, legal costs, congestion). U.S. figures only.
    Pure data and arithmetic: no network, no files. Used by build-us-calib.js, covered by us-calib.test.js. */
 'use strict';
 
@@ -12,6 +14,9 @@ const BASIS = {
   adults: { value: 267181678, year: 2024, source: 'U.S. Census Bureau, American Community Survey 2024 1-year estimates, table DP05 · total population 18 years and over (DP05_0021E), read from the Census data API', checked: 'api' },
   avgCreditScore: { value: 715, year: 2025, source: 'FICO, press release “Average U.S. FICO Score Drops to 715” (April 2025) · national average FICO Score', checked: 'page' },
   meanWage: { value: 67920, year: 2024, source: 'U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics · annual mean wage, all occupations, May 2024', checked: 'page' },
+  /* FEMA's expected building loss counts every building; homes' part of the value of all structures, private and public:
+     (34,376,581 + 598,458) ÷ (34,376,581 + 21,194,240 + 17,617,732 + 598,458) million dollars, current-cost net stock 2024 */
+  residentialShare: { value: (34376581 + 598458) / (34376581 + 21194240 + 17617732 + 598458), unit: 'share', year: 2024, source: 'U.S. Bureau of Economic Analysis, Fixed Assets Table 1.1 (read on FRED) · residential share of the net stock of structures', checked: 'page' },
 };
 
 /* raw national figures, in dollars a year unless noted */
@@ -21,16 +26,28 @@ const FIGURES = {
   injuryCostWork: { value: 181.4 * BN, year: 2023, source: 'National Safety Council, Injury Facts · societal cost of work injuries', checked: 'page' },
   injuryCostHome: { value: 440.3 * BN, year: 2023, source: 'National Safety Council, Injury Facts · societal cost of home injuries', checked: 'page' },
   injuryCostPublic: { value: 193.7 * BN, year: 2023, source: 'National Safety Council, Injury Facts · societal cost of public injuries', checked: 'page' },
-  crashCost: { value: 340 * BN, year: 2019, source: 'National Highway Traffic Safety Administration, The Economic and Societal Impact of Motor Vehicle Crashes, 2019 (Revised) · economic cost', checked: 'page' },
+  /* NHTSA DOT HS 813 403, Table 1-1 (millions of 2019 dollars). People's own losses: medical, lost market and household
+     work, damaged vehicles and property. Left out: EMS 1,348 · insurance administration 29,540 · workplace 3,795 · legal
+     16,698 · congestion 35,954 (total 339,809). No U.S. figure for cars lost to floods was found, so none is added. */
+  crashMedical: { value: 30900e6, year: 2019, source: 'National Highway Traffic Safety Administration, The Economic and Societal Impact of Motor Vehicle Crashes, 2019 (Revised), Table 1-1 · medical costs', checked: 'page' },
+  crashProductivity: { value: (75459 + 30816) * 1e6, year: 2019, source: 'National Highway Traffic Safety Administration, The Economic and Societal Impact of Motor Vehicle Crashes, 2019 (Revised), Table 1-1 · market and household productivity', checked: 'page' },
+  crashProperty: { value: 115297e6, year: 2019, source: 'National Highway Traffic Safety Administration, The Economic and Societal Impact of Motor Vehicle Crashes, 2019 (Revised), Table 1-1 · property damage', checked: 'page' },
   unemployed: { value: 6761000, year: 2024, unit: 'people', source: 'U.S. Bureau of Labor Statistics, Current Population Survey · unemployed, annual average', checked: 'page' },
-  fireAll: { value: 19 * BN, year: 2024, source: 'National Fire Protection Association, Fire Loss in the United States During 2024 · direct property damage', checked: 'page' },
-  fireHome: { value: 11.4 * BN, year: 2024, source: 'National Fire Protection Association, Fire Loss in the United States During 2024 · home structure fires, direct property damage', checked: 'page' },
-  propertyCrime: { value: 17.5 * BN, year: 2020, source: 'Federal Bureau of Investigation, Crime in the United States 2020 · losses of property-crime victims (excluding arson)', checked: 'page' },
+  fireHome: { value: 11386e6, year: 2024, source: 'National Fire Protection Association, Fire Loss in the United States During 2024, Table 1 · home structure fires, property loss', checked: 'page' },
+  /* highway vehicles; the report does not split private from commercial vehicles. Non-residential buildings ($3.6B) are left out */
+  fireVehicle: { value: 2164e6, year: 2024, source: 'National Fire Protection Association, Fire Loss in the United States During 2024, Table 1 · highway vehicle fires, property loss', checked: 'page' },
+  /* FBI 2019 national losses (burglary $3.0B, larceny-theft $5.9B, motor vehicle theft $6.4B) × the household part of each,
+     from Table 23's offense counts × average value: burglary of residences (sum of the night/day/unknown rows: the printed
+     subtotal averages do not match them) 1,497.5 of 2,441.3 million; larceny other than shoplifting, theft from buildings and
+     from coin-operated machines 3,813.6 of 4,802.0 million; all motor vehicle theft */
+  propertyCrime: { value: 3.0 * BN * (1497.5 / 2441.3) + 5.9 * BN * (3813.6 / 4802.0) + 6.4 * BN, year: 2019, source: 'Federal Bureau of Investigation, Crime in the United States 2019 · burglary, larceny-theft and motor vehicle theft losses (topic pages), household part from Table 23 (Offense Analysis)', checked: 'page' },
   fraudReported: { value: 12.5 * BN, year: 2024, source: 'Federal Trade Commission, Consumer Sentinel Network · reported fraud losses (“more than $12.5 billion”)', checked: 'page' },
   mentalTreatment: { value: 106.5 * BN, year: 2019, source: 'Agency for Healthcare Research and Quality, Medical Expenditure Panel Survey · spending on treatment of mental disorders, adults (Statistical Brief 539)', checked: 'page' },
   civilCases: { value: 13e6, year: 2022, unit: 'cases', source: 'The Pew Charitable Trusts, State Courts Play a Key Role in American Life (national estimate from National Center for State Courts data) · civil cases about money or property, “roughly 13 million” a year', checked: 'page' },
-  /* the Korean table assumes a typical small civil dispute of 5,000,000 won of which a party loses half: 2,500,000 ÷ 43,560,000 won mean wage */
-  disputeLossShareOfWage: { value: 2500000 / 43560000, unit: 'share', source: 'Same assumption as the Korean calibration: one civil case costs a party 5.7% of the mean yearly wage', checked: 'assumption' },
+  /* what one case costs the losing side: 227,812 money judgments in 925,344 closed cases, mean judgment $9,267 (Table 6).
+     The study does not tell individuals from businesses, so every case is counted */
+  judgmentShare: { value: 227812 / 925344, unit: 'share', year: 2013, source: 'National Center for State Courts, The Landscape of Civil Litigation in State Courts (2015), Table 6 · cases ending in a money judgment', checked: 'page' },
+  meanJudgment: { value: 9267, year: 2013, source: 'National Center for State Courts, The Landscape of Civil Litigation in State Courts (2015), Table 6 · mean judgment amount', checked: 'page' },
 };
 
 /* Age: how fraud losses and road injuries differ over adult life. The publishers print their own age bands (the FTC by decade,
@@ -54,8 +71,9 @@ const AGE = {
     /* cost of one person killed or injured, without congestion and property damage (2019 dollars; only the proportions matter here) */
     unit: { k: 1584326, a: 130320, b: 27053, c: 14714 },
     unitSource: 'National Highway Traffic Safety Administration, The Economic and Societal Impact of Motor Vehicle Crashes, 2019 (Revised) (DOT HS 813 403), Appendix Table D-1 · unit costs by police-reported severity, subtotal before congestion and property damage',
-    /* Table 1-1 of the same report, millions: every cost except congestion and property damage, and the total */
-    injuryCost: 188558, totalCost: 339809 },
+    /* Table 1-1 of the same report, millions: the injury costs people bear (medical, market and household productivity)
+       and everything people bear (those + property damage). Property damage does not follow the victim's age */
+    injuryCost: 30900 + 75459 + 30816, totalCost: 30900 + 75459 + 30816 + 115297 },
 };
 
 const inStage = (stage, age) => age >= stage.from && (stage.to == null || age <= stage.to);
@@ -338,19 +356,18 @@ function calibration(hazardLoss, input) {
   if (!(hazardLoss > 0)) throw new Error('calibration: hazardLoss must be a positive dollar amount');
   const adults = B.adults.value, Yref = B.meanWage.value;
   const workShare = v('injuryCostWork') / (v('injuryCostWork') + v('injuryCostHome') + v('injuryCostPublic'));
-  const fireOther = v('fireAll') - v('fireHome');
-  const civilCases = v('civilCases');
+  const homeHazard = hazardLoss * B.residentialShare.value;
   /* quality and rel (relative error of the national figure) follow the Korean table's scale */
   const areas = {
     M1: { usd: v('healthOutOfPocket'), quality: 'official', rel: 0.2, uses: ['healthOutOfPocket'] },
     M2: { usd: v('workersCompBenefits') / workShare, quality: 'proxy', rel: 0.35, uses: ['workersCompBenefits', 'injuryCostWork', 'injuryCostHome', 'injuryCostPublic'], note: 'workers’ compensation benefits ÷ the work share of injury costs' },
-    M3: { usd: v('crashCost'), quality: 'official', rel: 0.2, uses: ['crashCost'] },
+    M3: { usd: v('crashMedical') + v('crashProductivity') + v('crashProperty'), quality: 'official', rel: 0.2, uses: ['crashMedical', 'crashProductivity', 'crashProperty'], note: 'what crash victims lose: medical, work, damaged vehicles and property' },
     M4: { usd: v('unemployed') * Yref, quality: 'proxy', rel: 0.35, uses: ['unemployed'], note: 'unemployed people × the mean yearly wage' },
     M5: { usd: v('fireHome'), quality: 'narrow', rel: 0.5, uses: ['fireHome'], note: 'home fires only: the U.S. has no counterpart to the Korean deposit-loss figure' },
-    M6: { usd: v('propertyCrime') + v('fraudReported'), quality: 'narrow', rel: 0.5, uses: ['propertyCrime', 'fraudReported'], note: 'reported losses only' },
-    M7: { usd: hazardLoss + fireOther, quality: 'official', rel: 0.25, uses: ['fireAll', 'fireHome'], agencies: ['FEMA National Risk Index'], note: 'FEMA expected annual building loss + fires other than home fires' },
+    M6: { usd: v('propertyCrime') + v('fraudReported'), quality: 'narrow', rel: 0.5, uses: ['propertyCrime', 'fraudReported'], note: 'reported losses of households and consumers only' },
+    M7: { usd: homeHazard + v('fireVehicle'), quality: 'official', rel: 0.25, uses: ['fireVehicle'], agencies: ['FEMA National Risk Index', 'U.S. Bureau of Economic Analysis'], note: 'FEMA expected annual building loss × the residential share of building value + vehicle fires' },
     M8: { usd: v('mentalTreatment'), quality: 'narrow', rel: 0.5, uses: ['mentalTreatment'] },
-    M9: { usd: civilCases * v('disputeLossShareOfWage') * Yref, quality: 'assumption', rel: 0.8, uses: ['civilCases', 'disputeLossShareOfWage'] },
+    M9: { usd: v('civilCases') * v('judgmentShare') * v('meanJudgment'), quality: 'proxy', rel: 0.5, uses: ['civilCases', 'judgmentShare', 'meanJudgment'], note: 'civil cases × the share ending in a money judgment × the mean judgment' },
   };
   const L = Object.fromEntries(Object.keys(areas).map((k) => {
     const a = areas[k], perAdult = a.usd / adults;
@@ -361,7 +378,7 @@ function calibration(hazardLoss, input) {
   }));
   const total = Object.keys(L).reduce((s, k) => s + L[k].f, 0);
   const W = Object.fromEntries(Object.keys(L).map((k) => [k, round(L[k].f / total, 3)]));
-  return { meta: { Yref, creditRef: B.avgCreditScore.value, F: round(total, 6), adults, popYear: B.adults.year, incomeSource: B.meanWage.source, hazardShare: round(hazardLoss / (hazardLoss + fireOther), 3), workShare: round(workShare, 3), crimeShare: round(v('propertyCrime') / (v('propertyCrime') + v('fraudReported')), 3),
+  return { meta: { Yref, creditRef: B.avgCreditScore.value, F: round(total, 6), adults, popYear: B.adults.year, incomeSource: B.meanWage.source, hazardShare: round(homeHazard / (homeHazard + v('fireVehicle')), 3), workShare: round(workShare, 3), crimeShare: round(v('propertyCrime') / (v('propertyCrime') + v('fraudReported')), 3),
     ...(input && !input.AGE ? {} : { age: ageTables(input && input.AGE) }), ...(input && !input.INVEST ? {} : { invest: investTable(input && input.INVEST) }), ...(input && !input.PERSON ? {} : { person: personTables(adults, input && input.PERSON) }), ...(input && !input.STAGE2 ? {} : { stage2: stage2Tables(input && input.STAGE2) }) }, L, W };
 }
 
