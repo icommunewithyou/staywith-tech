@@ -12,7 +12,7 @@
   else root.ROREngine = factory(function (g) { return root[g] || null; });
 })(typeof self !== 'undefined' ? self : this, function (get) {
   'use strict';
-  var VERSION = '3.2.0';   /* 3.1.0 + fine particles move from health to the disaster/environment area (U.S. county PM2.5) */
+  var VERSION = '3.3.0';   /* 3.2.0 + the person's own SNS record moves M8 a little in U.S. Stage 2 (r.shared = the result without it) */
   /* calibration (tools/build-calibration.js): national loss per adult for each area → weights W and the average loss
      rate C. Without it the engine falls back to the old hand-set starting points. */
   var CAL = get('RORCalib', 'calib-data.js');
@@ -226,14 +226,18 @@
     }
     return Math.max(10, Math.round(1.96 * Math.sqrt(se2)));
   }
+  /* the area indices, the areas ordered by index, and each area's share of the loss, for module points m (clipped here,
+     m itself is not changed). top = where the money actually goes (biggest index), not the lowest module points: a
+     small-weight area with low points can cost less than a big-weight area with average points. */
+  function spread(m, country) {
+    var K = calOf(country), c = {}, mi = {}, k; for (k in m) { c[k] = clip(m[k]); mi[k] = r1(K.C * K.W[k] * Math.pow(2, (500 - c[k]) / 100) / T * 100); }
+    return { mi: mi, sorted: Object.keys(mi).sort(function (a, b) { return mi[b] - mi[a]; }), shares: shares(c, country) };
+  }
   function finish(m, A, meta, tr, tr2, country) {
     var k; for (k in m) m[k] = clip(m[k]);
     var K = calOf(country), b = burden(m, country), idx = b / T * 100;
-    var mi = {}, k2; for (k2 in m) mi[k2] = r1(K.C * K.W[k2] * Math.pow(2, (500 - m[k2]) / 100) / T * 100);
-    /* top = where the money actually goes (biggest index), not the lowest module points: a small-weight area with
-       low points can cost less than a big-weight area with average points. */
-    var sorted = Object.keys(mi).sort(function (a, c) { return mi[c] - mi[a]; });
-    var sh = shares(m, country), bp = bandOf(tr, sh, tr2, K);
+    var sp = spread(m, country), mi = sp.mi, sorted = sp.sorted;
+    var sh = sp.shares, bp = bandOf(tr, sh, tr2, K);
     /* the uncertainty band is computed in points; ±p points is ×2^(∓p/100) on the index */
     var lo = idx * Math.pow(2, -bp / 100), hi = idx * Math.pow(2, bp / 100);
     var out = { m: m, mi: mi, idx: r1(idx), idxLo: r1(lo), idxHi: r1(hi), band: bp, grade: gradeOf(idx),
@@ -528,7 +532,7 @@
     return null;
   }
   /* the names of the Stage 2 tables that are there: the site asks only for what can be scored */
-  function s2Tables() { var S = usStage2(), out = [], k; if (S) for (k in S) if (k !== 'sources' && s2table(k)) out.push(k); return out; }
+  function s2Tables() { var S = usStage2(), out = [], k; if (S) for (k in S) if (k !== 'sources' && k !== 'sns' && s2table(k)) out.push(k); return out; }   /* sns is no form question */
   function usChronicEffect(age, c) {
     var T = s2table('chronic'), b = T && c != null ? s2band(T.bands, +age || 40, true) : null;
     return b ? s2step(b[2 + c], 1, { c: c }, T.year) : null;
@@ -569,8 +573,50 @@
     var cs = creditScale(false), at = Math.max(cs.min, Math.min(cs.max, score)), b = s2band(T.bands, at, true);
     return b ? s2step(b[2], T.s, { score: at, approx: true, assumed: true }, T.year) : null;
   }
+  /* SNS (spec §6) — the one exception to "only steps with a published figure" (operator decision 2026-12-21): not a public
+     statistic but the change in the person's own record. sns = the six mind measures worked out on the device
+     (site/assets/ror-mind.js forEngine), each { change, enough, level? }; limits in the U.S. calibration meta.stage2.sns.
+     Item points = clamp(−c × bad-direction change, itemMin, itemMax); the bad direction is more use, night use, harsh words
+     and burden signals, and less care and width. use · night also count how far the level is above the national one
+     (max(0, level ÷ national − 1)), only when the calibration and the screen time both give a level. A measure that is not
+     enough, or has no change, adds nothing. When all items together pass the total limits, every item is scaled by the same
+     factor so they add up to the limit exactly; items are kept in tenths, so the trace adds up to the points applied.
+     They move M8 a little and never leave the device on their own: r.shared is the result without them, and that is what
+     is sent (serverPayload, the family, visitor-group and offer scripts). */
+  var SNS_ITEMS = [['use', 'snsUse', 1, 'useMin'], ['night', 'snsNight', 1, 'nightShare'], ['harsh', 'snsHarsh', 1], ['burden', 'snsBurden', 1],
+    ['care', 'snsCare', -1], ['width', 'snsWidth', -1]];
+  function finite(v) { return typeof v === 'number' && isFinite(v); }
+  function snsSteps(S, sns) {
+    if (!S || !sns || typeof sns !== 'object') return [];
+    var list = [], total = 0, i;
+    for (i = 0; i < SNS_ITEMS.length; i++) {
+      var it = SNS_ITEMS[i], x = sns[it[0]];
+      if (!x || x.enough !== true || !finite(x.change)) continue;
+      var bad = it[2] * x.change, nat = it[3] && S.level ? S.level[it[3]] : null;
+      if (finite(nat) && nat > 0 && finite(x.level)) bad += Math.max(0, x.level / nat - 1);
+      var tenths = Math.round(Math.max(S.itemMin, Math.min(S.itemMax, -S.c * bad)) * 10);
+      if (!tenths) continue;
+      list.push({ f: it[1], t: tenths, change: x.change }); total += tenths;
+    }
+    var lo = Math.round(S.totalMin * 10), hi = Math.round(S.totalMax * 10), bound = total < lo ? lo : total > hi ? hi : total;
+    if (bound !== total) {
+      /* out of bounds: every item, positive or negative, is scaled by the same factor bound ÷ total */
+      var k = bound / total, left = bound, iMin = Math.round(S.itemMin * 10), iMax = Math.round(S.itemMax * 10);
+      list.forEach(function (s) { s.t = Math.round(s.t * k); left -= s.t; });
+      /* the few tenths lost to rounding go to items that still have room inside their own limits */
+      for (i = list.length - 1; i >= 0 && left; i--) {
+        var to = Math.max(iMin, Math.min(iMax, list[i].t + left)); left -= to - list[i].t; list[i].t = to;
+      }
+    }
+    return list.filter(function (s) { return s.t; }).map(function (s) { return { f: s.f, v: s.t / 10, x: { change: s.change, own: true } }; });
+  }
+  function usSns(S, sns, add) {
+    var list = snsSteps(S, sns);
+    list.forEach(function (s) { add('M8', s.v, s.f, s.x); });
+    return list.length > 0;
+  }
   function stage2(s1, s2) {
-    var r1s = stage1(s1); var m = {}, k, tr2 = {}; for (k in r1s.m) m[k] = r1s.m[k];
+    var r1s = stage1(s1); var m = {}, k, tr2 = {}, noSns = null; for (k in r1s.m) m[k] = r1s.m[k];
     function add(mod, v, f, x) { if (!v) return; m[mod] += v; (tr2[mod] = tr2[mod] || []).push({ f: f, v: r1(v), x: x }); }
     var fx = s1.fx || 10000, KR = s1.country !== 'US';
     var annual = +s2.annualIncome > 0 ? +s2.annualIncome : (+s1.income || 0) * 12;   /* 만원 */
@@ -603,7 +649,8 @@
     if (+s2.screenHours > 0) add('M8', -Math.max(0, Math.min(20, ((+s2.screenHours) - 4) * 4)), 'screen', { h: +s2.screenHours });
     if (s2.propertyOwned) add('M5', 6, 'owned', true);
     } else {
-      /* U.S.: only steps with a published figure. The older hand-set fields (and their saved answers) are not read. */
+      /* U.S.: only steps with a published figure. The older hand-set fields (and their saved answers) are not read.
+         The one exception is SNS (operator decision 2026-12-21, snsSteps above): the person's own record, applied last. */
       var age = +s1.age || 40, occ1 = +s1.occ || 0, wc = s2pick(s2.workClass, 4), cc = s2pick(s2.carCover, 3);
       var works = wc != null ? wc !== 3 : !(occ1 >= 11 && occ1 <= 14);   /* student · homemaker · job hunting · retired */
       var e2 = usCreditEffect(s2num(s2.credit)); if (e2) add('M4', e2.v, 'usCredit', e2);
@@ -619,6 +666,9 @@
         e2 = usCarInsEffect(cc); if (e2) add('M3', e2.v, 'usCarIns', e2);
         e2 = usPriorCrashEffect(s2num(s2.accidents)); if (e2) add('M3', e2.v, 'usPriorCrash', e2);
       }
+      /* last, after every published-figure step: noSns = the module points of every step but SNS */
+      var SN = s2table('sns');
+      if (SN && s2.sns) { noSns = {}; for (k in m) noSns[k] = m[k]; if (!usSns(SN, s2.sns, add)) noSns = null; }
       dsr = 0;
     }
     /* how much of the Stage 2 form was filled in: a yes/no box counts only when ticked (a "no" is stored like a blank) */
@@ -626,6 +676,7 @@
     for (var fi = 0; fi < FIELDS.length; fi++) { var fv = s2[FIELDS[fi]]; if (given(fv) && fv !== false) filled++; }
     var r = finish(m, A, { stage: 2, dsr: Math.round(dsr * 100), filled: filled, fields: FIELDS.length }, r1s.trace, tr2, s1.country);
     r.stage1Idx = r1s.idx; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;   /* stage-1 steps, stage-2 changes, and the stage-1 module scores */
+    if (noSns) { var sp = spread(noSns, s1.country); r.shared = { mi: sp.mi, top: sp.sorted.slice(0, 3), shares: sp.shares }; }   /* only when an SNS step applied */
     return r;
   }
 
@@ -633,14 +684,17 @@
   function ageBand(age) { age = +age || 0; return age < 20 ? '10-19' : age < 30 ? '20-29' : age < 40 ? '30-39' : age < 50 ? '40-49' : age < 60 ? '50-59' : age < 70 ? '60-69' : '70+'; }
   var OCC_GROUP = ['office', 'professional', 'it', 'sales', 'education', 'care', 'field', 'driving', 'self', 'public', 'creative', 'student', 'home', 'jobless', 'retired'];
   /* the only payload the server may keep (business plan §4.5) */
+  /* the SNS part of M8 stays on the device (spec §6, 2026-12-21): the area indices and factors come from r.shared (the
+     result without SNS steps) when there is one; the overall index is the one the device worked out */
   function serverPayload(token, s1, r) {
-    var factors = r.top.map(function (k) { return { aru: k, share_bucket: bucket(r.shares[k]), controllable: k === 'M3' || k === 'M4' || k === 'M1' }; });
-    var mods = {}; for (var k in r.mi) mods[k] = r.mi[k];
+    var sh = r.shared || r;
+    var factors = sh.top.map(function (k) { return { aru: k, share_bucket: bucket(sh.shares[k]), controllable: k === 'M3' || k === 'M4' || k === 'M1' }; });
+    var mods = {}; for (var k in sh.mi) mods[k] = sh.mi[k];
     return { token: token, stage: r.stage, index_total: r.idx, index_modules: mods, index_band_95: [r.idxLo, r.idxHi], factors: factors,
       cohort_key: { country: s1.country || 'KR', age_band: ageBand(s1.age), region: s1.regionName || '',   /* never a Korean 시·도: staywith.tech takes no Korean address (2026-12-08) */ occ: OCC_GROUP[s1.occ] || 'office' },
       data_completeness: r.stage === 2 && r.fields > 0 && r.filled >= 0 ? Math.round((0.45 + 0.40 * Math.min(1, r.filled / r.fields)) * 100) / 100 : 0.45, source_mode: r.stage === 2 ? 'secure' : 'local', versions: { engine: VERSION } };
   }
 
   var TABLES = { AGE: AGE, SEX: SEX, REGION: REGION, OCC: OCC, HOUSE: HOUSE, HEALTH: HEALTH, HOUSING: HOUSING };
-  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, shares: shares, weights: weights, baseline: baseline, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, usEffects: usEffects, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, serverPayload: serverPayload, REL: REL, US_S2_FIELDS: US_S2_FIELDS, s2Tables: s2Tables, ageBand: ageBand, bucket: bucket };
+  return { VERSION: VERSION, BASE: BASE, W: W, T: T, gradeOf: gradeOf, TABLES: TABLES, KR_REGIONS: KR_REGIONS, regionList: regionList, regionCat: regionCat, districtEffect: districtEffect, fraudEffect: fraudEffect, roadEffect: roadEffect, healthEffect: healthEffect, workEffect: workEffect, hoursEffect: hoursEffect, stage1: stage1, stage2: stage2, burden: burden, shares: shares, weights: weights, baseline: baseline, CAL: CAL, medAgeEffect: medAgeEffect, suicideEffect: suicideEffect, tenureEffect: tenureEffect, disasterEffect: disasterEffect, usEffects: usEffects, courtEffect: courtEffect, hazardEffect: hazardEffect, investEffect: investEffect, snsSteps: snsSteps, serverPayload: serverPayload, REL: REL, US_S2_FIELDS: US_S2_FIELDS, s2Tables: s2Tables, ageBand: ageBand, bucket: bucket };
 });

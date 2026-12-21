@@ -59,7 +59,9 @@
     if (!r) return null;
     var out = {};
     if (typeof r.idx === 'number' && isFinite(r.idx)) out.score = Math.round(r.idx);
-    if (Array.isArray(r.top) && r.top.length) out.top = r.top.slice(0, 3);
+    /* the SNS part of M8 stays on the device: r.shared is the result without SNS steps (api/engine.js, 2026-12-21) */
+    var top = r.shared && Array.isArray(r.shared.top) ? r.shared.top : r.top;
+    if (Array.isArray(top) && top.length) out.top = top.slice(0, 3);
     return out.score === undefined && !out.top ? null : out;
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }

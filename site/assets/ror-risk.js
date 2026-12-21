@@ -115,6 +115,9 @@
     healthIns:function(){return 'Health insurance';},carIns:function(){return 'Auto insurance';},pension:function(x){return 'Retirement income '+x.monthly+' a month';},
     empIns:function(){return 'Unemployment insurance';},driving:function(x){return 'Driving score '+x.score;},accidents:function(x){return x.n+' accidents in the last 3 years';},
     steps:function(x){return x.n+' steps a day';},screen:function(x){return x.h+' hrs of screen time a day';},owned:function(){return 'Own your home';},
+    snsUse:function(x){return 'Daily social media use'+snsChg(x);},snsNight:function(x){return 'Late-night use'+snsChg(x);},snsHarsh:function(x){return 'Harsh words'+snsChg(x);},
+    snsBurden:function(x){return 'Strain signals'+snsChg(x);},snsCare:function(x){return 'Attention to others'+snsChg(x);},snsWidth:function(x){return 'Circle of contacts'+snsChg(x);},
+    snsOwn:'Worked out from changes in your own records, not from a public statistic',
     
     age:function(x){return 'Age '+x;},sex:function(x){return 'Sex · '+(x==='f'?'female':'male');},
     occ:function(x){return 'Work · '+opt(2,x);},house:function(x){return 'Household · '+opt(3,x);},
@@ -195,9 +198,11 @@
   function numYe(v){var d=String(v).slice(-1);return '2459'.indexOf(d)>-1?'예요':'이에요';}
   function eun(w){var c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'은':'는');}
   function pct(v){return Math.round(v*1000)/10+'%';}
+  function snsChg(x){var c=x&&x.change;if(typeof c!=='number'||!isFinite(c))return '';var p=Math.round(Math.abs(c)*100);return p<5?' · about the same as usual':' · '+p+'% '+(c>0?'more':'less')+' than usual';}   /* SNS steps (mind & relationships): how far my own record moved */
   /* each step says what it reflects in plain words — the coefficients stay inside the engine */
   function detail(k,s){
     var Q=L.qd||{};
+    if(s.x&&s.x.own===true)return L.snsOwn||'';   /* SNS steps come from the person's own record, not a public statistic */
     if(s.f==='occInj'&&s.x&&!s.x.work)return Q.occInj0||'';
     var t=Q[s.f]||'';
     if(s.f==='occ'&&k==='M8'&&s.x===13)t+=L.joblessQ;
@@ -276,6 +281,8 @@
       if(!trace||trace.length<2)body.appendChild(el('p','rk-p',esc(L.none)));
     }
 
+
+    if(k==='M8'&&window.RORMind&&window.RORMind.card)window.RORMind.card(body);   /* my social media records (ror-mind-ui.js) */
 
     var ab=window.RORActions?window.RORActions.areaBlock(k):null;if(ab)body.appendChild(ab);
     body.appendChild(el('div','rk-h',esc(L.srcT)));

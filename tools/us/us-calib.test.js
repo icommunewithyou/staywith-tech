@@ -248,6 +248,7 @@ test('stage2 tables: a table with a missing or non-positive figure is left out, 
 
 test('stage2 tables: every figure used carries a source and a checked level', () => {
   for (const [k, v] of Object.entries(STAGE2)) {
+    if (k === 'sns') { assert.equal(v.checked, 'assumption'); assert.equal(v.source, undefined); continue; }   /* the person's own record, no statistic (2026-12-21) */
     assert.ok(typeof v.source === 'string' && v.source.length > 20, k + ' source'); assert.ok(v.year, k + ' year');
     assert.ok(['page', 'api'].includes(v.checked), k + ' checked');
   }

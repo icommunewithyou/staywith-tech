@@ -40,6 +40,8 @@ const KEY_MAX = 128, ADDRESS_MAX = 64, MISS_KEYS_MAX = 20000;
 const PROOF_RE = /^[0-9a-f]{64}$/;
 /* wrong proofs an hour: from one address for one ID, for one ID from everywhere; every try from one address; rewrites of a copy */
 const KEEP_WRONG_PER_PAIR = 5, KEEP_WRONG_PER_ID = 30, KEEP_TRIES_PER_ADDRESS = 20, KEEP_WRITES_PER_HOUR = 120;
+/* SNS sync (sns-sync.js): uploads and removals of slots one account may make in an hour */
+const SYNC_WRITES_PER_HOUR = 60;
 const day = (t) => new Date(t).toISOString().slice(0, 10);
 
 function init(dataDir, mail, opts) {
@@ -304,8 +306,18 @@ function init(dataDir, mail, opts) {
     file.saveNow();
     return answer;
   }
+  /* ---- SNS sync: the account key for sns-sync.js, handed to the server only (never in an answer) ----
+     Who is asking is settled first; a write (upload or removal) is then counted against the account's hourly limit. */
+  function syncKey(b, write) {
+    b = b || {};
+    const r = typeof b.id === 'string' && typeof b.token === 'string' ? auth(b.id, b.token) : null;
+    if (!r) return { error: 'auth' };
+    const k = h(normId(b.id));
+    if (write === true && over('syncw:' + k, SYNC_WRITES_PER_HOUR)) return { error: 'rate' };
+    return { ok: true, key: linkOf(k, r) };
+  }
   function deviceCounts() { const c = { one: 0, two: 0, more: 0 }; Object.values(store).forEach(r => { const n = devicesOf(r).length; c[n === 1 ? 'one' : n === 2 ? 'two' : 'more'] += 1; }); return c; }
   function stats() { return { accounts: Object.keys(store).length, marketing: Object.values(store).filter(r => r.mk && r.mk.on).length, mail: mail.configured, devices: deviceCounts(), keep: Object.values(store).filter(r => r.keep).length }; }
-  return { check, register, update, marketing, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf, member, linkStart, linkCheck, linkClaim, devices, deviceRemove, keepSet, keepOff, keepOpen, flush: file.flush };
+  return { check, register, update, marketing, marketingPush, dropPush, status, remove, recoverPass, stats, keyFor, idOf, member, linkStart, linkCheck, linkClaim, devices, deviceRemove, keepSet, keepOff, keepOpen, syncKey, flush: file.flush };
 }
 module.exports = { init, ID_RE, EMAIL_RE };

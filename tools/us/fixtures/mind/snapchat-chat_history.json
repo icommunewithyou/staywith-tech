@@ -1,0 +1,69 @@
+{
+  "casey.rivers": [
+    {
+      "From": "casey.rivers",
+      "Media Type": "TEXT",
+      "Created": "2026-12-01 18:00:00 UTC",
+      "Content": "are we still on for tonight?",
+      "Conversation Title": null,
+      "IsSender": false,
+      "Created(microseconds)": 1796148000000000
+    },
+    {
+      "From": "sam_hill",
+      "Media Type": "TEXT",
+      "Created": "2026-12-01 18:02:00 UTC",
+      "Content": "yes! see you at 8",
+      "Conversation Title": null,
+      "IsSender": true,
+      "Created(microseconds)": 1796148120000000
+    },
+    {
+      "From": "casey.rivers",
+      "Media Type": "MEDIA",
+      "Created": "2026-12-01 18:03:00 UTC",
+      "Content": "",
+      "Conversation Title": null,
+      "IsSender": false,
+      "Created(microseconds)": 1796148180000000
+    },
+    {
+      "From": "casey.rivers",
+      "Media Type": "STICKER",
+      "Created": "2026-12-01 18:04:00 UTC",
+      "Content": null,
+      "Conversation Title": null,
+      "IsSender": false,
+      "Created(microseconds)": 1796148240000000
+    },
+    {
+      "From": "casey.rivers",
+      "Media Type": "TEXT",
+      "Created": "2026-12-02 04:10:00 UTC",
+      "Content": "home safe",
+      "Conversation Title": null,
+      "IsSender": false,
+      "Created(microseconds)": 1796184600000000
+    }
+  ],
+  "a1b2c3-group": [
+    {
+      "From": "jamie.fox",
+      "Media Type": "TEXT",
+      "Created": "2026-12-03 15:00:00 UTC",
+      "Content": "who is bringing snacks",
+      "Conversation Title": "Book club",
+      "IsSender": false,
+      "Created(microseconds)": 1796310000000000
+    },
+    {
+      "From": "sam_hill",
+      "Media Type": "TEXT",
+      "Created": "2026-12-03 15:05:00 UTC",
+      "Content": "I can bring chips",
+      "Conversation Title": "Book club",
+      "IsSender": true,
+      "Created(microseconds)": 1796310300000000
+    }
+  ]
+}

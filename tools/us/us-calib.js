@@ -310,6 +310,14 @@ const STAGE2 = {
   /* insurers' share of the economic cost of crashes, and the share of drivers without insurance */
   carIns: { year: 2019, checked: 'page', insurerShare: 0.537, uninsured: 0.154, uninsuredYear: 2023,
     source: 'National Highway Traffic Safety Administration, The Economic and Societal Impact of Motor Vehicle Crashes, 2019 (Revised) (DOT HS 813 403), Table 15-5 · share of economic costs paid by insurers; Insurance Research Council, news release of February 17, 2025 · uninsured drivers, 2023' },
+  /* SNS (spec §6): the one table here that is no published figure. Only limits are shipped; it has no source, so none is
+     shown. Item points = clamp(−c × bad-direction change, itemMin, itemMax), all items together totalMin…totalMax (an area
+     starts at 500). */
+  sns: { checked: 'assumption',
+    note: 'not a public statistic but the change in the person’s own record (operator decision 2026-12-21): more use, night use, harsh words and burden signals, or less care and width, move the mind and relationships area a little',
+    c: 10, itemMin: -12, itemMax: 5, totalMin: -40, totalMax: 15,
+    level: { useMin: null, nightShare: null, year: null, org: null,
+      note: 'staywith.tech has no screen-time collection (its app loads the website), so the absolute-level term never applies; left null rather than invent a figure' } },
 };
 
 const pos = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -318,6 +326,15 @@ function overall(groups, printed) {
   if (pos(printed)) return printed;
   if (!groups.length || groups.some((g) => !g || !pos(g.mean) || !pos(g.share))) return null;
   return groups.reduce((t, g) => t + g.mean * g.share, 0) / groups.reduce((t, g) => t + g.share, 0);
+}
+/* the SNS limits as the engine reads them (api/engine.js snsSteps): c positive, both pairs of limits hold 0, a national
+   level null or positive. Anything else leaves the table out, so no SNS step fires. */
+function snsTable(T) {
+  const num = (v) => typeof v === 'number' && Number.isFinite(v), L = T.level;
+  if (!pos(T.c) || ![T.itemMin, T.itemMax, T.totalMin, T.totalMax].every(num)) return null;
+  if (T.itemMin > 0 || T.itemMax < 0 || T.totalMin > 0 || T.totalMax < 0) return null;
+  if (!L || typeof L !== 'object' || ![L.useMin, L.nightShare].every((v) => v === null || pos(v))) return null;
+  return { c: T.c, itemMin: T.itemMin, itemMax: T.itemMax, totalMin: T.totalMin, totalMax: T.totalMax, level: { useMin: L.useMin, nightShare: L.nightShare } };
 }
 /**
  * Ratios for the Stage 2 steps. A table with a figure missing is left out, so its step never fires; the others stay.
@@ -341,9 +358,14 @@ function stage2Tables(input) {
     tenure: (T) => (pos(T.all) && Array.isArray(T.bands) && T.bands.length && T.bands.every((b) => Array.isArray(b) && b[0] >= 0 && b[1] > b[0] && pos(b[2])) ? { bands: T.bands.map((b) => [b[0], b[1], r4(b[2] / T.all)]) } : null),
     credit: (T) => (pos(T.all) && T.share && pos(T.share.value) && T.share.value <= 1 && Array.isArray(T.bands) && T.bands.length && T.bands.every((b) => Array.isArray(b) && pos(b[2]))
       ? { s: T.share.value, bands: T.bands.map((b) => [b[0], b[1], r4(b[2] / T.all)]) } : null),
+    sns: snsTable,
   };
   const sources = {};
-  for (const k of Object.keys(make)) { const T = S[k]; if (!T || typeof T !== 'object') continue; const t = make[k](T); if (!t) continue; out[k] = { year: T.year, ...t }; sources[k] = T.source; }
+  for (const k of Object.keys(make)) {
+    const T = S[k]; if (!T || typeof T !== 'object') continue; const t = make[k](T); if (!t) continue;
+    if (k === 'sns') { out[k] = t; continue; }   /* no year and no source: it is not a statistic */
+    out[k] = { year: T.year, ...t }; sources[k] = T.source;
+  }
   return { ...out, sources };
 }
 

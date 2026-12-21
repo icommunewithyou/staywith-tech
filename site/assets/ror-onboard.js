@@ -221,7 +221,7 @@
   }
   function vaultCreate(pass){var salt=crypto.getRandomValues(new Uint8Array(16));return deriveKey(pass,salt).then(function(k){state.key=k;state.vault={salt:b64(salt)};state.locked=false;return vaultWrite();});}
   function vaultOpen(pass){var v=state.vault;return deriveKey(pass,unb64(v.salt)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.ct)).then(function(pt){var o=JSON.parse(dec.decode(pt));state.key=k;state.s1=o.s1||null;state.s2=o.s2||null;state.s2Temp=false;state.places=o.pl||null;state.locked=false;hydrate();if(window.RORKeep)window.RORKeep.opened();if(window.RORAuto)window.RORAuto.unlocked();if(healthStale())askHealthSoon(1200);return sealed?sealed.loadAll().then(function(){if(window.RORWeek){window.RORWeek.record();if(window.RORWeek.watchStart)window.RORWeek.watchStart();}}):undefined;});});}
-  function vaultLock(){state.key=null;if(window.RORWeek&&window.RORWeek.watchStop)window.RORWeek.watchStop();if(sealed)sealed.clear();state.s1=null;state.s2=null;state.s2Temp=false;state.places=null;state.locked=!!state.vault;hydrate();applied=null;updateLockBadge();if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();}
+  function vaultLock(){state.key=null;if(window.RORWeek&&window.RORWeek.watchStop)window.RORWeek.watchStop();if(sealed)sealed.clear();state.s1=null;state.s2=null;state.s2Temp=false;state.places=null;state.locked=!!state.vault;hydrate();applied=null;updateLockBadge();if(window.RORFiles&&window.RORFiles.reset)window.RORFiles.reset();try{document.dispatchEvent(new CustomEvent('ror:lock'));}catch(e){}}
   function persistSensitive(cb){ /* save s1/s2 on device; sets up the vault on first use */
     if(!CRYPTO||state.plain&&!state.vault&&state.skipVault){ls('ror-s1',state.s1);ls('ror-s2',keptS2());state.plain=true;cb&&cb();return;}
     if(state.key){vaultWrite().then(function(){updateLockBadge();cb&&cb();});return;}
@@ -664,7 +664,7 @@
   function computeStage2(m,btn){
     if(btn){btn.disabled=true;btn.textContent=T.s2Computing;}
     var local=E.stage2(state.s1,state.s2);
-    (state.serverCompute?api('/compute',{stage:2,s1:state.s1,s2:state.s2}):Promise.reject(new Error('device'))).then(function(res){
+    (state.serverCompute&&!(state.s2&&state.s2.sns)?api('/compute',{stage:2,s1:state.s1,s2:state.s2}):Promise.reject(new Error('device'))).then(function(res){
       if(res&&res.result&&res.result.idx!=null){state.r2=res.result;state.where='secure';}else{state.r2=local;state.where='local';}
     }).catch(function(){state.r2=local;state.where='device';}).then(function(){
       return sync(state.r2).then(function(ok){state.r2.synced=ok;if(m&&m.isConnected)renderRes2(m);else reopenWith(renderRes2);});
@@ -689,6 +689,9 @@
     notes.forEach(function(t){var pp=document.createElement('p');pp.textContent=t;box.appendChild(pp);});
     return rows||notes.length?box:null;
   }
+  /* stage 2 again with what state.s2 holds now, no window opened (ror-mind-ui.js: the SNS numbers changed). Always on the device;
+     the SNS numbers never go to /api/compute either. */
+  function recompute(){if(!state.s1)return null;state.r2=state.s2?E.stage2(state.s1,state.s2):null;if(state.r2){state.where='device';sync(state.r2);}applyToPage(cur());return state.r2;}
   function renderRes2(m){
     if(window.RORWeek)window.RORWeek.record();
     var r=state.r2,body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body ob-res';
@@ -889,7 +892,7 @@
     open(function(m){
       var body=el('div','ob-body');body.appendChild(el('div','ob-eb',T.rcTitle));body.appendChild(el('h3','ob-q',T.delTitle));body.appendChild(el('p','ob-h',T.delBody));if(state.locked)body.appendChild(el('div','ob-note',T.delLocked));
       var ft=el('div','ob-ft');ft.style.justifyContent='center';
-      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){if(sealed)sealed.wipe();['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-family-names','ror-family-in','ror-family-sent','ror-push','ror-hc','ror-myw','ror-keep','ror-visits-on','ror-visits-offer-closed','ror-feed-blocked','ror-feed-mine','ror-feed-view','ror-streak'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
+      var y=el('button','ob-b bad',T.delYes);y.type='button';y.onclick=function(){y.disabled=true;var done=function(){if(sealed)sealed.wipe();['ror-vault','ror-s1','ror-s2','ror-list','ror-saved','ror-ups','ror-cm','ror-token','ror-synced','ror-onboard','ror-account','ror-recover','ror-places','ror-files','ror-family-names','ror-family-in','ror-family-sent','ror-push','ror-hc','ror-myw','ror-mind-consent','ror-mind-salt','ror-mind-seen','ror-mind-last','ror-mind-takeout','ror-mind-band','ror-mind-sync','ror-mind-others','ror-mind-dev','ror-keep','ror-visits-on','ror-visits-offer-closed','ror-feed-blocked','ror-feed-mine','ror-feed-view','ror-streak'].forEach(function(k){ls(k,null);});toast(T.delDone);setTimeout(function(){location.reload();},900);};wipeRemote().then(function(){return wipeLocalStores();}).then(done,function(){y.disabled=false;toast(T.delFail);});};
       var n=el('button','ob-b gh',T.delNo);n.type='button';n.onclick=function(){close();};ft.appendChild(y);ft.appendChild(n);body.appendChild(ft);m.appendChild(body);
     });
   }
@@ -952,5 +955,5 @@
   if(state.needsMigration&&!/(^|[#&])week($|&)/.test(location.hash||'')){setTimeout(function(){openSetup(null,true);},800);}
   if(healthStale()){askHealthSoon(1500);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{sealed:sealed,receipt:openReceipt,keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
+  window.RORLabs={_:{sealed:sealed,receipt:openReceipt,keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,recompute:recompute,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
 })();

@@ -1,0 +1,69 @@
+{
+  "Activity": {
+    "Video Browsing History": {
+      "VideoList": [
+        {
+          "Date": "2026-12-01 13:00:00",
+          "Link": "https://www.tiktokv.com/share/video/1/"
+        },
+        {
+          "Date": "2026-12-01 13:05:00",
+          "Link": "https://www.tiktokv.com/share/video/2/"
+        },
+        {
+          "Date": "2026-12-02 22:30:00",
+          "Link": "https://www.tiktokv.com/share/video/3/"
+        }
+      ]
+    }
+  },
+  "Comment": {
+    "Comments": {
+      "CommentsList": [
+        {
+          "Date": "2026-12-01 13:02:00",
+          "Comment": "So cute",
+          "Photo": "N/A",
+          "Url": ""
+        },
+        {
+          "Date": "2026-12-02 22:31:00",
+          "Comment": "Where is this?",
+          "Photo": "N/A",
+          "Url": ""
+        }
+      ]
+    }
+  },
+  "Direct Messages": {
+    "Chat History": {
+      "ChatHistory": {
+        "Chat History with casey.rivers:": [
+          {
+            "Date": "2026-12-01 10:00:00",
+            "From": "casey.rivers",
+            "Content": "Did you see this video?"
+          },
+          {
+            "Date": "2026-12-01 10:03:00",
+            "From": "sam_hill",
+            "Content": "Not yet, will watch"
+          },
+          {
+            "Date": "2026-12-01 10:30:00",
+            "From": "casey.rivers",
+            "Content": "You have to"
+          }
+        ]
+      }
+    }
+  },
+  "Profile": {
+    "Profile Information": {
+      "ProfileMap": {
+        "userName": "sam_hill",
+        "bioDescription": ""
+      }
+    }
+  }
+}

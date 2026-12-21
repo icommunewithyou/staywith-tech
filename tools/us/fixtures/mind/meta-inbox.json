@@ -1,0 +1,51 @@
+{
+  "participants": [
+    {
+      "name": "Casey Rivers"
+    },
+    {
+      "name": "Sam Hill"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Sam Hill",
+      "timestamp_ms": 1796221800000,
+      "content": "Thanks! Letâs meet at the cafÃ© again ð",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Casey Rivers",
+      "timestamp_ms": 1796221200000,
+      "content": "Liked a message",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Sam Hill",
+      "timestamp_ms": 1796097600000,
+      "photos": [
+        {
+          "uri": "your_instagram_activity/messages/inbox/casey_123/photos/1.jpg",
+          "creation_timestamp": 1764569400
+        }
+      ],
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Sam Hill",
+      "timestamp_ms": 1796094600000,
+      "content": "hi",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Casey Rivers",
+      "timestamp_ms": 1796094300000,
+      "content": "Did you eat lunch?",
+      "is_geoblocked_for_viewer": false
+    }
+  ],
+  "title": "Casey Rivers",
+  "is_still_participant": true,
+  "thread_path": "inbox/casey_123",
+  "magic_words": []
+}

@@ -72,7 +72,10 @@
     /* a U.S. answer: its state and county code, found from the ZIP code on this device (the ZIP code itself is never
        sent); any other answer goes without a place: staywith.tech takes no Korean address (2026-12-08) */
     var us = s1.us && typeof s1.us === 'object' ? s1.us : null;
-    var g = { country: s1.country || 'KR', region: us ? String(us.st || '') : '', age: age, idx: r.idx, mi: r.mi };
+    /* the SNS part of M8 stays on the device: r.shared holds the area indices without SNS steps (api/engine.js,
+       2026-12-21); the overall index is the device's own */
+    var mi = r.shared && r.shared.mi ? r.shared.mi : r.mi;
+    var g = { country: s1.country || 'KR', region: us ? String(us.st || '') : '', age: age, idx: r.idx, mi: mi };
     if (us && us.fips) g.district = String(us.fips);
     return g;
   }

@@ -13,7 +13,7 @@
     var a = answers || {}, r = result || {};
     return {
       idx: typeof r.idx === 'number' ? r.idx : null,
-      areas: r.mi || {},
+      areas: (r.shared && r.shared.mi) || r.mi || {},   /* M8 without the SNS steps, which stay on the device (api/engine.js r.shared) */
       sex: a.sex === 'm' || a.sex === 'f' ? a.sex : null,
       age: typeof a.age === 'number' ? a.age : null,
       income: typeof a.income === 'number' ? a.income * MONTHS_IN_YEAR : null,

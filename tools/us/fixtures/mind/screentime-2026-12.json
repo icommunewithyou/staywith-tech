@@ -1,0 +1,31 @@
+{
+  "device": "phone-a",
+  "days": {
+    "2026-12-01": {
+      "com.snapchat.android": {
+        "min": 30,
+        "night": 5
+      },
+      "com.instagram.android": {
+        "min": 20,
+        "night": 0
+      }
+    },
+    "2026-12-02": {
+      "com.snapchat.android": {
+        "min": 45,
+        "night": 15
+      },
+      "com.example.notes": {
+        "min": 10,
+        "night": 0
+      }
+    },
+    "2026-12-03": {
+      "com.google.android.youtube": {
+        "min": 60,
+        "night": 30
+      }
+    }
+  }
+}

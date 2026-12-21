@@ -1,0 +1,50 @@
+[
+  {
+    "header": "YouTube",
+    "title": "Watched Cooking video",
+    "titleUrl": "https://www.youtube.com/watch?v=x",
+    "time": "2026-12-01T02:50:00.123Z",
+    "products": [
+      "YouTube"
+    ],
+    "activityControls": [
+      "YouTube watch history"
+    ]
+  },
+  {
+    "header": "YouTube",
+    "title": "Watched Walking tour",
+    "titleUrl": "https://www.youtube.com/watch?v=x",
+    "time": "2026-12-02T15:00:00Z",
+    "products": [
+      "YouTube"
+    ],
+    "activityControls": [
+      "YouTube watch history"
+    ]
+  },
+  {
+    "header": "YouTube",
+    "title": "Watched Music",
+    "titleUrl": "https://www.youtube.com/watch?v=x",
+    "time": "2026-12-03T23:40:00Z",
+    "products": [
+      "YouTube"
+    ],
+    "activityControls": [
+      "YouTube watch history"
+    ]
+  },
+  {
+    "header": "YouTube",
+    "title": "Watched News",
+    "titleUrl": "https://www.youtube.com/watch?v=x",
+    "time": "2026-12-04T10:00:00Z",
+    "products": [
+      "YouTube"
+    ],
+    "activityControls": [
+      "YouTube watch history"
+    ]
+  }
+]

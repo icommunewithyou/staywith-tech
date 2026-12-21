@@ -65,6 +65,10 @@ const KEEP = require('./keep.js');
 const keep = KEEP.init(DATA_DIR);
 const KEEP_BODY = KEEP.CT_MAX + 16 * 1024;
 const KEEP_STATUS = { auth: 403, proof: 403, token: 403, off: 409, stale: 409, rate: 429, blob: 400, key: 400, save: 500 };
+/* SNS sync (sns-sync.js): one locked slot per device of an account, as large as a safekept copy */
+const SNS_SYNC = require('./sns-sync.js');
+const snsSync = SNS_SYNC.init(DATA_DIR);
+const SYNC_STATUS = { auth: 403, rate: 429, dev: 400, blob: 400, key: 400, big: 413, full: 409, save: 500 };
 /* "Pass it on": tips visitors leave, shown only after the operator approves them (suggest.js) */
 const suggest = require('./suggest.js').init(DATA_DIR);
 /* where a feed post can be from: the fifty states and the District */
@@ -463,7 +467,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
     if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const r = account.marketing(Object.assign({}, b, { pushId: pushIdOf(b) })); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/status') { const b = await readBody(req); const r = account.status(b); return json(res, r.error ? 403 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); hazards.forget(key); keep.drop(key); family.forget(key); } return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); hazards.forget(key); keep.drop(key); snsSync.drop(key); family.forget(key); } return json(res, r.error ? 403 : 200, r); }
     /* one account on several devices: a signed-in device makes a code, the new device reads the passphrase check and joins */
     /* safekeeping: who is asking is settled first, then the copy is checked for shape and stored, and only then is the account changed. The account's key never leaves the server. */
     if (req.method === 'PUT' && url.pathname === '/api/account/keep') {
@@ -483,6 +487,31 @@ const server = http.createServer(async (req, res) => {
       const r = account.keepOpen(await readBody(req), ip, (key) => !!(blob = keep.get(key)));
       if (r.error) return json(res, KEEP_STATUS[r.error] || 400, { error: r.error });
       return json(res, 200, { ok: true, blob: blob, rec: r.rec, marketing: r.marketing });
+    }
+    /* SNS sync: who is asking is settled first, then the device number and the slot are checked, then stored. The account's key never leaves the server. */
+    if (req.method === 'PUT' && url.pathname === '/api/account/sns-sync') {
+      const b = await readBody(req, KEEP_BODY) || {};
+      const who = account.syncKey(b, true);
+      if (who.error) return json(res, SYNC_STATUS[who.error] || 400, { error: who.error });
+      const r = snsSync.put(who.key, b.dev, b.blob);
+      return r.error ? json(res, SYNC_STATUS[r.error] || 400, { error: r.error }) : json(res, 200, { ok: true, at: r.at });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/account/sns-sync/pull') {
+      const b = await readBody(req) || {};
+      const who = account.syncKey(b);
+      if (who.error) return json(res, SYNC_STATUS[who.error] || 400, { error: who.error });
+      if (!SNS_SYNC.validDev(b.dev)) return json(res, 400, { error: 'dev' });
+      /* slots that could not be read this time are not answered as "none" */
+      const slots = snsSync.pull(who.key, b.dev);
+      return slots ? json(res, 200, { ok: true, slots }) : json(res, 500, { error: 'save' });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/account/sns-sync/off') {
+      const b = await readBody(req) || {};
+      const who = account.syncKey(b, true);
+      if (who.error) return json(res, SYNC_STATUS[who.error] || 400, { error: who.error });
+      if (b.all !== true && !SNS_SYNC.validDev(b.dev)) return json(res, 400, { error: 'dev' });
+      const r = b.all === true ? snsSync.drop(who.key) : snsSync.drop(who.key, b.dev);
+      return r.error ? json(res, SYNC_STATUS[r.error] || 400, { error: r.error }) : json(res, 200, { ok: true });
     }
     const fr = req.method === 'POST' && url.pathname.startsWith('/api/family/') && Object.prototype.hasOwnProperty.call(FAMILY_ROUTES, url.pathname.slice(12)) ? FAMILY_ROUTES[url.pathname.slice(12)] : null;
     if (fr) {
@@ -556,6 +585,9 @@ async function weeklyPush() {
 }
 /* photos that were uploaded and never put on a spot are deleted after an hour */
 setInterval(() => { try { hazards.sweep(); } catch (e) { console.log('hazards: sweep failed (' + (e && e.message || e) + ')'); } }, HAZARD_SWEEP_MS).unref();
+/* SNS sync slots not uploaded for 90 days go: sns-sync.js prunes when it starts, after that once a day */
+const SYNC_PRUNE_EVERY_MS = 24 * 3600000;
+setInterval(() => { try { snsSync.prune(); } catch (e) { console.log('sns-sync prune failed: ' + (e && e.message || e)); } }, SYNC_PRUNE_EVERY_MS).unref();
 setTimeout(weeklyPush, WEEK_FIRST_MS).unref();
 setInterval(weeklyPush, WEEK_EVERY_MS).unref();
 server.listen(PORT, () => console.log('ror api on ' + PORT + ' · engine ' + E.VERSION));
