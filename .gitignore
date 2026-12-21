@@ -7,3 +7,4 @@ tools/us/data/
 node_modules/
 api/engine-old-tmp.js
 .superpowers/
+.claude/
