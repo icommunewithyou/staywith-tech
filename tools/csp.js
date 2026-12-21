@@ -43,8 +43,9 @@ function policy(site) {
     ['default-src', ["'self'"]],
     /* 'wasm-unsafe-eval' lets the screenshot reader start its WebAssembly engine; it does not allow eval() */
     ['script-src', ["'self'", "'wasm-unsafe-eval'"].concat(inlineHashes(site).map(h => "'sha256-" + h + "'"), cdn)],
-    ['style-src', ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdn.jsdelivr.net']],
-    ['font-src', ["'self'", 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net']],
+    /* fonts and icons come from this site since 20261221e, so no font CDN is on the list */
+    ['style-src', ["'self'", "'unsafe-inline'"]],
+    ['font-src', ["'self'"]],
     ['img-src', ["'self'", 'data:', 'blob:']],
     ['connect-src', ["'self'", 'https://nominatim.openstreetmap.org'].concat(cdn)],
     ['worker-src', ["'self'"].concat(cdn.length ? ['blob:'] : [])],

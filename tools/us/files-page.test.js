@@ -365,7 +365,7 @@ test('the privacy page says what reading a record does, in the source and in the
     assert.ok(p.includes('only the numbers you confirm and the file name are kept'));
     assert.ok(p.includes('The tools that read PDF files and screenshots are downloaded from this site.'));
     assert.ok(!/cdnjs|spreadsheet/i.test(p), 'no reader tool comes from another company any more');
-    assert.match(p, /<(b|strong)>Google Fonts and jsDelivr<\/\1> deliver fonts and icons\. They receive your IP address and browser details, as any website host does\./);
+    assert.ok(!/<(b|strong)>Google Fonts and jsDelivr<\/\1>/.test(p), 'fonts and icons come from this site since 20261221e, so the font CDNs are no longer listed');
     assert.ok(!p.includes('Imported files are read in your browser.'));
   });
 });

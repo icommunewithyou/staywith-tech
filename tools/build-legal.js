@@ -25,8 +25,8 @@ function shell(page, body) {
 <meta name="description" content="${page.description}">
 <link rel="canonical" href="https://staywith.tech/${page.file}">
 <link rel="icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/assets/fonts/sora/sora.css">
+<link rel="stylesheet" href="/assets/fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="/assets/ror-site.css?v=${ASSET_VERSION}">
 <style>
 .legal{max-width:720px;margin:0 auto;padding:56px 20px 24px;line-height:1.65}

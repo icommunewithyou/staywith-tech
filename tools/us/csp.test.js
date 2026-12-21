@@ -52,8 +52,8 @@ test('every script and style sheet a page links to comes from an allowed place',
     (html.match(/<link[^>]*rel=["']stylesheet["'][^>]*>/g) || []).forEach(tag => { const u = (tag.match(/href=["']([^"']+)/) || [])[1]; if (/^https?:/.test(u)) assert.ok(allows('style-src', originOf(u)), f + ': style sheet ' + u); });
     assert.equal((html.match(/<(iframe|object|embed)\b/g) || []).length, 0, f);
   });
-  /* the style sheets from Google Fonts and jsDelivr pull their font files from these two */
-  ['https://fonts.gstatic.com', 'https://cdn.jsdelivr.net'].forEach(o => assert.ok(allows('font-src', o), o));
+  /* fonts and icons come from this site (20261221e): no font CDN may load a style sheet or a font file */
+  ['https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net'].forEach(o => { assert.ok(!allows('style-src', o), 'style-src ' + o); assert.ok(!allows('font-src', o), 'font-src ' + o); });
   ['style-src', 'script-src', 'connect-src', 'font-src', 'img-src', 'worker-src', 'manifest-src'].forEach(r => assert.ok(allows(r, "'self'"), r));
   assert.ok(allows('style-src', "'unsafe-inline'"), 'pages and scripts use style blocks and style attributes');
 });
