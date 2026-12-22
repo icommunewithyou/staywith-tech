@@ -32,7 +32,10 @@
     { id: 'youtube', every: 60, title: 'Download your YouTube data' },
     { id: 'tiktok', every: 30, title: 'Download your TikTok data' },
     { id: 'blog', every: 30, title: 'Save your blog feed' },
-    { id: 'screentime', every: 7, title: 'Save your phone screen time' }
+    { id: 'screentime', every: 7, title: 'Screenshot your weekly screen time',
+      what: 'Take a screenshot of your phone\'s weekly screen time and add it on staywith.tech. ' +
+        'iPhone: Settings > Screen Time > See All App & Website Activity > Week. ' +
+        'Android: Settings > Digital Wellbeing & parental controls. ' }
   ];
 
   function ms(t) { return t instanceof Date ? t.getTime() : t; }
@@ -94,7 +97,7 @@
       'DTEND:' + stamp(first, 9, 15),
       'RRULE:FREQ=DAILY;INTERVAL=' + item.every,
       'SUMMARY:' + escapeText(item.title),
-      'DESCRIPTION:' + escapeText('Put the exported file in your rorlabs/sns folder. ' + HOME),
+      'DESCRIPTION:' + escapeText((item.what || 'Put the exported file in your rorlabs/sns folder. ') + HOME),
       'URL:' + HOME,
       'END:VEVENT'
     ];

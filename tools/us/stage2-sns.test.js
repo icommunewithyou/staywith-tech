@@ -19,11 +19,32 @@ const snsSteps = (r) => ((r.trace2 && r.trace2.M8) || []).filter(s => /^sns/.tes
 const sum = (list) => Math.round(list.reduce((a, s) => a + s.v, 0) * 10) / 10;
 const freeze = (o) => { Object.freeze(o); Object.values(o).forEach(v => { if (v && typeof v === 'object') freeze(v); }); return o; };
 
-test('the shipped U.S. calibration carries the SNS limits, no absolute level, and no source', () => {
+test('the shipped U.S. calibration carries the SNS limits, the 3-hour use level, and no night level (no sound source)', () => {
   const s = USC.meta.stage2.sns;
-  assert.deepEqual(s, { c: 10, itemMin: -12, itemMax: 5, totalMin: -40, totalMax: 15, level: { useMin: null, nightShare: null } });
-  assert.equal(USC.meta.stage2.sources.sns, undefined, 'not a statistic: nothing to cite');
+  assert.deepEqual(s, { c: 10, itemMin: -12, itemMax: 5, totalMin: -40, totalMax: 15, level: { useMin: 180, nightShare: null } });
+  assert.equal(USC.meta.stage2.sources.sns, undefined, 'not a statistic: the source list stays in the calibration file');
   assert.ok(!E.s2Tables().includes('sns'), 'no form question asks for it');
+});
+
+test('the use level rests on papers and a press survey, each with its link, and sits above the average U.S. day', () => {
+  const L = STAGE2.sns.level, of = (kind) => L.sources.filter(s => s.kind === kind);
+  assert.ok(of('paper').length >= 2 && of('press').length >= 1);
+  L.sources.forEach(s => { assert.match(s.url, /^https:\/\//); assert.ok(s.what && s.org && s.year); });
+  assert.equal(L.average.minDay, 144, '2.4 hours a day (S&P Global Kagan, September 2025)');
+  assert.ok(L.average.minDay < L.useMin, 'an average day costs nothing');
+});
+
+test('with the shipped level: nothing up to 3 hours a day, the item limit from about 6 hours 36 minutes', () => {
+  const at = (level) => E.snsSteps(USC.meta.stage2.sns, sns({ use: m(0, { level }) }));
+  assert.deepEqual(at(144), []); assert.deepEqual(at(180), []);
+  assert.equal(at(240)[0].v, -3.3);
+  assert.equal(at(396)[0].v, -12); assert.equal(at(900)[0].v, -12);
+});
+
+test('a step says when the level counted, so the screen can name it', () => {
+  const x = (level) => E.snsSteps(USC.meta.stage2.sns, sns({ use: m(0.2, { level }) }))[0].x;
+  assert.deepEqual(x(240), { change: 0.2, own: true, over: true });
+  assert.deepEqual(x(120), { change: 0.2, own: true });
 });
 
 test('item points: −10 × the change in the bad direction, held to −12…+5', () => {
@@ -96,7 +117,7 @@ test('r.shared is the result as if the SNS steps were absent; everything else ke
   const s2 = { credit: 700, chronic2: 1, coverage: 0, sns: sns({ use: m(1.2), night: m(1.2), harsh: m(0.6) }) };
   const r = E.stage2(US, s2), plain = E.stage2(US, { credit: 700, chronic2: 1, coverage: 0 });
   assert.equal(sum(snsSteps(r)), -30);
-  assert.deepEqual(r.shared, { mi: plain.mi, top: plain.top, shares: plain.shares });
+  assert.deepEqual(r.shared, { mi: plain.mi, top: plain.top, shares: plain.shares, idx: plain.idx, idxLo: plain.idxLo, idxHi: plain.idxHi });
   assert.ok(r.idx > plain.idx, 'the overall index on the device counts SNS');
   assert.ok(r.mi.M8 > plain.mi.M8);
   assert.equal(r.cal, 'US');
@@ -115,7 +136,7 @@ test('without the U.S. sns table there is no SNS step', () => {
 test('calibration: the sns block is checked and only what the engine needs is shipped', () => {
   const base = () => JSON.parse(JSON.stringify(STAGE2));
   assert.equal(STAGE2.sns.checked, 'assumption');
-  assert.deepEqual(stage2Tables(base()).sns, { c: 10, itemMin: -12, itemMax: 5, totalMin: -40, totalMax: 15, level: { useMin: null, nightShare: null } });
+  assert.deepEqual(stage2Tables(base()).sns, { c: 10, itemMin: -12, itemMax: 5, totalMin: -40, totalMax: 15, level: { useMin: 180, nightShare: null } });
   assert.equal(stage2Tables(base()).sources.sns, undefined);
   const bad = (f) => { const x = base(); f(x.sns); return stage2Tables(x); };
   for (const f of [s => { s.c = 0; }, s => { s.itemMin = 3; }, s => { s.totalMax = 'x'; }, s => { s.level.useMin = -5; }, s => { delete s.level; }]) {
@@ -124,4 +145,10 @@ test('calibration: the sns block is checked and only what the engine needs is sh
   }
   const ok = base(); ok.sns.level.useMin = 140;
   assert.equal(stage2Tables(ok).sns.level.useMin, 140);
+  for (const [f, why] of [[s => { s.level.sources = []; }, 'a level with no source'], [s => { s.level.sources = s.level.sources.filter(x => x.kind === 'paper'); }, 'papers alone'],
+    [s => { s.level.sources[0].url = ''; }, 'a source without its link'], [s => { s.level.nightShare = 0.2; }, 'a night level with no night source']]) {
+    assert.equal(bad(f).sns, undefined, why + ' is refused');
+  }
+  const off = base(); off.sns.level.useMin = null; off.sns.level.sources = [];
+  assert.equal(stage2Tables(off).sns.level.useMin, null, 'no level needs no source');
 });

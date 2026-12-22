@@ -89,7 +89,7 @@ test('the page keeps r.shared through the browser wrapper, so what it sends has 
   const W = wrapperClean();
   assert.ok(W.KEEP.includes('shared'));
   const r = W.clean(withSns()), plain = without();
-  assert.deepEqual(r.shared, { mi: plain.mi, top: plain.top, shares: plain.shares });
+  assert.deepEqual(r.shared, { mi: plain.mi, top: plain.top, shares: plain.shares, idx: plain.idx, idxLo: plain.idxLo, idxHi: plain.idxHi });
   const p = E.serverPayload(TOKEN, S1, r);
   assert.equal(p.index_modules.M8, plain.mi.M8);
   assert.deepEqual(p.factors, E.serverPayload(TOKEN, S1, plain).factors);
@@ -105,6 +105,9 @@ test('the wrapper shows each SNS step its change and that it is the person\'s ow
   const plainObj = (v) => JSON.parse(JSON.stringify(v));   /* objects built inside the vm have that realm's prototypes */
   const steps = plainObj(W.clean(withSns()).trace2.M8).filter(s => /^sns/.test(s.f));
   assert.deepEqual(steps.map(s => s.f), ['snsUse', 'snsNight', 'snsHarsh']);
-  steps.forEach(s => assert.deepEqual(s.x, { change: s.f === 'snsHarsh' ? 0.6 : 1.2, own: true }));
-  for (const f of ['snsUse', 'snsNight', 'snsHarsh', 'snsBurden', 'snsCare', 'snsWidth']) assert.deepEqual(plainObj(W.SHOW[f]), ['change', 'own'], f);
+  steps.forEach(s => assert.deepEqual(s.x, { change: s.f === 'snsHarsh' ? 0.6 : 1.2, own: true }));   /* no level in SNS: no `over` */
+  for (const f of ['snsUse', 'snsNight', 'snsHarsh', 'snsBurden', 'snsCare', 'snsWidth']) assert.deepEqual(plainObj(W.SHOW[f]), f === 'snsUse' || f === 'snsNight' ? ['change', 'own', 'over'] : ['change', 'own'], f);
+  /* the words name the shipped level */
+  const risk = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../site/assets/ror-risk.js'), 'utf8'), h = require('../../api/us/calib-data.js').meta.stage2.sns.level.useMin / 60;
+  assert.ok(risk.includes('over ' + h + ' hours a day') && risk.includes('the ' + h + '-hours-a-day line'));
 });

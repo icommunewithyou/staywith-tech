@@ -41,7 +41,7 @@
     { id: 'health_app', g: 'private', name: 'Samsung Health · Apple Health', doc: 'Health records export', how: 'Health app → export. Only a list of conditions is looked for.', url: null, types: ['csv', 'xml', 'pdf'], fills: ['chronic2'] },
     { id: 'screentime', g: 'private', name: 'Screen Time · Digital Wellbeing', doc: 'Daily average screen time', how: 'Kept for your records; no Stage 2 answer is read from it.', url: null, types: ['png', 'jpg'], fills: [] },
     { id: 'telecom', g: 'private', name: 'Phone carrier', doc: 'Bill and device info', how: 'Kept for your records; no Stage 2 answer is read from it.', url: null, types: ['pdf'], fills: [] },
-    { id: 'sns', g: 'private', name: 'Social media export', doc: 'Chat exports and data downloads', how: 'Add WhatsApp, Instagram, Facebook, Snapchat, X, YouTube or TikTok exports under My social media in the Mind & relationships area. They are read on this device and only daily counts are kept.', url: null, types: ['txt', 'json', 'zip'], fills: [] }
+    { id: 'sns', g: 'private', name: 'Social media export', doc: 'Exported files · screen time', how: 'Add files you export from WhatsApp, Instagram and Threads, Facebook, Snapchat, X, YouTube, TikTok or your blog, and screenshots of your phone’s weekly screen time, under My social media in the Mind & relationships area. Besides chats, your own posts and comments are read too, but only on this device: words are counted and only daily numbers are kept.', url: null, types: ['txt', 'json', 'zip'], fills: [] }
   ];
 
   /* The twenty conditions AHRQ MEPS Statistical Brief #498 (February 2017) counts, in its order.

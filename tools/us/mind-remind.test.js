@@ -110,7 +110,12 @@ test('summary is plain English, description points to the site, uid is stable be
   assert.ok(R.ics(only('youtube'), TODAY).includes('SUMMARY:Download your YouTube data'));
   assert.ok(R.ics(only('snapchat'), TODAY).includes('SUMMARY:Download your Snapchat data'));
   assert.ok(R.ics(only('x'), TODAY).includes('SUMMARY:Download your X archive'));
-  assert.ok(R.ics(only('screentime'), TODAY).includes('SUMMARY:Save your phone screen time'));
+  const st = R.ics(only('screentime'), TODAY).replace(/\r\n /g, '');
+  assert.ok(st.includes('SUMMARY:Screenshot your weekly screen time'));
+  assert.ok(st.includes('iPhone: Settings > Screen Time > See All App & Website Activity > Week.'), 'says where on an iPhone');
+  assert.ok(st.includes('Android: Settings > Digital Wellbeing & parental controls.'), 'says where on Android');
+  assert.ok(/DESCRIPTION:Take a screenshot of your phone's weekly screen time and add it on staywith\.tech\.[^\r]*https:\/\/staywith\.tech\//.test(st), st);
+  assert.ok(!st.includes('rorlabs/sns folder'), 'a screenshot is added on the site, not exported to the folder');
   assert.ok(a.includes('PRODID:-//staywith.tech//SNS reminders//EN'));
   assert.ok(!/[\u3131-\uD7A3]/.test(R.ics(all, TODAY)), 'no Korean left');
 });

@@ -115,9 +115,9 @@
     healthIns:function(){return 'Health insurance';},carIns:function(){return 'Auto insurance';},pension:function(x){return 'Retirement income '+x.monthly+' a month';},
     empIns:function(){return 'Unemployment insurance';},driving:function(x){return 'Driving score '+x.score;},accidents:function(x){return x.n+' accidents in the last 3 years';},
     steps:function(x){return x.n+' steps a day';},screen:function(x){return x.h+' hrs of screen time a day';},owned:function(){return 'Own your home';},
-    snsUse:function(x){return 'Daily social media use'+snsChg(x);},snsNight:function(x){return 'Late-night use'+snsChg(x);},snsHarsh:function(x){return 'Harsh words'+snsChg(x);},
+    snsUse:function(x){return 'Daily social media use'+snsChg(x)+(x&&x.over===true?' · over 3 hours a day':'');},snsNight:function(x){return 'Late-night use'+snsChg(x);},snsHarsh:function(x){return 'Harsh words'+snsChg(x);},
     snsBurden:function(x){return 'Strain signals'+snsChg(x);},snsCare:function(x){return 'Attention to others'+snsChg(x);},snsWidth:function(x){return 'Circle of contacts'+snsChg(x);},
-    snsOwn:'Worked out from changes in your own records, not from a public statistic',
+    snsOwn:'Worked out from changes in your own records, not from a public statistic',snsOver:'Worked out from changes in your own records and the 3-hours-a-day line used in research. Not a public statistic',
     
     age:function(x){return 'Age '+x;},sex:function(x){return 'Sex · '+(x==='f'?'female':'male');},
     occ:function(x){return 'Work · '+opt(2,x);},house:function(x){return 'Household · '+opt(3,x);},
@@ -202,7 +202,7 @@
   /* each step says what it reflects in plain words — the coefficients stay inside the engine */
   function detail(k,s){
     var Q=L.qd||{};
-    if(s.x&&s.x.own===true)return L.snsOwn||'';   /* SNS steps come from the person's own record, not a public statistic */
+    if(s.x&&s.x.own===true)return (s.x.over===true&&s.f==='snsUse'?L.snsOver:L.snsOwn)||'';   /* SNS steps come from the person's own record, not a public statistic */
     if(s.f==='occInj'&&s.x&&!s.x.work)return Q.occInj0||'';
     var t=Q[s.f]||'';
     if(s.f==='occ'&&k==='M8'&&s.x===13)t+=L.joblessQ;

@@ -48,7 +48,7 @@
     assets2:['months'],invest2:['loss','us'],credit:['score'],dsr:['dsr'],debt:['ratio'],jobType:['jt'],jobYears:['years'],visits:['n'],chronic:['c'],
     pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h'],
     usChronic:['c','year'],usCoverage:['kind','year'],usWorkClass:['wc','year'],usUI:['covered','year'],usTenure:['years','year','approx'],usPriorCrash:['n','year'],usCarIns:['insured','year','approx'],usCredit:['score','year','approx','assumed'],
-    snsUse:['change','own'],snsNight:['change','own'],snsHarsh:['change','own'],snsBurden:['change','own'],snsCare:['change','own'],snsWidth:['change','own']};   /* own: from the person's own record, not a public statistic */
+    snsUse:['change','own','over'],snsNight:['change','own','over'],snsHarsh:['change','own'],snsBurden:['change','own'],snsCare:['change','own'],snsWidth:['change','own']};   /* own: from the person's own record, not a public statistic */
   var KEEP=['cal','stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','filled','fields','shared'];   /* shared = the result without SNS steps: what leaves the device (api/engine.js serverPayload) */
   function step(s){
     var a=SHOW[s.f],x=s.x,o;

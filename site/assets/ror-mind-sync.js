@@ -8,7 +8,10 @@
 
    What is kept here:
      ls 'ror-mind-dev'        16 random letters and digits: this device's slot number (never a name)
-     sealed 'mind-sync'       [{raw, since, meAt, meHash, sig, skipped, full, gone}] the key, sealed under the vault key
+     sealed 'mind-sync'       [{raw, since, meAt, meHash, sig, skipped, full, gone}] the key, sealed under the vault key;
+                              since = the server's time when this device turned it on, sent with each upload: after
+                              "Delete from all devices" on any device the server answers 'off' to a device turned on before
+                              it, which then forgets its sync state here (its own numbers stay)
      sealed 'mind-others'     [{dev, at, salt, rows, useRows}] the other devices' numbers, sealed under the vault key
    Merging: chat rows by (source, conversation, day), the fuller day wins (RORMind.upsert); screen time by (device, day),
    added up across devices; who-I-am and close friends from the side changed last. The first device's salt is the
@@ -30,7 +33,7 @@
   var HASH_RE = /^[0-9a-f]{16}$/, DAY_RE = /^\d{4}-\d{2}-\d{2}$/, SALT_RE = /^[A-Za-z0-9+\/]{4,64}={0,2}$/, DEV_RE = /^[A-Za-z0-9]{16}$/;
   var B64_RE = /^[A-Za-z0-9+\/]+={0,2}$/, DEV_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   var ROW_KEYS = ['src', 'conv', 'day', 'meSet', 'me', 'them', 'init', 'replySec', 'partners', 'solo'];
-  var ME_KEYS = ['n', 'w', 'i', 'we', 'q', 'harsh', 'neg', 'night', 'chars'], USE_KEYS = ['src', 'dev', 'day', 'min', 'night'];
+  var ME_KEYS = ['n', 'w', 'i', 'we', 'q', 'harsh', 'neg', 'night', 'chars'], USE_KEYS = ['src', 'dev', 'day', 'min', 'night', 'at'];
 
   /* ------------------------------------------------------------------ small pure helpers */
   function C() { return root && root.crypto && root.crypto.subtle ? root.crypto : typeof crypto !== 'undefined' && crypto.subtle ? crypto : require('crypto').webcrypto; }
@@ -92,7 +95,10 @@
   function cleanUse(r, slotDev) {
     if (!isObj(r) || !onlyKeys(r, USE_KEYS) || r.src !== USAGE || !realDay(r.day) || !count(r.min) || !count(r.night)) return null;
     if (r.dev !== undefined && (typeof r.dev !== 'string' || r.dev.length > MAX_DEV)) return null;
-    return { src: USAGE, dev: r.dev ? r.dev : (slotDev || ''), day: r.day, min: r.min, night: r.night };
+    if (r.at !== undefined && !stamp(r.at)) return null;
+    var row = { src: USAGE, dev: r.dev ? r.dev : (slotDev || ''), day: r.day, min: r.min, night: r.night };
+    if (r.at !== undefined) row.at = r.at;   /* when the person checked it (weekly report): the later one wins */
+    return row;
   }
   function cleanMe(x) { return isObj(x) && typeof x.conv === 'string' && HASH_RE.test(x.conv) && SRCS.indexOf(x.src) > -1 && typeof x.me === 'string' && HASH_RE.test(x.me) ? { conv: x.conv, src: x.src, me: x.me } : null; }
   function cleanFriend(h) { return typeof h === 'string' && HASH_RE.test(h) ? h : null; }
@@ -166,7 +172,7 @@
     var sides = [];
     slots.forEach(function (o) {
       var same = !salt || o.salt === salt;
-      if (same) rows = Mind.upsert(rows, cleanAll(o.rows, cleanRow));
+      if (same) { var got = cleanAll(o.rows, cleanRow); rows = Mind.upsert(rows, Mind.adoptConv(rows, got)); }   /* a re-export kept under another id elsewhere */
       use = Mind.upsert(use, cleanAll(o.useRows, function (r) { return cleanUse(r, o.dev); }));
       if (same && (o.me || o.friends)) sides.push({ me: o.me, friends: o.friends, meAt: stamp(o.meAt) ? o.meAt : 0, mine: false });
     });
@@ -202,9 +208,12 @@
       needOpen: 'Please unlock your information first.', needSource: 'Turn on at least one service first.',
       passNeed: 'Please enter your passphrase.', passBad: 'That isn\'t this device\'s passphrase.',
       passShort: 'To keep devices in step, your passphrase needs at least 10 characters. Please change it first.',
-      rate: 'Too many tries. Please try again in an hour.', netErr: 'Couldn\'t reach our server. Please try again in a moment.'
+      rate: 'Too many tries. Please try again in an hour.', netErr: 'Couldn\'t reach our server. Please try again in a moment.',
+      offElsewhere: 'Another device turned off keeping in step for all your devices, so it\'s off here too.'
     };
     var rec = null, loaded = false, busy = Promise.resolve(), timer = null, wait = WAIT_MS, started = false, sentThisVisit = false;
+    /* bumped on every vault lock: a read or turn-on that began before the lock never puts the key back in memory after it */
+    var epoch = 0;
 
     function now() { return Date.now(); }
     function haveKey() { return !!(state.vault && state.key && !state.locked); }
@@ -228,7 +237,11 @@
     /* ---- the sealed record: the key and what this device remembers about the slots ---- */
     function load() {
       if (!haveKey()) { rec = null; return done(null); }
-      return sealed.read('mind-sync').then(function (l) { rec = l[0] && typeof l[0].raw === 'string' ? l[0] : null; loaded = true; return rec; });
+      var e = epoch;
+      return sealed.read('mind-sync').then(function (l) {
+        if (e !== epoch || !haveKey()) return null;   /* locked while reading */
+        rec = l[0] && typeof l[0].raw === 'string' ? l[0] : null; loaded = true; return rec;
+      });
     }
     function save(change) {
       if (!haveKey() || !rec) return done();
@@ -248,6 +261,14 @@
         if (!keepDev) ls(DEV_KEY, null);
       });
     }
+    /* every device was turned off after this one turned it on ("Delete from all devices" on another device): off here too */
+    function stopped() {
+      return forget().then(function () {
+        if (I.toast) I.toast(T.offElsewhere);
+        return M.update ? M.update() : null;
+      }).then(function () { return { error: 'off' }; });
+    }
+    function offSince(r, offAt) { return stamp(offAt) && offAt > 0 && (r.since || 0) < offAt; }
     function keyOf(r) { return C().subtle.importKey('raw', unb64(r.raw), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']); }
     function call(path, body, method) { return I.api(path, body, method || 'POST', true); }
 
@@ -273,8 +294,9 @@
             /* once a visit the slot goes up even unchanged, so a device in use is not taken for one left for 90 days */
             if (sentThisVisit && sig === r.sig) return { same: true };
             return keyOf(r).then(function (k) { return pack(d.rows, d.useRows, d.me, d.friends, salt, k, { since: r.since, meAt: meAt, dev: devId() }); })
-              .then(function (blob) { return call('/account/sns-sync', { id: acc.id, token: acc.token, dev: devId(), blob: blob }, 'PUT'); })
+              .then(function (blob) { return call('/account/sns-sync', { id: acc.id, token: acc.token, dev: devId(), blob: blob, since: r.since || 0 }, 'PUT'); })
               .then(function (res) {
+                if (res && res.error === 'off') return stopped();
                 if (res && res.ok) { sentThisVisit = true; return save({ sig: sig, meHash: meHash, meAt: meAt, full: false, gone: false }).then(function () { return { ok: true, at: res.at }; }); }
                 var why = res && res.error || 'net';
                 if (why === 'full' || why === 'auth') return save(why === 'full' ? { full: true } : { gone: true }).then(function () { return { error: why }; });
@@ -300,6 +322,7 @@
         if (!r) return { off: true };
         if (!anyOn()) return offNow(false).then(function () { return { off: true }; }, function () { return { error: 'net' }; });
         return call('/account/sns-sync/pull', { id: acc.id, token: acc.token, dev: devId() }).then(function (res) {
+          if (res && res.ok && offSince(r, res.offAt)) return stopped();
           if (res && res.ok && Array.isArray(res.slots)) return keyOf(r).then(function (k) { return openSlots(k, res.slots); }).then(function (o) { return settle(r, o.got, o.skipped); });
           var why = res && res.error || 'shape';
           return why === 'auth' ? save({ gone: true }).then(function () { return { error: why }; }) : { error: why };
@@ -387,27 +410,31 @@
        passphrase, even if this device's own vault passphrase has since changed), or, with no slot yet, this device's own.
        With slots there and none opening, nothing is uploaded: a device never leaves a slot the others cannot open. */
     function turnOn(acc, pass, k) {
-      var prev = null;
+      var prev = null, since = now(), e = epoch;
       return load().then(function (p) {
         prev = p;
         return call('/account/sns-sync/pull', { id: acc.id, token: acc.token, dev: devId() }).then(null, function () { return { error: 'net' }; });
       }).then(function (res) {
         if (!res || !res.ok || !Array.isArray(res.slots)) throw refusal(res && res.error);
+        /* since: kept from before unless every device was turned off after it; else the server's time now */
+        since = prev && stamp(prev.since) && prev.since > 0 && !offSince(prev, res.offAt) ? prev.since : stamp(res.now) && res.now > 0 ? res.now : now();
         return openSlots(k, res.slots);
       }).then(function (o) {
         if (!o.got.length && o.skipped > 0) throw { words: T.mismatch };
         var checked = o.got.length ? done() : Promise.resolve().then(function () { return win.RORAccount.prove(pass); }).then(null, function () { throw { words: T.passBad }; });
         return checked.then(function () { return C().subtle.exportKey('raw', k); }).then(function (raw) {
+          if (e !== epoch || !haveKey()) throw { words: T.needOpen };   /* locked while turning on */
           sentThisVisit = false;
-          rec = { on: true, raw: b64(new Uint8Array(raw)), since: prev && prev.since || now(), meAt: prev && prev.meAt || 0, meHash: prev && prev.meHash || '', sig: '', skipped: 0 };
+          rec = { on: true, raw: b64(new Uint8Array(raw)), since: since, meAt: prev && prev.meAt || 0, meHash: prev && prev.meHash || '', sig: '', skipped: 0 };
           return sealed.set('mind-sync', [rec]).then(function () { return settle(rec, o.got, o.skipped); }).then(sendNow)
             .then(function (s) { if (!s.ok) throw refusal(s.error); return true; })
-            .then(null, function (e) { return rollback(prev).then(function () { throw e && e.words ? e : refusal(); }); });
+            .then(null, function (err) { return rollback(prev, e).then(function () { throw err && err.words ? err : refusal(); }); });
         });
       });
     }
     /* a turn-on that failed half way: what was on before stays on, with the same slot number */
-    function rollback(prev) {
+    function rollback(prev, e) {
+      if (e !== epoch) return done();   /* locked meanwhile: the key stays out of memory; the sealed record is as it was */
       if (!prev) return forget(true);
       rec = prev;
       return sealed.set('mind-sync', [prev]);
@@ -481,7 +508,7 @@
     }
     doc.addEventListener('ror:score', start);
     /* the vault was locked (ror-onboard.js vaultLock): the key read from the sealed record leaves memory */
-    doc.addEventListener('ror:lock', function () { clearTimeout(timer); timer = null; rec = null; loaded = false; started = false; sentThisVisit = false; });
+    doc.addEventListener('ror:lock', function () { epoch++; clearTimeout(timer); timer = null; rec = null; loaded = false; started = false; sentThisVisit = false; });
     start();
 
     /* for tests: settles once a waiting upload has started and everything queued is done */

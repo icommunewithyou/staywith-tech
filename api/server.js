@@ -68,7 +68,7 @@ const KEEP_STATUS = { auth: 403, proof: 403, token: 403, off: 409, stale: 409, r
 /* SNS sync (sns-sync.js): one locked slot per device of an account, as large as a safekept copy */
 const SNS_SYNC = require('./sns-sync.js');
 const snsSync = SNS_SYNC.init(DATA_DIR);
-const SYNC_STATUS = { auth: 403, rate: 429, dev: 400, blob: 400, key: 400, big: 413, full: 409, save: 500 };
+const SYNC_STATUS = { auth: 403, rate: 429, dev: 400, blob: 400, key: 400, since: 400, big: 413, full: 409, off: 410, save: 500 };   /* off: every device was turned off after this one turned sync on */
 /* "Pass it on": tips visitors leave, shown only after the operator approves them (suggest.js) */
 const suggest = require('./suggest.js').init(DATA_DIR);
 /* where a feed post can be from: the fifty states and the District */
@@ -467,7 +467,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
     if (req.method === 'PUT' && url.pathname === '/api/account/marketing') { const b = await readBody(req); const r = account.marketing(Object.assign({}, b, { pushId: pushIdOf(b) })); return json(res, r.error ? 403 : 200, r); }
     if (req.method === 'POST' && url.pathname === '/api/account/status') { const b = await readBody(req); const r = account.status(b); return json(res, r.error ? 403 : 200, r); }
-    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); hazards.forget(key); keep.drop(key); snsSync.drop(key); family.forget(key); } return json(res, r.error ? 403 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') { const b = await readBody(req); const key = b && typeof b.id === 'string' && typeof b.token === 'string' ? account.keyFor(b.id, b.token) : null; const r = account.remove(b); if (!r.error && key) { suggest.forget(key); feed.forget(key); hazards.forget(key); keep.drop(key); snsSync.erase(key); family.forget(key); } return json(res, r.error ? 403 : 200, r); }
     /* one account on several devices: a signed-in device makes a code, the new device reads the passphrase check and joins */
     /* safekeeping: who is asking is settled first, then the copy is checked for shape and stored, and only then is the account changed. The account's key never leaves the server. */
     if (req.method === 'PUT' && url.pathname === '/api/account/keep') {
@@ -493,7 +493,7 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req, KEEP_BODY) || {};
       const who = account.syncKey(b, true);
       if (who.error) return json(res, SYNC_STATUS[who.error] || 400, { error: who.error });
-      const r = snsSync.put(who.key, b.dev, b.blob);
+      const r = snsSync.put(who.key, b.dev, b.blob, b.since);
       return r.error ? json(res, SYNC_STATUS[r.error] || 400, { error: r.error }) : json(res, 200, { ok: true, at: r.at });
     }
     if (req.method === 'POST' && url.pathname === '/api/account/sns-sync/pull') {
@@ -502,8 +502,10 @@ const server = http.createServer(async (req, res) => {
       if (who.error) return json(res, SYNC_STATUS[who.error] || 400, { error: who.error });
       if (!SNS_SYNC.validDev(b.dev)) return json(res, 400, { error: 'dev' });
       /* slots that could not be read this time are not answered as "none" */
-      const slots = snsSync.pull(who.key, b.dev);
-      return slots ? json(res, 200, { ok: true, slots }) : json(res, 500, { error: 'save' });
+      const slots = snsSync.pull(who.key, b.dev), offAt = snsSync.offAt(who.key);
+      /* now: the server's time, which a device turning sync on keeps as its `since`; offAt: when every device was turned off */
+      if (!slots || offAt === null) return json(res, 500, { error: 'save' });
+      return json(res, 200, offAt ? { ok: true, slots, now: Date.now(), offAt } : { ok: true, slots, now: Date.now() });
     }
     if (req.method === 'POST' && url.pathname === '/api/account/sns-sync/off') {
       const b = await readBody(req) || {};

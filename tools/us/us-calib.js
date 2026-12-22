@@ -312,12 +312,25 @@ const STAGE2 = {
     source: 'National Highway Traffic Safety Administration, The Economic and Societal Impact of Motor Vehicle Crashes, 2019 (Revised) (DOT HS 813 403), Table 15-5 · share of economic costs paid by insurers; Insurance Research Council, news release of February 17, 2025 · uninsured drivers, 2023' },
   /* SNS (spec §6): the one table here that is no published figure. Only limits are shipped; it has no source, so none is
      shown. Item points = clamp(−c × bad-direction change, itemMin, itemMax), all items together totalMin…totalMax (an area
-     starts at 500). */
+     starts at 500). The absolute level of daily use rests on papers and a press survey together (operator decision
+     2026-12-22, the same reference as rorlabs.ai), so snsTable refuses it without both; the night share stays null. */
   sns: { checked: 'assumption',
     note: 'not a public statistic but the change in the person’s own record (operator decision 2026-12-21): more use, night use, harsh words and burden signals, or less care and width, move the mind and relationships area a little',
     c: 10, itemMin: -12, itemMax: 5, totalMin: -40, totalMax: 15,
-    level: { useMin: null, nightShare: null, year: null, org: null,
-      note: 'staywith.tech has no screen-time collection (its app loads the website), so the absolute-level term never applies; left null rather than invent a figure' } },
+    level: { useMin: 180, nightShare: null, year: 2025,
+      org: 'Papers (JAMA Psychiatry 2019, JMIR 2025) for the 3-hour line, checked against S&P Global Market Intelligence Kagan, September 2025',
+      note: 'Only the part of daily use above 3 hours (180 minutes) counts. 3 hours is where the lowest band with a link to mental health problems after adjustment starts (Riehm 2019, U.S. 12–15-year-olds); in a study that read weekly screen-time screenshots (Zou 2025) up to 24 hours a week was the reference group and 36+ hours a week stood out. The item floor of −12 points is reached at 396 minutes a day, near Zou’s top band (over 48 hours a week, odds ratio 1.77). U.S. internet adults report about 2.4 hours (144 minutes) a day on social media (S&P Global Kagan, September 2025), so an average day costs nothing. Limits: both studies are of teenagers or students and show a link, not a cause; Riehm is self-reported time. No reliable source gives the share of use between 11 pm and 5 am, so nightShare stays null (that term is off). Numbers are never invented.',
+      average: { minDay: 144, from: 'S&P Global Market Intelligence Kagan, 3Q 2025 US Consumer Insights survey (September 2025, 2,500 internet adults): 2.4 hours a day on social media' },
+      sources: [
+        { kind: 'paper', org: 'Riehm et al., JAMA Psychiatry', year: 2019, url: 'https://doi.org/10.1001/jamapsychiatry.2019.2325',
+          what: '6,595 U.S. 12–15-year-olds followed up. After adjustment, more than 3 up to 6 hours a day: 1.60 times the odds of internalizing problems of non-users (95% CI 1.11–2.31); more than 6 hours: 1.78. Up to 3 hours: no clear link after adjustment' },
+        { kind: 'paper', org: 'Zou et al., Journal of Medical Internet Research', year: 2025, url: 'https://doi.org/10.2196/75337',
+          what: '7,401 college students, weekly phone screen-time screenshots (messaging and video apps included). Against 24 hours a week or less: 24–36 hours 1.07 (0.77–1.49), 36–48 hours 1.38 (1.02–1.88), over 48 hours 1.77 (1.30–2.40)' },
+        { kind: 'paper', org: 'Liu et al., International Journal of Environmental Research and Public Health', year: 2022, url: 'https://doi.org/10.3390/ijerph19095164',
+          what: 'Meta-analysis of 26 studies of young people (5 with dose-response): each extra hour a day, odds ratio for depression 1.13 (1.09–1.17)' },
+        { kind: 'press', org: 'S&P Global Market Intelligence (Kagan)', year: 2025, url: 'https://www.spglobal.com/market-intelligence/en/news-insights/research/2025/12/social-media-in-the-us-is-still-driven-by-a-generational-divide',
+          what: 'Third-quarter 2025 US Consumer Insights survey, September 2025, 2,500 internet adults: American adults spend 2.4 hours a day on social media (2.7 in 2023)' },
+      ] } },
 };
 
 const pos = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -329,11 +342,19 @@ function overall(groups, printed) {
 }
 /* the SNS limits as the engine reads them (api/engine.js snsSteps): c positive, both pairs of limits hold 0, a national
    level null or positive. Anything else leaves the table out, so no SNS step fires. */
+/* a level needs a paper and a press figure, each with org, year, an https link and what it says */
+function levelSourced(L) {
+  const list = Array.isArray(L.sources) ? L.sources : [];
+  if (list.some((s) => !s || !/^https:\/\//.test(s.url || '') || !s.org || !s.year || !s.what)) return false;
+  return ['paper', 'press'].every((kind) => list.some((s) => s.kind === kind));
+}
 function snsTable(T) {
   const num = (v) => typeof v === 'number' && Number.isFinite(v), L = T.level;
   if (!pos(T.c) || ![T.itemMin, T.itemMax, T.totalMin, T.totalMax].every(num)) return null;
   if (T.itemMin > 0 || T.itemMax < 0 || T.totalMin > 0 || T.totalMax < 0) return null;
   if (!L || typeof L !== 'object' || ![L.useMin, L.nightShare].every((v) => v === null || pos(v))) return null;
+  if (L.nightShare !== null) return null;                     /* no source gives the share of use between 11 pm and 5 am yet */
+  if (L.useMin !== null && !levelSourced(L)) return null;
   return { c: T.c, itemMin: T.itemMin, itemMax: T.itemMax, totalMin: T.totalMin, totalMax: T.totalMax, level: { useMin: L.useMin, nightShare: L.nightShare } };
 }
 /**

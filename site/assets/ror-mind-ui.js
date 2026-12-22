@@ -18,7 +18,9 @@
    The lists are written only under the vault key: with no vault the person makes one first, a locked one is opened
    first. Nothing of this is ever kept in clear.
    The folder: the app bridge (window.RORNative.folder) when there is one, else the File System Access API, else a
-   plain file upload. Paths for the bridge are relative to the rorlabs folder: 'sns/<source>/<file>'. */
+   plain file upload. Paths for the bridge are relative to the rorlabs folder: 'sns/<source>/<file>'.
+   Phone screen time comes from a screenshot of the phone's weekly report (ror-mind-cap.js reads it on this device and
+   asks the person to check the numbers); staywith.tech does not collect screen time itself. */
 (function(){
   'use strict';
   var R=window.RORLabs,M=window.RORMind,P=window.RORMindParse,Z=window.RORZip||null,doc=document;
@@ -29,10 +31,10 @@
   var CONSENT_KEY='ror-mind-consent',SALT_KEY='ror-mind-salt',SEEN_KEY='ror-mind-seen',DIR_KEY='mind-dir',LAST_KEY='ror-mind-last',TAKEOUT_KEY='ror-mind-takeout',BAND_KEY='ror-mind-band';
   var USAGE='screentime',SALT_BYTES=16,HEAD_BYTES=2048,ORDER_BYTES=1<<16,MAX_SEEN=500,MAX_ME=1000,MAX_NAMES=100,MAX_JSON=20<<20,MAX_WHOLE=64<<20;
   var RM=window.RORMindRemind||null,TAKEOUT_URL='https://takeout.google.com/',ICS_NAME='staywith-social-media-reminders.ics';
-  var ME=P.ME,WHY_ORDER=['noMe','','zip','fail','big','off','unknown'];
+  var ME=P.ME,WHY_ORDER=['noMe','week','','zip','fail','big','off','unknown'];
   var NEAR=0.05,HELP_AT=0.5,PCT=100;
   var chunk=1<<20;
-  /* staywith.tech has no screen-time collection (its app loads this website), so screen time is not offered here */
+  /* staywith.tech collects no screen time itself (its app loads this website): screen time is a screenshot of the phone's weekly report */
   var SOURCES=[
     {id:'whatsapp',name:'WhatsApp',how:'In a chat: More > Export chat > Without media',read:true,when:'We remind you every month'},
     {id:'instagram',name:'Instagram · Threads',how:'Accounts Center > Download your information (JSON, without photos or videos). It can take a few days',read:true,when:'We remind you every month'},
@@ -41,7 +43,8 @@
     {id:'x',name:'X',how:'Settings > Your account > Download an archive of your data. It can take a day or more',read:true,when:'We remind you every month'},
     {id:'youtube',name:'YouTube',how:'Google Takeout (comments and live chat)',read:true,when:'We remind you every 2 months'},
     {id:'tiktok',name:'TikTok',how:'Settings > Account > Download your data (JSON)',read:true,when:'We remind you every month'},
-    {id:'blog',name:'Blog',how:'Save your blog\'s public RSS feed as an .xml file',read:true,when:'We remind you every month'}];
+    {id:'blog',name:'Blog',how:'Save your blog\'s public RSS feed as an .xml file',read:true,when:'We remind you every month'},
+    {id:'screentime',name:'Phone screen time',how:'A screenshot of your phone\'s weekly screen time. iPhone: Settings > Screen Time > See All App & Website Activity > Week. Android: Settings > Digital Wellbeing & parental controls',read:true,when:'We remind you every week'}];
   var KEYS=['use','night','harsh','burden','care','width'];
   var LABEL={use:'Use',night:'Late-night use',harsh:'Harsh words',burden:'Strain signals',care:'Attention to others',width:'Circle of contacts'};
   var BASIS={use:'Time a day on social media, or the messages you sent a day.',night:'The part that falls between 11 pm and 5 am.',
@@ -54,9 +57,9 @@
     lead:'Turn each service on or off on its own. They all start off.',
     others:'We never read what other people wrote. For their messages we only use when they were sent and how long they were.',
     own:'Worked out from changes in your own records, not from a public statistic',
-    ownP:'This moves the mind & relationships area a little. It is worked out from changes in your own records, not from a public statistic.',
+    ownP:'This moves the mind & relationships area a little. It is worked out from changes in your own records, not from a public statistic. Daily time on social media is also compared with a line of 3 hours a day used in research.',
     keep:'The original files stay in your folder (rorlabs/sns). Turning a service off deletes its numbers straight away. We never touch the files in your folder.',
-    reads:'What we read: when messages were sent, how long they were, and the words you wrote',readsUse:'What we read: minutes per app, and minutes at night',
+    reads:'What we read: when messages were sent, how long they were, and the words you wrote',readsUse:'What we read: minutes per social app. From a screenshot, only the time next to each app',
     remindP:'Reminders show as a bar when you open this site. You can also add them to your calendar (.ics). Reminders never include your records.',
     bandP:'Time to add new social media records: ',bandNow:'Add now',bandLater:'Not now',renewWord:'(set up the YouTube schedule again)',
     icsBtn:'Add reminders to my calendar (.ics)',icsDone:'Calendar file downloaded',
@@ -77,12 +80,14 @@
     helpMore:'You can also text HOME to 741741 to reach the Crisis Text Line.',
     read:function(n){return 'Read '+n+' new '+(n===1?'record':'records');},nothing:'No new records found',
     off:'Files from services you haven\'t turned on were skipped',unknown:'Some files can\'t be read yet',zip:'We can\'t open this ZIP. Please export it again as JSON, without media.',big:'Some very large entries were skipped',partly:'Some chats were read. Others are waiting for you to pick your name',
-    fail:'Some files couldn\'t be read',waiting:function(n){return n+(n===1?' chat is':' chats are')+' waiting for you to pick your name';},linkFail:'Couldn\'t open the folder'};
+    fail:'Some files couldn\'t be read',waiting:function(n){return n+(n===1?' chat is':' chats are')+' waiting for you to pick your name';},linkFail:'Couldn\'t open the folder',
+    capPend:function(n){return n+(n===1?' screen time screenshot is':' screen time screenshots are')+' waiting for you to check';},capPick:'Check screenshots'};
 
   var css='.mc-src{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}.mc-src small{display:block;color:var(--muted);font-size:12px;margin-top:2px}'+
     '.mc-src input{margin-top:4px}.mc-names{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mc-row{padding:10px 0;border-bottom:1px solid var(--line,#E4E4EA)}'+
     '.mc-row b{display:block}.mc-row span,.mc-row small{display:block;font-size:13px;color:var(--muted)}.mc-row .say{color:inherit;font-size:14px}'+
-    '.mc-band{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--surface,#F6F6F9);border:1px solid var(--line,#E4E4EA);font-size:14px}.mc-guide{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-guide ol{margin:8px 0 0;padding-left:20px;font-size:14px}.mc-help{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}';
+    '.mc-band{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--surface,#F6F6F9);border:1px solid var(--line,#E4E4EA);font-size:14px}.mc-guide{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-guide ol{margin:8px 0 0;padding-left:20px;font-size:14px}.mc-help{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,#F6F6F9)}.mc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}'+
+    '.mc-cap{align-items:center;flex-wrap:wrap}.mc-cap .mc-chk{flex-basis:100%;text-align:right;margin:0}.mc-cap>span{flex:1}.mc-cap input{width:64px;margin:0;padding:8px;font-size:16px;text-align:right;box-sizing:border-box}.mc-cap select{margin-left:auto}.mc-pic{display:block;max-width:100%;max-height:260px;margin:8px auto;border-radius:12px}';
   var st=doc.createElement('style');st.textContent=css;doc.head.appendChild(st);
 
   /* ------------------------------------------------------------------ small helpers (text only, never markup) */
@@ -237,8 +242,9 @@
     });
   }
 
+  /* a re-export that got a new conversation id takes the id already kept when its days match (RORMind.adoptConv) */
   function keepRows(rows){
-    return change('mind',function(old){return M.prune(M.upsert(old,rows),Date.now());});
+    return change('mind',function(old){return M.prune(M.upsert(old,M.adoptConv(old,rows)),Date.now());});
   }
   /* pass 2: the numbers. conv: a fixed id (own posts), else the one the row builder makes. solo: own posts */
   function count(pass,src,me,s,conv,solo){
@@ -310,12 +316,17 @@
       return inOrder(plan.groups,function(g){return readGroup(d,b,g,cx,s).then(function(w){if(w===''&&g.src)cx.srcs[g.src]=true;return w;});}).then(function(whys){return whys.length?worst(whys):cx.big?'big':'unknown';});
     },function(){return 'zip';});
   }
+  /* a screenshot of the phone's weekly report (ror-mind-cap.js); found by a scan with nobody asked it waits, unread */
+  var Cap=typeof window.RORMindCap==='function'?window.RORMindCap({I:I,t:t,btn:btn,eb:T.eb,isOn:function(){return isOn(USAGE);},keepRows:keepRows,
+    kept:function(){return list('mind').then(function(rows){return sync()?sync().merged(rows):rows;});}}):null;
+  function isCap(d){return !!Cap&&Cap.isCapture(d);}
   function importOne(d,opt){
     var s=ensureSalt(),cx={ask:!!(opt&&opt.ask),some:false,big:false,srcs:{}};
     return d.get().then(function(b){
       if(/\.zip$/i.test(d.name||''))return readZip(d,b,cx,s);
+      if(isCap(d)){d.src=USAGE;cx.nth=opt&&opt.nth;cx.of=opt&&opt.of;return Cap.read(b,d,cx);}
       return sourceOf(b,d.name,d.src).then(function(src){d.src=src;return readAs(b,src,d.name,cx,s);});
-    }).then(function(why){return {name:d.name,src:d.src||null,srcs:Object.keys(cx.srcs),ok:why==='',why:why,big:cx.big,partly:why==='noMe'&&cx.some};},
+    }).then(function(why){return {name:d.name,src:d.src||null,srcs:Object.keys(cx.srcs),ok:why==='',why:why,big:cx.big,closed:cx.closed===true,partly:why==='noMe'&&cx.some};},
       function(){return {name:d.name,src:d.src||null,ok:false,why:'fail'};});
   }
 
@@ -324,15 +335,15 @@
   function asDesc(f){return f&&typeof f.get==='function'?f:{src:null,name:f.name,size:f.size,mtime:f.lastModified,get:function(){return Promise.resolve(f);}};}
   function importFiles(files,opt){
     if(!haveKey()){if(opt&&opt.ask)needKey(function(){importFiles(files,opt);});return Promise.resolve([]);}   /* no key: nothing may be kept, so read nothing */
-    var q=Array.prototype.slice.call(files||[]).map(asDesc),out=[];
+    var q=Array.prototype.slice.call(files||[]).map(asDesc),out=[],caps=q.filter(isCap).length,nth=0,stop=false;
     function next(){
       var d=q.shift();if(!d)return Promise.resolve();
-      return importOne(d,opt).then(function(r){
-        out.push(r);
+      return importOne(d,isCap(d)?{ask:!!(opt&&opt.ask)&&!stop,nth:++nth,of:caps}:opt).then(function(r){
+        out.push(r);if(r.closed)stop=true;   /* the reading window was closed: the other screenshots wait */
         pending=pending.filter(function(x){return x!==d&&!(x.name===d.name&&x.size===d.size&&x.mtime===d.mtime);});
-        if(r.why==='noMe')pending.push(d);
+        if(r.why==='noMe'||r.why==='week')pending.push(d);
         if(r.ok)touch(r.src);(r.srcs||[]).forEach(touch);
-        if(r.ok&&d.fromFolder)ls(SEEN_KEY,seen().concat([seenKey(d)]).slice(-MAX_SEEN));
+        if((r.ok||r.why==='skip')&&d.fromFolder)ls(SEEN_KEY,seen().concat([seenKey(d)]).slice(-MAX_SEEN));
         return next();
       });
     }
@@ -577,7 +588,7 @@
     });
   }
   function pickUpload(){
-    var inp=doc.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.txt,.json,.js,.zip,.html,.csv,.xml,.rss';
+    var inp=doc.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.txt,.json,.js,.zip,.html,.csv,.xml,.rss,.png,.jpg,.jpeg,.webp';
     inp.onchange=function(){if(inp.files&&inp.files.length)importFiles(inp.files,{ask:true});};
     inp.click();
   }
@@ -589,6 +600,7 @@
       var body=t('div','ob-body mc'),s=dirState;
       body.appendChild(t('div','ob-eb',T.eb));body.appendChild(t('h3','ob-q',T.folderT));
       body.appendChild(t('p','ob-h',s==='none'?T.folderNo:T.folderP));
+      if(isOn(USAGE)&&!remindOpt().native&&Cap)Cap.guide(body);
       if(isOn('youtube'))takeoutGuide(body);
       var ft=t('div','ob-ft');
       btn(ft,'ob-b gh',T.close,'mind-close',function(){if(I.close)I.close();});
@@ -640,7 +652,9 @@
     clear(box);
     box.appendChild(t('div','rk-h',T.head));
     if(sync())sync().note(box);
-    if(pend>0){var w=t('div','ob-note',T.pickT+' · '+T.waiting(pend));box.appendChild(w);btn(box,'ob-b pri sm',T.pickNow,'mind-pick',function(){return importFiles(pending.slice(),{ask:true});});}
+    if(pend>0){var w=t('div','ob-note',T.pickT+' · '+T.waiting(pend));box.appendChild(w);btn(box,'ob-b pri sm',T.pickNow,'mind-pick',function(){return importFiles(chats(),{ask:true});});}
+    var caps=captures();
+    if(caps.length){box.appendChild(t('div','ob-note',T.capPend(caps.length)));btn(box,'ob-b pri sm',T.capPick,'week-pick',pickCaptures);}
     KEYS.forEach(function(k){box.appendChild(measureRow(k,m&&m[k],pend));});
     var b=m&&m.burden;
     if(b&&b.enough===true&&finite(b.change)&&b.change>=HELP_AT)box.appendChild(helpBlock());
@@ -657,7 +671,14 @@
     box.appendChild(t('div','rk-h',T.head));box.appendChild(t('p','rk-p',T.offerP));
     btn(box,'ob-b pri sm',T.offer,'mind-consent',consent);
   }
-  function redraw(){if(!cardBox)return;if(anyOn())draw(cardBox,last,pending.length);else offer(cardBox);}
+  var capRun=null;   /* a second tap while screenshots are being read starts nothing */
+  function pickCaptures(){
+    if(!capRun)capRun=importFiles(captures(),{ask:true}).then(function(r){capRun=null;return r;},function(){capRun=null;return [];});
+    return capRun;
+  }
+  function captures(){return isOn(USAGE)?pending.filter(isCap):[];}
+  function chats(){return pending.filter(function(d){return !isCap(d);});}
+  function redraw(){if(!cardBox)return;if(anyOn())draw(cardBox,last,chats().length);else offer(cardBox);}
   function card(el){
     var box=t('div','mc-card');el.appendChild(box);cardBox=box;
     redraw();
@@ -672,5 +693,7 @@
   M.pending=function(){return pending.length;};M.measuresNow=function(){return last;};
   M._ui={folderScreen:folderScreen,draw:draw,SOURCES:SOURCES,setChunk:function(n){if(n>0)chunk=n;}};   /* for tools/test/mind-page.test.js */
   doc.addEventListener('ror:score',function(){update();band();});   /* stage 2 was recomputed elsewhere (form, unlock): put SNS back if it fell out */
-  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){});
+  /* the app's notices are planned again on every visit (tellApp reads only ls, so a locked vault does not stop it) */
+  function tellOnLoad(){if(anyOn())tellApp();}
+  folderInit().then(function(){return dirState==='granted'&&anyOn()?refresh():update();}).then(band).catch(function(){}).then(tellOnLoad).catch(function(){});
 })();

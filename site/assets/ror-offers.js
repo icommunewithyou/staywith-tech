@@ -12,7 +12,8 @@
   function profileOf(answers, result) {
     var a = answers || {}, r = result || {};
     return {
-      idx: typeof r.idx === 'number' ? r.idx : null,
+      /* the overall index without the SNS steps when there were any (spec §6: offer conditions never see SNS) */
+      idx: r.shared && typeof r.shared.idx === 'number' && isFinite(r.shared.idx) ? r.shared.idx : typeof r.idx === 'number' ? r.idx : null,
       areas: (r.shared && r.shared.mi) || r.mi || {},   /* M8 without the SNS steps, which stay on the device (api/engine.js r.shared) */
       sex: a.sex === 'm' || a.sex === 'f' ? a.sex : null,
       age: typeof a.age === 'number' ? a.age : null,

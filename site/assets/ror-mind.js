@@ -32,6 +32,7 @@
   var MIN_SPAN_DAYS = 60;
   var MIN_OWN = 300;
   var MIN_USE_DAYS = 14;
+  var WEEK_DEV = 'week:';   /* + the app: a row from a weekly report screenshot (ror-mind-week.js), one per app and day */
   var WIDTH_MIN = 3;
   var HASH_LEN = 16;
   var USAGE_SRC = 'screentime';
@@ -49,7 +50,8 @@
     noMe: "You haven't picked which name is you",
     useShort: 'Screen time covers less than 14 days',
     stale: 'Nothing in the last 30 days',
-    none: 'No records yet'
+    none: 'No records yet',
+    noNight: "A weekly screen time screenshot doesn't show late-night use"
   };
   var WHY_ORDER = [WHY.short, WHY.few, WHY.noMe];
 
@@ -247,10 +249,11 @@
 
   function rowKey(r) { return r.src + '\u0001' + (r.conv !== undefined ? r.conv : r.dev) + '\u0001' + r.day; }
 
-  /* the fuller day wins: more of my messages, then theirs, then characters, then the larger JSON (order-free) */
+  /* the fuller day wins: more of my messages, then theirs, then characters, then the larger JSON (order-free). A row the
+     person checked (at: when) is replaced by one checked later, larger or smaller */
   function weights(r) {
     var them = r.them || { n: 0, chars: 0 };
-    return r.me ? [r.me.n, them.n, (r.me.chars || 0) + (them.chars || 0)] : [num(r.min), num(r.night), 0];
+    return r.me ? [r.me.n, them.n, (r.me.chars || 0) + (them.chars || 0)] : [num(r.at), num(r.min), num(r.night)];
   }
   function outweighs(a, b) {
     var wa = weights(a), wb = weights(b);
@@ -267,6 +270,59 @@
       if (at[k] === undefined) { at[k] = out.length; out.push(r); } else if (outweighs(r, out[at[k]])) out[at[k]] = r;
     });
     return out;
+  }
+
+  /* A re-export of the same conversation can get a new id: a group chat exported again after a new member spoke (the
+     names differ), or an export that starts later (WhatsApp keeps only its most recent messages), so the first message
+     differs. Before new rows are kept, each conversation in them takes the id of a conversation of the same source
+     already kept when at least 3 of its days are already there and at least 80% of those shared days have the same
+     counts (my messages, their messages, their characters) with the same people talked with. A day cut by the export's
+     edge differs and is allowed for; two different chats rarely match day after day.
+     Returns new rows (the inputs are not changed). */
+  var REUSE_MIN_DAYS = 3;
+  var REUSE_SHARE = 0.8;
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function convKey(r) { return r.src + '\u0001' + r.conv; }
+  function isChat(r) { return r && r.me && r.them && typeof r.day === 'string' && typeof r.conv === 'string'; }
+  function people(r) { return Object.keys(r.partners || {}).sort().join(','); }
+  function sameDay(a, b) { return a.me.n === b.me.n && a.them.n === b.them.n && a.them.chars === b.them.chars && people(a) === people(b); }
+  function byConv(rows) {
+    var out = Object.create(null);
+    (rows || []).forEach(function (r) {
+      if (!isChat(r)) return;
+      var k = convKey(r), g = out[k] || (out[k] = { src: r.src, conv: r.conv, days: Object.create(null) });
+      g.days[r.day] = r;
+    });
+    return out;
+  }
+  function matchScore(newer, kept) {
+    var shared = 0, same = 0;
+    for (var d in newer.days) {
+      if (!has(newer.days, d) || !has(kept.days, d)) continue;
+      shared++;
+      if (sameDay(newer.days[d], kept.days[d])) same++;
+    }
+    return shared >= REUSE_MIN_DAYS && same / shared >= REUSE_SHARE ? same : 0;
+  }
+  function adoptConv(rows, incoming) {
+    var have = byConv(rows), fresh = byConv(incoming), to = Object.create(null);
+    Object.keys(fresh).forEach(function (k) {
+      if (has(have, k)) return;   /* the id is already kept: upsert matches it by day */
+      var g = fresh[k], best = null, bestScore = 0;
+      Object.keys(have).sort().forEach(function (h) {
+        if (have[h].src !== g.src) return;
+        var score = matchScore(g, have[h]);
+        if (score > bestScore) { best = have[h].conv; bestScore = score; }
+      });
+      if (best !== null) to[k] = best;
+    });
+    return (incoming || []).map(function (r) {
+      if (!isChat(r) || !has(to, convKey(r))) return r;
+      var c = {};
+      for (var f in r) if (has(r, f)) c[f] = r[f];
+      c.conv = to[convKey(r)];
+      return c;
+    });
   }
 
   function prune(rows, today) {
@@ -369,19 +425,30 @@
     return n;
   }
 
-  /* screen time over a window: SNS minutes a day (mean over the days with a record) and the night share of them */
+  /* screen time over a window: SNS minutes a day (mean over the days with a record) and the night share of them, over the
+     days whose night use is known */
   function usageIn(days, w) {
-    var night = 0, min = 0, n = 0;
-    Object.keys(days).forEach(function (d) { if (inWin(d, w)) { night += days[d].night; min += days[d].min; n++; } });
-    return { min: n ? min / n : null, share: ratio(night, min) };
+    var night = 0, known = 0, min = 0, n = 0;
+    Object.keys(days).forEach(function (d) {
+      if (!inWin(d, w)) return;
+      min += days[d].min; n++;
+      if (days[d].app) { night += days[d].night; known += days[d].min; }
+    });
+    return { min: n ? min / n : null, share: ratio(night, known) };
   }
 
+  /* days an app recorded add up across devices. A day taken from a weekly report screenshot (dev WEEK_DEV…) counts only
+     where no app recorded anything, so one phone's day is never counted twice. */
   function usageDays(useRows, base) {
-    var days = {};
-    (useRows || []).forEach(function (r) {
-      if (!r || !inWin(r.day, base)) return;
-      var d = days[r.day] || (days[r.day] = { min: 0, night: 0 });
+    var days = {}, inBase = (useRows || []).filter(function (r) { return r && inWin(r.day, base); });
+    function isWeek(r) { return String(r.dev || '').indexOf(WEEK_DEV) === 0; }
+    inBase.filter(function (r) { return !isWeek(r); }).forEach(function (r) {
+      var d = days[r.day] || (days[r.day] = { min: 0, night: 0, app: true });
       d.min += num(r.min); d.night += num(r.night);
+    });
+    inBase.filter(isWeek).forEach(function (r) {
+      var d = days[r.day] || (days[r.day] = { min: 0, night: 0, app: false });
+      if (!d.app) d.min += num(r.min);
     });
     return days;
   }
@@ -443,6 +510,7 @@
     var pN = totals(people, cw.now), pB = totals(people, cw.base);
     var useDays = usageDays(useRows, todayW.base), useOk = Object.keys(useDays).length > MIN_USE_DAYS;
     var convWhy = pickWhy(status, function () { return true; });
+    var nightOk = Object.keys(useDays).filter(function (d) { return useDays[d].app; }).length > MIN_USE_DAYS;
     var useWhy = (useRows || []).length > 0 && !anyOk ? WHY.useShort : convWhy;
     var peopleWhy = pickWhy(talkStatus, isPeople);
 
@@ -453,19 +521,22 @@
     function pair(fn) { return anyOk ? [fn(tN, cw.now), fn(tB, cw.base)] : [null, null]; }
     function simple(p, enough, why) { return conv(p[0], p[1], change(p[0], p[1]), enough, why); }
 
-    var useM, nightM, from = null;
+    var useM, nightM, from = null, uN = usageIn(useDays, todayW.now), uB = usageIn(useDays, todayW.base);
     if (useOk) {
-      var uN = usageIn(useDays, todayW.now), uB = usageIn(useDays, todayW.base);
       useM = measure(uN.min, uB.min, change(uN.min, uB.min), true, '');
-      nightM = measure(uN.share, uB.share, change(uN.share, uB.share), true, '');
       from = USAGE_SRC;
     } else {
       useM = simple(pair(function (t, w) { return ratio(t.n, covered(w, range.first)); }), anyOk, useWhy);
-      nightM = simple(pair(function (t) { return ratio(t.night, t.n); }), anyOk, useWhy);
       if (anyOk) from = 'messages';
     }
     useM.from = from;
-    nightM.from = from;
+    if (nightOk) {
+      nightM = measure(uN.share, uB.share, change(uN.share, uB.share), true, '');
+      nightM.from = USAGE_SRC;
+    } else {
+      nightM = simple(pair(function (t) { return ratio(t.night, t.n); }), anyOk, useOk ? WHY.noNight : useWhy);
+      nightM.from = anyOk ? 'messages' : null;
+    }
 
     var careN = peopleOk ? careOf(pN) : null, careB = peopleOk ? careOf(pB) : null;
     var widthN = peopleOk ? widthIn(people, cw.now) : null;
@@ -500,7 +571,9 @@
     createRowBuilder: createRowBuilder,
     toRows: toRows,
     upsert: upsert,
+    adoptConv: adoptConv,
     prune: prune,
+    WEEK_DEV: WEEK_DEV,
     usageRows: usageRows,
     measures: measures,
     forEngine: forEngine

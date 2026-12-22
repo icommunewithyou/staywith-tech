@@ -117,6 +117,73 @@ test('re-importing an overlapping export does not double count', () => {
   assert.strictEqual(stale.reduce((s, r) => s + r.me.n, 0), 40);
 });
 
+/* re-exports that get a new conversation id: the new rows take the id already kept when they match it day by day */
+const total = (rows) => rows.reduce((s, r) => s + r.me.n + r.them.n, 0);
+const convs = (rows) => Array.from(new Set(rows.map((r) => r.conv)));
+const keep = (old, rows) => M.upsert(old, M.adoptConv(old, rows));
+
+test('a group chat exported again after a new member spoke is not counted twice', () => {
+  const full = chat({ span: 20, mine: 40 });
+  const before = Object.assign({}, full, { messages: full.messages.filter((x) => x.t < at(5)) });
+  const joined = full.messages.concat([0, 1, 2, 3, 4].map((b) => ({ t: at(b, 22), who: 'Jordan Lee', text: 'hi all' })))
+    .sort((x, y) => x.t - y.t);
+  const after = Object.assign({}, full, { names: [ME, 'Casey Rivers', 'Jordan Lee'], messages: joined });
+  const a = M.toRows(before, ME, SALT, []), b = M.toRows(after, ME, SALT, []);
+  assert.notStrictEqual(a[0].conv, b[0].conv, 'a new member changes the id');
+  const kept = keep(a, b);
+  assert.deepStrictEqual(convs(kept), [a[0].conv]);
+  assert.strictEqual(kept.reduce((s, r) => s + r.me.n, 0), 40);
+  assert.strictEqual(total(kept), total(b));
+  const bCopy = clone(b);
+  M.adoptConv(a, b);
+  assert.deepStrictEqual(b, bCopy, 'input rows unchanged');
+});
+
+test('an export that keeps a shorter span (WhatsApp keeps only recent messages) is not counted twice, in either order', () => {
+  const full = chat({ span: 30, mine: 60 });
+  const cut = at(12, 10, 1);   /* part of that day is left out */
+  const shorter = Object.assign({}, full, { messages: full.messages.filter((x) => x.t >= cut) });
+  const a = M.toRows(full, ME, SALT, []), b = M.toRows(shorter, ME, SALT, []);
+  assert.notStrictEqual(a[0].conv, b[0].conv, 'a later first message changes the id');
+  [[a, b], [b, a]].forEach(([first, second]) => {
+    const kept = keep(first, second);
+    assert.deepStrictEqual(convs(kept), [first[0].conv]);
+    assert.strictEqual(kept.reduce((s, r) => s + r.me.n, 0), 60);
+    assert.strictEqual(total(kept), total(a));
+  });
+});
+
+test('two different chats with the same people are kept apart', () => {
+  const one = chat({ span: 10, mine: 20 });
+  const other = chat({ span: 25, mine: 15, theirs: 'another chat' });
+  other.messages = other.messages.filter((x) => x.t < at(10));   /* days the first chat does not have */
+  const a = M.toRows(one, ME, SALT, []), b = M.toRows(other, ME, SALT, []);
+  assert.notStrictEqual(a[0].conv, b[0].conv);
+  assert.strictEqual(convs(keep(a, b)).length, 2, 'no shared days');
+  /* shared days, but the counts differ day by day */
+  const busy = chat({ span: 10, mine: 30, theirs: 'same day, other chat' });
+  busy.messages[0].t -= HOUR;   /* a different first message */
+  const c = M.toRows(busy, ME, SALT, []);
+  assert.notStrictEqual(a[0].conv, c[0].conv);
+  assert.strictEqual(convs(keep(a, c)).length, 2, 'days differ');
+  /* another source never lends its id */
+  const d = M.toRows(Object.assign({}, one, { source: 'snapchat' }), ME, SALT, []);
+  assert.deepStrictEqual(M.adoptConv(a, d), d);
+});
+
+test('a conversation id like "constructor" or "__proto__" is adopted like any other', () => {
+  const a = M.toRows(chat({ span: 10, mine: 20 }), ME, SALT, []).map((r) => Object.assign({}, r, { conv: '__proto__' }));
+  const b = M.toRows(chat({ span: 10, mine: 20 }), ME, SALT, []).map((r) => Object.assign({}, r, { conv: 'constructor' }));
+  assert.deepStrictEqual(convs(M.adoptConv(a, b)), ['__proto__']);
+  assert.strictEqual(Object.getPrototypeOf({}), Object.prototype, 'nothing leaked into Object.prototype');
+});
+
+test('a screen-time row checked later replaces an earlier one, larger or smaller', () => {
+  const day = key(1), r1 = { src: 'screentime', dev: 'week:instagram', day, min: 90, night: 0, at: 100 }, r2 = Object.assign({}, r1, { min: 30, at: 200 });
+  [[r1, r2], [r2, r1]].forEach(([x, y]) => assert.deepStrictEqual(M.upsert([x], [y]), [r2]));
+  assert.strictEqual(M.WEEK_DEV, 'week:');
+});
+
 test("the other person's text never reaches a row", () => {
   const parsed = chat({ span: 10, mine: 20, partner: 'Pat Secret', theirs: 'elephant watermelon password', text: 'I love our kitten?' });
   const json = JSON.stringify(M.toRows(parsed, ME, SALT, []));

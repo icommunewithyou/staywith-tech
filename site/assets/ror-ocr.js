@@ -1,7 +1,8 @@
 /* StayWith — reading the text in a picture (a screenshot of a provider's page), on this device.
    The reader is tesseract.js 7.0.0, kept on this site under /assets/ocr/ (see SOURCES.md there), so reading a picture
    contacts no other server. It is loaded only when the visitor asks for a picture to be read (about 7 MB, once).
-   window.ROROcr.toText(blob) → Promise<string>; it rejects with Error('ocr-size' | 'ocr-load' | 'ocr-read' | 'ocr-timeout'). */
+   It reads English only (the one language kept under /assets/ocr/lang/).
+   window.ROROcr.toText(blob, langs?) → Promise<string>; it rejects with Error('ocr-size' | 'ocr-load' | 'ocr-read' | 'ocr-timeout'). */
 (function(){
   'use strict';
   var BASE='/assets/ocr/';
@@ -31,12 +32,13 @@
   }
   function within(p,ms,fail){return new Promise(function(res,rej){var t=setTimeout(function(){rej(new Error('ocr-timeout'));},ms);p.then(function(v){clearTimeout(t);res(v);},function(){clearTimeout(t);rej(new Error(fail));});});}
 
-  O.toText=function(blob){
+  O.LANGS='eng';
+  O.toText=function(blob,langs){   /* langs: another choice of reading than O.LANGS, for one picture */
     if(!blob||blob.size>O.MAX_BYTES)return Promise.reject(new Error('ocr-size'));
     return shrink(blob).then(function(pic){
       return load().then(function(){
         /* starting the reader downloads its files: a download that stalls is given up on, like a read that hangs */
-        return within(window.Tesseract.createWorker('eng',1,{workerPath:O.PATHS.worker,corePath:O.PATHS.core,langPath:O.PATHS.lang,workerBlobURL:false}),O.TIMEOUT_MS,'ocr-load');
+        return within(window.Tesseract.createWorker(langs||O.LANGS,1,{workerPath:O.PATHS.worker,corePath:O.PATHS.core,langPath:O.PATHS.lang,workerBlobURL:false}),O.TIMEOUT_MS,'ocr-load');
       }).then(function(worker){
         function end(){return Promise.resolve(worker.terminate()).catch(function(){});}
         return within(worker.recognize(pic),O.TIMEOUT_MS,'ocr-read').then(function(r){return end().then(function(){return String((r&&r.data&&r.data.text)||'');});},function(e){return end().then(function(){throw e;});});

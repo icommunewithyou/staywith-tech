@@ -32,7 +32,7 @@ function call(method, pathname, body, opts) {
   });
 }
 const slotFiles = () => { try { return fs.readdirSync(path.join(dir, 'sns-sync')).filter(n => n.endsWith('.json')); } catch (e) { return []; } };
-const put = (id, dev, blob, token) => call('PUT', '/api/account/sns-sync', { id, token: token || OLD, dev, blob: blob || BLOB });
+const put = (id, dev, blob, token, since) => call('PUT', '/api/account/sns-sync', { id, token: token || OLD, dev, blob: blob || BLOB, since: since === undefined ? Date.now() : since });
 const pull = (id, dev, token) => call('POST', '/api/account/sns-sync/pull', { id, token: token || OLD, dev });
 const off = (id, dev, extra, token) => call('POST', '/api/account/sns-sync/off', Object.assign({ id, token: token || OLD, dev }, extra || {}));
 
@@ -58,7 +58,8 @@ test('a device puts its slot and another device of the account pulls it; its own
 
   const mine = await pull('sync_one', DEV[0]);
   assert.strictEqual(mine.status, 200);
-  assert.deepStrictEqual(Object.keys(mine.data).sort(), ['ok', 'slots']);
+  assert.deepStrictEqual(Object.keys(mine.data).sort(), ['now', 'ok', 'slots']);
+  assert.ok(Math.abs(mine.data.now - Date.now()) < 60000, 'the server\'s time');
   assert.deepStrictEqual(mine.data.slots.map(s => [s.dev, s.blob.ct]), [[DEV[1], 'dHdv']]);
   assert.deepStrictEqual(Object.keys(mine.data.slots[0]).sort(), ['at', 'blob', 'dev']);
   assert.deepStrictEqual((await pull('sync_one', DEV[2])).data.slots.map(s => s.dev), [DEV[1], DEV[0]]);
@@ -111,12 +112,27 @@ test('off removes my slot; with all:true it removes every slot of the account', 
   const mine = await off('sync_one', DEV[4]);
   assert.deepStrictEqual(mine, { status: 200, data: { ok: true } });
   assert.deepStrictEqual((await pull('sync_one', DEV[5])).data.slots.map(s => s.dev).sort(), [DEV[0], DEV[1], DEV[2], DEV[3]]);
-  const before = slotFiles().length;
   assert.deepStrictEqual(await off('sync_one', DEV[0], { all: true }), { status: 200, data: { ok: true } });
-  assert.deepStrictEqual((await pull('sync_one', DEV[5])).data.slots, []);
-  assert.strictEqual(slotFiles().length, before - 1);
+  const after = await pull('sync_one', DEV[5]);
+  assert.deepStrictEqual(after.data.slots, []);
+  assert.strictEqual(typeof after.data.offAt, 'number', 'the account remembers when');
   /* all:true needs no device number */
   assert.strictEqual((await call('POST', '/api/account/sns-sync/off', { id: 'sync_one', token: OLD, all: true })).status, 200);
+});
+
+test('after off on every device, a device turned on before it is answered 410; one turned on after it is taken', async () => {
+  assert.strictEqual((await call('POST', '/api/account/register', { id: 'sync_tomb', token: OLD, terms: true }, { ip: '198.51.100.66' })).status, 200);
+  const on = (await pull('sync_tomb', DEV[0])).data.now;
+  assert.strictEqual((await put('sync_tomb', DEV[0], BLOB, OLD, on)).status, 200);
+  assert.strictEqual((await put('sync_tomb', DEV[1], BLOB, OLD, on)).status, 200);
+  assert.strictEqual((await off('sync_tomb', DEV[0], { all: true })).status, 200);
+  assert.deepStrictEqual(await put('sync_tomb', DEV[1], BLOB, OLD, on), { status: 410, data: { error: 'off' } });
+  assert.deepStrictEqual((await pull('sync_tomb', DEV[2])).data.slots, []);
+  const again = (await pull('sync_tomb', DEV[1])).data;
+  assert.ok(again.now >= again.offAt);
+  assert.strictEqual((await put('sync_tomb', DEV[1], BLOB, OLD, again.now)).status, 200);
+  for (const since of [null, 'x', -5, Date.now() + 3 * 24 * 3600000]) assert.deepStrictEqual(await put('sync_tomb', DEV[2], BLOB, OLD, since), { status: 400, data: { error: 'since' } }, String(since));
+  assert.deepStrictEqual(await call('PUT', '/api/account/sns-sync', { id: 'sync_tomb', token: OLD, dev: DEV[2], blob: BLOB }), { status: 400, data: { error: 'since' } }, 'since is required');
 });
 
 test('deleting the account removes its slots', async () => {

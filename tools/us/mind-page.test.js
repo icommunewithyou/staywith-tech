@@ -91,8 +91,8 @@ async function setup(o) {
   const state = { s1: o.s1 === undefined ? plain(S1) : o.s1, s2: o.s2 || null, r2: null, key, vault: key ? { salt: 'S1' } : null, locked: false };
   const sealed = Sealed.create({ ls, subtle: webcrypto.subtle, getKey: () => state.key, getVault: () => state.vault });
   const api = { reminded: [], blobs: [], stored, opened, toasts, added, writes, state, sealed, ls, recomputed: 0, setS2: 0, setups: 0, unlocks: 0 };
-  const I = { state, ls, sealed, T: {}, toast: (t) => toasts.push(t), close() {},
-    open(build) { const m = node('div'); m.className = 'ob-m'; opened.push(m); build(m); return m; },
+  const I = { state, ls, sealed, T: {}, toast: (t) => toasts.push(t), close() { const ov = api.ov; api.ov = null; if (ov && ov._cleanup) ov._cleanup(); },
+    open(build) { I.close(); const ov = node('div'), m = node('div'); m.className = 'ob-m'; ov.appendChild(m); api.ov = ov; opened.push(m); build(m); return m; },
     setS2(v) { api.setS2++; state.s2 = v; },
     recompute() { api.recomputed++; if (!state.s1) return null; state.r2 = state.s2 ? E.stage2(state.s1, state.s2) : null; return state.r2; } };
   const doc = { documentElement: { lang: o.lang || 'en' }, head: node('head'), body: node('body'), listeners: {},
@@ -105,14 +105,16 @@ async function setup(o) {
     navigator: {}, TextDecoder, TextEncoder, Promise, JSON, Math, Date, Object, Array, String, Number, RegExp, Error, Uint8Array, ArrayBuffer,
     isFinite, isNaN, parseInt, parseFloat, setTimeout, clearTimeout, btoa, atob, console, DecompressionStream, escape };
   if (o.picker) win.showDirectoryPicker = o.picker;
+  if (o.ocr) win.ROROcr = { toText: o.ocr };
   if (o.native) win.RORNative = { folder: o.native };
   if (o.remind || o.usage) win.RORNative = Object.assign(win.RORNative || {}, o.remind ? { remind: (x) => api.reminded.push(plain(x)) } : {}, o.usage ? { usage: () => null } : {});
   win.Blob = class { constructor(parts, opt) { this.parts = parts; this.type = opt && opt.type; } };
   win.URL = { createObjectURL: (b) => { api.blobs.push(b); return 'blob:x' + api.blobs.length; }, revokeObjectURL() {} };
   win.window = win; win.self = win;
   vm.createContext(win);
-  ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
+  ['ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-week.js', 'ror-mind-cap.js', 'ror-mind-ui.js'].forEach((f) => vm.runInContext(read('assets/' + f), win, { filename: f }));
   api.win = win; api.doc = doc; api.R = win.RORMind; api.U = win.RORMind._ui;
+  api.close = () => I.close();
   api.last = () => opened[opened.length - 1];
   api.score = () => (doc.listeners['ror:score'] || []).forEach((f) => f({}));
   return api;
@@ -147,7 +149,7 @@ test('the consent screen starts with every source off and says what it reads', a
   const p = await setup();
   p.R.consent();
   const m = p.last(), b = boxes(m);
-  assert.equal(b.length, 8, 'a switch per source');
+  assert.equal(b.length, 9, 'a switch per source');
   assert.ok(b.every((x) => x.checked === false), 'all off');
   const t = text(m);
   assert.ok(t.includes(OTHERS), 'others\' words are not read');
@@ -156,21 +158,24 @@ test('the consent screen starts with every source off and says what it reads', a
   assert.ok(t.includes('only daily counts') || t.includes('daily counts only'), 'says what is kept');
 });
 
-test('every U.S. service can be turned on; KakaoTalk and screen time are not offered', async () => {
+test('every U.S. service and phone screen time can be turned on; KakaoTalk is not offered', async () => {
   const p = await setup();
   p.R.consent();
   const m = p.last();
-  assert.deepEqual(boxes(m).map((x) => x.getAttribute('data-src')), ['whatsapp', 'instagram', 'facebook', 'snapchat', 'x', 'youtube', 'tiktok', 'blog']);
+  assert.deepEqual(boxes(m).map((x) => x.getAttribute('data-src')), ['whatsapp', 'instagram', 'facebook', 'snapchat', 'x', 'youtube', 'tiktok', 'blog', 'screentime']);
   assert.ok(boxes(m).every((x) => !x.disabled));
   assert.equal(srcBox(m, 'kakao'), undefined);
-  assert.equal(srcBox(m, 'screentime'), undefined);
   assert.ok(text(m).includes('without photos or videos'), 'says to leave out photos and videos');
-  assert.ok(!/kakao|screen time/i.test(text(m)), text(m).slice(0, 300));
-  /* asked for anyway (an old setting, another page), they stay off */
-  await consentOn(p, { kakao: true, screentime: true, whatsapp: true });
+  assert.ok(!/kakao/i.test(text(m)), text(m).slice(0, 300));
+  const t = text(m);
+  assert.ok(t.includes('Settings > Screen Time > See All App & Website Activity > Week'), 'says where the iPhone report is');
+  assert.ok(t.includes('Digital Wellbeing & parental controls'), 'says where the Android report is');
+  assert.ok(t.includes('We remind you every week'));
+  /* asked for anyway (an old setting, another page), KakaoTalk stays off */
+  await consentOn(p, { kakao: true, whatsapp: true });
   assert.deepEqual(plain(p.ls('ror-mind-consent').sources), { whatsapp: true });
   const out = await p.R.importFiles([fileOf('2026-12.json', fixture('screentime-2026-12.json'))], { ask: true });
-  assert.equal(out[0].why, 'off', 'a screen-time file is not read here');
+  assert.equal(out[0].why, 'off', 'a screen-time file is not read while screen time is off');
   assert.deepEqual(p.sealed.get('mind'), []);
 });
 
@@ -529,7 +534,7 @@ test('with no consent the card offers the consent screen', async () => {
   p.R.card(box);
   assert.ok(text(box).includes('See how your mind and relationships are changing'));
   press(box, 'mind-consent');
-  assert.equal(boxes(p.last()).length, 8);
+  assert.equal(boxes(p.last()).length, 9);
 });
 
 /* ---------------------------------------------------------------- the folder */
@@ -539,10 +544,10 @@ test('the web folder makes rorlabs/sns/<source> and leaves the records folder al
   await p.R.folder.link();
   assert.deepEqual(parent.made, ['rorlabs']);
   const sns = parent.dirs.rorlabs.dirs.sns;
-  assert.deepEqual(sns.made.slice().sort(), ['blog', 'facebook', 'instagram', 'snapchat', 'tiktok', 'whatsapp', 'x', 'youtube']);
+  assert.deepEqual(sns.made.slice().sort(), ['blog', 'facebook', 'instagram', 'screentime', 'snapchat', 'tiktok', 'whatsapp', 'x', 'youtube']);
   assert.deepEqual(Object.keys(parent.dirs), ['rorlabs']);
   assert.equal(p.R.folder.status(), 'granted');
-  await assert.rejects(p.R.folder.write('screentime', 'a.json', fileOf('a.json', '{}')), /unknown folder/);
+  await assert.rejects(p.R.folder.write('kakao', 'a.txt', fileOf('a.txt', 'hi')), /unknown folder/);
 });
 
 test('a folder scan reads new files of sources that are on, once', async () => {
@@ -875,6 +880,30 @@ test('a file read from a folder is not read again even when it turns out to be a
   assert.equal((await p.R.folder.scan()).length, 0, 'not offered again');
 });
 
+/* a WhatsApp export of a group chat: each day Casey asks, I answer; from day `joinFrom` on Jordan speaks too */
+function waGroup(days, joinFrom) {
+  const lines = ['11/1/26, 9:00 AM - Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.'];
+  for (let d = 1; d <= days; d++) {
+    lines.push('11/' + d + '/26, 3:0' + (d % 10) + ' PM - ' + OTHER + ': What are you up to today?');
+    lines.push('11/' + d + '/26, 3:1' + (d % 10) + ' PM - ' + ME + ': Studying');
+    if (joinFrom && d >= joinFrom) lines.push('11/' + d + '/26, 4:00 PM - Jordan Lee: Me too');
+  }
+  return lines.join('\n') + '\n';
+}
+test('a group chat exported again after a new member spoke is kept under the same conversation', async () => {
+  const p = await setup();
+  await consentOn(p, { whatsapp: true });
+  const done = p.R.importFiles([fileOf('WhatsApp Chat with Study group.txt', waGroup(10))], { ask: true });
+  await tick(); await pickMe(p.last(), ME); await done;
+  const before = p.sealed.get('mind');
+  assert.equal(before.length, 10);
+  await p.R.importFiles([fileOf('WhatsApp Chat with Study group (1).txt', waGroup(14, 12))], { ask: true });
+  const rows = p.sealed.get('mind');
+  assert.equal(rows.length, 14, 'no day twice');
+  assert.deepEqual(Array.from(new Set(rows.map((r) => r.conv))), [before[0].conv]);
+  assert.equal(rows.reduce((s, r) => s + r.me.n, 0), 14);
+});
+
 /* ---------------------------------------------------------------- words and wiring */
 const mindFiles = () => fs.readdirSync(path.join(SITE, 'assets')).filter((f) => /^ror-mind.*\.js$/.test(f));
 /* every paragraph, list item and table row of the privacy page that is about social media records */
@@ -904,7 +933,8 @@ test('the page loads the mind scripts and the ZIP reader in order, right after r
   const load = (read('index.html').match(/data-load="([^"]*)"/) || [])[1].split('|').map((s) => s.replace(/\?.*$/, '').replace('/assets/', ''));
   const at = load.indexOf('ror-files.js');
   assert.ok(at > -1);
-  assert.deepEqual(load.slice(at, at + 8), ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-ui.js']);
+  assert.deepEqual(load.slice(at, at + 10), ['ror-files.js', 'ror-mind-words.js', 'ror-mind-parse.js', 'ror-mind-parse2.js', 'ror-mind.js', 'ror-zip.js', 'ror-mind-remind.js', 'ror-mind-week.js', 'ror-mind-cap.js', 'ror-mind-ui.js']);
+  assert.ok(load.indexOf('ror-ocr.js') > -1 && load.indexOf('ror-ocr.js') < load.indexOf('ror-mind-cap.js'), 'the picture reader is there for the screenshots');
   assert.ok(load.indexOf('ror-mind-ui.js') < load.indexOf('ror-risk.js'), 'the card is there before the area window asks for it');
   assert.ok(!fs.existsSync(path.join(SITE, 'ko', 'index.html')), 'staywith.tech has one page');
 });
@@ -919,7 +949,7 @@ test('the area window names the six SNS steps and says they come from my own rec
 
 test('the records page sends social media exports to the mind area, and the page can recompute', () => {
   assert.match(readSns(), /My social media in the Mind & relationships area/);
-  assert.match(readSns(), /only daily counts are kept/);
+  assert.match(readSns(), /only daily (?:counts|numbers) are kept/);
   const onboard = read('assets/ror-onboard.js');
   assert.match(onboard, /recompute:recompute/);
   assert.match(onboard, /function recompute\(\)\{if\(!state\.s1\)return null;state\.r2=state\.s2\?E\.stage2\(state\.s1,state\.s2\)/, 'stage 2 is worked out on the device');
@@ -934,14 +964,39 @@ test('the privacy policy names the social media files, keeps them on the device 
   const li = (sec2.match(/<li>Social media records for the mind &amp; relationships area[\s\S]*?<\/li>/) || [''])[0];
   assert.ok(li, 'listed among what stays on the device');
   ['only daily counts are kept', 'We never keep the text of a message, anyone’s name, or what other people wrote', 'deleted after 186 days',
-    'The changes in the six measures that your index uses are kept with your Stage 2 answers', 'not from a public statistic',
-    'WhatsApp, Instagram, Facebook, Snapchat, X, YouTube, TikTok']
+    'The changes in the six measures that your index uses', 'are kept with your Stage 2 answers', 'not from a public statistic']
     .forEach((w) => assert.ok(li.includes(w), w));
-  assert.ok(!/kakao|screen ?time/i.test(li), 'no source that is not offered here');
+  assert.ok(!/kakao/i.test(li), 'no source that is not offered here');
+  assert.match(li, /screenshots? of your phone’s weekly/, 'the weekly screen-time screenshot is named');
+  assert.match(li, /picture is read only on this device and is never sent or stored/);
   const sec4 = pv.slice(pv.indexOf('<h2>4.'), pv.indexOf('<h2>5.'));
   assert.match(sec4, /Mind &amp; relationships from social media/);
   const sec9 = pv.slice(pv.indexOf('<h2>9.'), pv.indexOf('<h2>10.'));
   assert.match(sec9, /device-sync slots for social media counts/, 'delete everything names the slots');
+});
+
+/* the privacy line and the vault list name every source the page reads (rorlabs.ai 645e193, for the U.S. sources) */
+const snsLi = () => {
+  const pv = read('privacy.html');
+  const sec2 = pv.slice(pv.indexOf('<h2>2. What stays on your device</h2>'), pv.indexOf('<h2>3. What we collect</h2>'));
+  return (sec2.match(/<li>Social media records for the mind &amp; relationships area[\s\S]*?<\/li>/) || [''])[0];
+};
+const SOURCE_WORDS = ['WhatsApp', 'Instagram', 'Threads', 'Facebook', 'Snapchat', 'X', 'YouTube', 'TikTok', 'blog', 'weekly'];
+test('the privacy policy says the overall index sent to the server includes the social media share, and offers use the value without it', () => {
+  const li = snsLi();
+  assert.match(li, /overall index sent to our server does include their share/);
+  assert.match(li, /Business offer conditions use the overall index and the mind &amp; relationships value without them/);
+});
+test('the privacy policy and the vault list name every source the page reads, and that my own posts and comments are read too', async () => {
+  const li = snsLi(), how = (readSns().match(/how: '([^']*)'/) || [])[1] || '';
+  SOURCE_WORDS.forEach((w) => {
+    assert.ok(new RegExp('\\b' + w + '\\b').test(li), 'privacy names ' + w);
+    assert.ok(new RegExp('\\b' + w + '\\b').test(how), 'vault list names ' + w);
+  });
+  assert.match(li, /posts and comments you wrote/);
+  assert.match(how, /your own posts and comments are read too/);
+  const p = await setup(); p.R.consent();
+  assert.equal(boxes(p.last()).length, SOURCE_WORDS.length - 1, 'one switch per source named (Instagram and Threads share one)');
 });
 
 /* ---------------------------------------------------------------- reminders */
@@ -1032,16 +1087,31 @@ test('I scheduled it records when the Takeout schedule was set; its renewal show
     .filter((x) => x.renew).map((x) => x.src), ['youtube']);
 });
 
-test('an app that schedules notices gets the plan after consent and imports, never screen time', async () => {
+test('an app that schedules notices gets the plan after consent and imports, the weekly screenshot included', async () => {
   const p = await setup({ remind: true });
   await consentOn(p, { whatsapp: true, screentime: true });
   const plan = p.reminded[p.reminded.length - 1];
-  assert.deepEqual(plan.map((x) => [x.src, x.every, x.last]), [['whatsapp', 30, null]]);
+  assert.deepEqual(plan.map((x) => [x.src, x.every, x.last]), [['whatsapp', 30, null], ['screentime', 7, null]]);
   const d = p.R.importFiles([fileOf(CHAT, FIX)], { ask: true });
   await tick(); await pickMe(p.last(), ME); await d;
   const after = p.reminded[p.reminded.length - 1];
-  assert.equal(after.length, 1);
+  assert.equal(after.length, 2);
   assert.ok(Math.abs(after[0].last - Date.now()) < 60000, 'the time of the import');
+  const q = await setup({ remind: true, usage: true });
+  await consentOn(q, { whatsapp: true, screentime: true });
+  assert.deepEqual(q.reminded[q.reminded.length - 1].map((x) => x.src), ['whatsapp'], 'not where the app collects screen time');
+});
+
+test('opening the page tells the app its reminders once, even with the vault locked and no folder', async () => {
+  const on = { 'ror-mind-consent': { sources: { whatsapp: true, youtube: true }, at: 1 }, 'ror-mind-last': { whatsapp: Date.now() - 3 * DAY_MS } };
+  const p = await setup({ remind: true, noVault: true, ls: on });
+  await tick(); await tick();
+  assert.equal(p.reminded.length, 1, 'once on load');
+  assert.deepEqual(p.reminded[0].map((x) => x.src), ['whatsapp', 'youtube']);
+  assert.equal(p.reminded[0][0].last, on['ror-mind-last'].whatsapp);
+  const q = await setup({ remind: true });
+  await tick(); await tick();
+  assert.equal(q.reminded.length, 0, 'nothing on: nothing to tell');
 });
 
 test('RORMind.due and RORMind.ics are the pure rules from ror-mind-remind.js', async () => {
@@ -1103,4 +1173,231 @@ test('deleting all my data removes every ror-mind-* key the mind files write', (
   Object.keys(keys).forEach((k) => assert.ok(wipe.includes(k), k + ' is not wiped'));
   const names = read('assets/ror-sealed.js');
   ['mind', 'mind-me', 'mind-friends', 'mind-sync', 'mind-others'].forEach((n) => assert.ok(names.includes("'" + n + "'"), 'the sealed store knows ' + n));
+});
+
+/* ---------------------------------------------------------------- the phone's weekly report, from a screenshot */
+const CAP = 'Daily Average\n4h 32m\n↑ 12% from last week\nInstagram 5h 15m\nYouTube 7h';
+const png = (name) => fileOf(name || 'IMG_0001.PNG', 'not really a picture', 5);
+const field = (m, act) => { const n = byAct(m, act); assert.ok(n, 'no field ' + act); return n; };
+const useRowsOf = (p) => (p.sealed.get('mind') || []).filter((r) => r.src === 'screentime');
+
+test('a screenshot of the weekly report is read on the device, checked by the person, then kept as a week of days', async () => {
+  const p = await setup({ ocr: () => Promise.resolve(CAP) });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png()], { ask: true });
+  await tick();
+  const m = p.last(), t = text(m);
+  assert.ok(t.includes('4h 32m') && t.includes('12% more than the week before'), 'shows what the phone said');
+  assert.ok(t.includes('on this device only'), 'says where it is read');
+  assert.equal(field(m, 'week-h:instagram').value, '5'); assert.equal(field(m, 'week-m:instagram').value, '15');
+  assert.equal(field(m, 'week-h:youtube').value, '7'); assert.equal(field(m, 'week-h:tiktok').value, '');
+  assert.equal(field(m, 'week-h:x').getAttribute('aria-label'), 'X (Twitter) hours');
+  assert.equal(useRowsOf(p).length, 0, 'nothing is kept before Save');
+  field(m, 'week-h:youtube').value = '1'; field(m, 'week-m:youtube').value = '45';
+  press(m, 'week-save');
+  const out = await done;
+  assert.equal(out[0].ok, true);
+  const rows = useRowsOf(p);
+  assert.equal(rows.length, 14);
+  assert.deepEqual(plain([...new Set(rows.map((r) => r.dev + ' ' + r.min))]), ['week:instagram 45', 'week:youtube 15']);
+  assert.ok(rows.every((r) => r.night === 0 && r.at > 0));
+  assert.ok(p.ls('ror-mind-last').screentime > 0, 'the weekly reminder starts over');
+  const w = p.win.RORMindWeek.weeks(Date.now(), null)[0];
+  assert.equal(rows[0].day, w.from, 'last week, Sunday first');
+  assert.equal(new Date(+w.from.slice(0, 4), +w.from.slice(5, 7) - 1, +w.from.slice(8, 10)).getDay(), 0);
+});
+
+test('the picture is read once, in English, and a doubtful time is marked', async () => {
+  const langs = [];
+  const p = await setup({ ocr: (b, l) => { langs.push(l === undefined ? null : l); return Promise.resolve('Instagram 5h 12m\nYouTube 1h 3 2m'); } });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png()], { ask: true });
+  await tick();
+  assert.deepEqual(langs, [null], 'one reading, in the reader\'s own language');
+  assert.equal(field(p.last(), 'week-h:youtube').value, '1'); assert.equal(field(p.last(), 'week-m:youtube').value, '32');
+  assert.equal(text(p.last()).split('Please double-check').length - 1, 1, 'YouTube only');
+  press(p.last(), 'week-later'); await done;
+  assert.equal(useRowsOf(p).length, 0);
+});
+
+test('the same week put in again replaces the old numbers, even with smaller ones, once asked', async () => {
+  const p = await setup({ ocr: () => Promise.resolve('Instagram 7h') });
+  await consentOn(p, { screentime: true });
+  for (const h of ['7', '3']) {
+    const done = p.R.importFiles([png()], { ask: true });
+    await tick();
+    field(p.last(), 'week-h:instagram').value = h; field(p.last(), 'week-m:instagram').value = '30';
+    field(p.last(), 'week-which').value = '0';
+    press(p.last(), 'week-save');
+    if (h === '3') { assert.equal(useRowsOf(p)[0].min, 64.3, 'asks before replacing'); assert.ok(text(p.last()).includes('tap Save again')); press(p.last(), 'week-save'); }
+    await done;
+  }
+  assert.equal(useRowsOf(p).length, 7);
+  assert.equal(useRowsOf(p)[0].min, 30);
+});
+
+test('a screenshot of one day is pointed out, and kept only when Save is tapped again', async () => {
+  const p = await setup({ ocr: () => Promise.resolve('Today\nInstagram 45m') });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png()], { ask: true });
+  await tick();
+  assert.ok(text(p.last()).includes('looks like one day'), 'said before Save');
+  press(p.last(), 'week-save');
+  assert.equal(useRowsOf(p).length, 0, 'not on the first tap');
+  press(p.last(), 'week-save');
+  await done;
+  assert.equal(useRowsOf(p).length, 7);
+});
+
+test('a picture that cannot be read still opens the form; a form with nothing or too much is not kept', async () => {
+  const p = await setup({ ocr: () => Promise.reject(new Error('ocr-load')) });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png('a.jpg')], { ask: true });
+  await tick();
+  const m = p.last();
+  assert.ok(text(m).includes('couldn\'t read any app times'));
+  press(m, 'week-save');
+  assert.ok(text(m).includes('at least one app'));
+  field(m, 'week-h:instagram').value = '200';
+  press(m, 'week-save');
+  assert.ok(text(m).includes('24 hours'));
+  field(m, 'week-h:instagram').value = '2.5';
+  press(m, 'week-save');
+  assert.ok(text(m).includes('whole numbers'));
+  assert.equal(useRowsOf(p).length, 0);
+  press(m, 'week-skip');
+  assert.equal((await done)[0].why, 'skip');
+  assert.equal(p.R.pending(), 0, 'a picture not wanted does not wait');
+});
+
+test('found while the page opens, a screenshot waits for the person: no reading, no window', async () => {
+  let asked = 0;
+  const p = await setup({ ocr: () => { asked++; return Promise.resolve(CAP); } });
+  await consentOn(p, { screentime: true });
+  const n = p.opened.length;
+  await p.R.importFiles([png()], {});
+  assert.equal(asked, 0); assert.equal(p.opened.length, n);
+  const box = node('div'); p.R.card(box); await tick();
+  assert.ok(text(box).includes('1 screen time screenshot is waiting for you to check'));
+  assert.ok(!text(box).includes('pick your name'), 'a screenshot is not a chat waiting for a name');
+  const go = press(box, 'week-pick'); await tick();
+  assert.equal(asked, 1, 'one picture, read once');
+  press(p.last(), 'week-save'); await go;
+  assert.equal(useRowsOf(p).length, 14);
+  assert.ok(!text(box).includes('screenshot is waiting'));
+});
+
+test('a screenshot is left alone when screen time is off, and a picture in another folder is not a screenshot', async () => {
+  let asked = 0;
+  const p = await setup({ ocr: () => { asked++; return Promise.resolve(CAP); } });
+  await consentOn(p, { whatsapp: true });
+  assert.equal((await p.R.importFiles([png()], { ask: true }))[0].why, 'off');
+  await consentOn(p, { whatsapp: true, screentime: true });
+  const d = { src: 'whatsapp', name: 'photo.png', size: 5, mtime: 1, get: () => Promise.resolve(png('photo.png')) };
+  assert.equal((await p.R.importFiles([d], { ask: true }))[0].ok, false);
+  assert.equal(asked, 0);
+});
+
+test('closing the window with × is the same as Not now: the screenshot waits and the next file is read', async () => {
+  const p = await setup({ ocr: () => Promise.resolve(CAP) });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png('a.png'), png('b.png')], { ask: true });
+  await tick(); p.close(); await tick();
+  press(p.last(), 'week-save');
+  assert.deepEqual(plain((await done).map((r) => r.why)), ['week', '']);
+  assert.equal(p.R.pending(), 1);
+});
+
+test('three weeks put in at once each find their own week; a second screen of the same week adds its apps', async () => {
+  const texts = ['Instagram 7h', 'Instagram 14h', 'Instagram 21h', 'TikTok 7h'];
+  let i = 0;
+  const p = await setup({ ocr: () => Promise.resolve(texts[i++]) });
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png('1.png'), png('2.png'), png('3.png'), png('4.png')], { ask: true });
+  for (let k = 0; k < 4; k++) { await tick(); assert.ok(text(p.last()).includes((k + 1) + ' of 4 · ' + (k + 1) + '.png'));
+    press(p.last(), 'week-save');
+    if (k === 1 || k === 2) { assert.ok(text(p.last()).includes('we picked the week before'), 'says it took an earlier week, and asks once'); press(p.last(), 'week-save'); }
+  }
+  await done;
+  const sum = {}; useRowsOf(p).forEach((r) => { const k = r.dev + ' ' + r.min; sum[k] = (sum[k] || 0) + 1; });
+  assert.deepEqual(sum, { 'week:instagram 60': 7, 'week:instagram 120': 7, 'week:instagram 180': 7, 'week:tiktok 60': 7 });
+  assert.equal(new Set(useRowsOf(p).map((r) => r.day)).size, 21);
+});
+
+test('turned off or closed while the picture is being read: nothing opens, nothing is kept', async () => {
+  let go; const slow = () => new Promise((r) => { go = () => r(CAP); });
+  const p = await setup({ ocr: slow });
+  await consentOn(p, { screentime: true });
+  let done = p.R.importFiles([png()], { ask: true });
+  await tick(); assert.ok(text(p.last()).includes('Reading your screenshot'));
+  await consentOn(p, { whatsapp: true });
+  const n = p.opened.length;
+  go(); await tick(); go();
+  assert.equal((await done)[0].why, 'off'); assert.equal(p.opened.length, n); assert.equal(useRowsOf(p).length, 0);
+  await consentOn(p, { screentime: true });
+  done = p.R.importFiles([png()], { ask: true });
+  await tick(); p.close(); go(); await tick(); go();
+  assert.equal((await done)[0].why, 'week');
+});
+
+test('closing the reading window ends the batch at once: nothing opens over what comes next', async () => {
+  const p = await setup({ ocr: () => new Promise(() => {}) });   /* a reader that never comes back */
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png('1.png'), png('2.png')], { ask: true });
+  await tick(); const n = p.opened.length;
+  p.close();
+  assert.deepEqual(plain((await done).map((r) => r.why)), ['week', 'week']);
+  assert.equal(p.opened.length, n); assert.equal(p.R.pending(), 2);
+  const box = node('div'); p.R.card(box); await tick();
+  const b = byAct(box, 'week-pick'); b.onclick(); await tick();
+  assert.equal(p.opened.length, n + 1, 'can be started again');
+  p.close(); await tick();
+  await consentOn(p, { whatsapp: true }); await tick();
+  assert.ok(!text(box).includes('screenshots are waiting'), 'not offered while screen time is off');
+});
+
+test('a week kept on another device is seen before it is replaced', async () => {
+  const p = await setup({ ocr: () => Promise.resolve('Instagram 14h') });
+  const wk = p.win.RORMindWeek.weeks(Date.now(), null)[0], other = p.win.RORMindWeek.rows(wk, 'week', { instagram: 420 }, 5);
+  p.win.RORMindSync = { merged: (rows) => Promise.resolve(rows.concat(other)), push() {}, pull() {}, note() {}, row() {} };
+  await consentOn(p, { screentime: true });
+  const done = p.R.importFiles([png()], { ask: true }); await tick();
+  assert.ok(text(p.last()).includes('already saved'));
+  field(p.last(), 'week-which').value = '0'; field(p.last(), 'week-which').onchange();
+  press(p.last(), 'week-save');
+  assert.ok(text(p.last()).includes('tap Save again')); assert.equal(useRowsOf(p).length, 0);
+  press(p.last(), 'week-save'); await done;
+  assert.equal(useRowsOf(p)[0].min, 120);
+});
+
+test('a second tap while screenshots are read starts nothing, and a file from the app folder reaches the reader as a Blob', async () => {
+  const got = [];
+  const p = await setup({ ocr: (b) => { got.push(b); return Promise.resolve(CAP); } });
+  await consentOn(p, { screentime: true });
+  await p.R.importFiles([png()], {});
+  const box = node('div'); p.R.card(box); await tick();
+  const b = byAct(box, 'week-pick'), a1 = b.onclick(), a2 = b.onclick();
+  assert.equal(a1, a2);
+  await tick();
+  assert.equal(got.length, 1, 'one picture, one reading');
+  assert.ok(got.every((x) => x instanceof p.win.Blob));
+  press(p.last(), 'week-save'); await a1;
+});
+
+test('the folder screen says how to take the weekly screenshot on iPhone and Android, but not where the app collects it', async () => {
+  const p = await setup();
+  await consentOn(p, { screentime: true });
+  p.U.folderScreen();
+  const t = text(p.last());
+  assert.ok(t.includes('Settings > Screen Time > See All App & Website Activity, then tap Week'), t.slice(0, 400));
+  assert.ok(t.includes('Settings > Digital Wellbeing & parental controls'));
+  assert.ok(t.includes('screenshot') && t.includes('3 weeks'));
+  const q = await setup({ usage: true });
+  await consentOn(q, { screentime: true });
+  q.U.folderScreen();
+  assert.ok(!text(q.last()).includes('Screen Time'));
+});
+
+test('the file picker takes screenshots too', () => {
+  assert.match(read('assets/ror-mind-ui.js'), /inp\.accept='[^']*\.png,\.jpg,\.jpeg,\.webp'/);
 });

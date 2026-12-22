@@ -23,6 +23,7 @@ const CHAT = 'WhatsApp Chat with Study group.txt', ME = 'Sam Hill';
 const PASS = 'spring rain on a quiet afternoon walk', PASS2 = 'the passphrase of another device';
 const MISMATCH = 'Your other devices use a different passphrase. Turn this on again with the same passphrase.';
 const AGAIN = 'Reading this device\'s records again.';
+const OFF_ELSEWHERE = 'Another device turned off keeping in step for all your devices, so it\'s off here too.';
 const SRCS = ['whatsapp', 'instagram', 'facebook', 'snapchat', 'x', 'youtube', 'tiktok', 'blog'];
 const SALT_A = 'c2FsdEFzYWx0QXNhbHRBcw==', SALT_B = 'c2FsdEJzYWx0QnNhbHRCcw==';
 const tick = (ms) => new Promise((r) => setTimeout(r, ms || 15));
@@ -59,7 +60,7 @@ function api(p, body, method, refusals) {
 let accounts = 0;
 async function account() {
   const id = 'sync_' + (++accounts) + '_' + Math.floor(Math.random() * 1e6);
-  const token = 'tok_' + Math.random().toString(36).slice(2, 12) + 'AbCdEfGhIjKlMnOpQr';
+  const token = 'tok_' + require('node:crypto').randomBytes(8).toString('hex') + 'AbCdEfGhIjKlMnOpQr';   /* always 38 characters: the server takes a new token from 32 */
   const r = await call('POST', '/api/account/register', { id, token, terms: true }, '203.0.113.' + accounts);   /* one address per sign-up: the server allows 5 a day from one */
   assert.equal(r.status, 200, JSON.stringify(r.data));
   return { id, token };
@@ -154,7 +155,7 @@ async function slotFrom(acc, dev, pass, o) {
   o = o || {};
   const k = await S.keyFrom(acc.id, pass);
   const b = await S.pack(o.rows || [], o.useRows || [], [], [], o.salt || SALT_A, k, { since: 1, dev: o.inner || dev });
-  const r = await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev, blob: b });
+  const r = await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev, blob: b, since: Date.now() });
   assert.equal(r.status, 200, JSON.stringify(r.data));
 }
 const lockVault = (D) => { D.state.key = null; D.state.locked = true; (D.win.document.listeners['ror:lock'] || []).forEach((f) => f({})); };
@@ -222,6 +223,14 @@ test('the same chat on the same day on two devices counts once, the fuller day w
   assert.deepEqual(plain(back.rows.slice().sort((a, b) => a.day < b.day ? -1 : 1)), plain(out.rows.slice().sort((a, b) => a.day < b.day ? -1 : 1)), 'the same either way round');
 });
 
+test('a re-export kept under another id on another device counts once (the days match)', () => {
+  const mine = chatRows(SALT_A, { days: 10 });
+  const later = chatRows(SALT_A, { days: 14 }).map((r) => Object.assign({}, r, { conv: 'ffffffffffffffff' }));   /* a later export, another id */
+  const out = S.merge({ rows: mine, useRows: [], me: [], friends: [], salt: SALT_A }, [{ dev: 'Dev1bbbbbbbbbbbb', at: 9, rows: later, useRows: [], me: [], friends: [], salt: SALT_A }]);
+  assert.equal(out.rows.length, 14, 'no day twice');
+  assert.deepEqual(Array.from(new Set(out.rows.map((r) => r.conv))), [mine[0].conv]);
+});
+
 /* staywith.tech collects no screen time, but a slot may carry screen-time rows: the merge still keeps them apart */
 test('screen time adds up across devices and a device day is not counted twice', () => {
   const others = [
@@ -233,6 +242,19 @@ test('screen time adds up across devices and a device day is not counted twice',
   assert.equal(sum(dayAgo(1)), 50);
   const m = M.measures([], out.useRows, today());
   assert.ok(m, 'measures read the merged rows');
+});
+
+test('a screen-time row carries the time it was saved (at): the later save wins either way round, a bad one is dropped', () => {
+  const at = (rows, t) => rows.map((r) => Object.assign({}, r, { at: t }));
+  const early = at(useRows('week', 3, 600), 100), late = at(useRows('week', 3, 60), 200);
+  [[early, late], [late, early]].forEach(([mine, theirs]) => {
+    const out = S.merge({ rows: [], useRows: mine, me: [], friends: [], salt: SALT_A }, [{ dev: 'Dev1bbbbbbbbbbbb', at: 1, rows: [], useRows: theirs, me: [], friends: [], salt: SALT_A }]);
+    assert.equal(out.useRows.length, 3);
+    assert.ok(out.useRows.every((r) => r.min === 60 && r.at === 200), JSON.stringify(out.useRows));
+  });
+  const bad = [Object.assign({}, useRows('week', 1, 5)[0], { at: 'x' }), Object.assign({}, useRows('week', 1, 5)[0], { at: -1 })];
+  const out = S.merge({ rows: [], useRows: [], me: [], friends: [], salt: SALT_A }, [{ dev: 'Dev1bbbbbbbbbbbb', at: 1, rows: [], useRows: bad, me: [], friends: [], salt: SALT_A }]);
+  assert.deepEqual(out.useRows, []);
 });
 
 test('pulled rows are checked: old shapes and wrong types are dropped, own posts stay solo', () => {
@@ -442,6 +464,48 @@ test('turning off on all devices removes every slot', async () => {
   assert.deepEqual(await slotsOf(acc), []);
 });
 
+test('Delete from all devices turns the other devices off at their next upload or pull, and they can turn on again later', async () => {
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  const B = await device(acc, { rows: chatRows(SALT_A, { days: 2 }) });
+  const C = await device(acc, { rows: chatRows(SALT_A, { days: 4 }) });
+  const D = await device(acc, { rows: chatRows(SALT_A, { days: 5 }) });
+  for (const X of [A, B, C, D]) await X.Y.on(PASS);
+  assert.equal((await slotsOf(acc)).length, 4);
+  await A.Y.off(true);
+  assert.deepEqual(await slotsOf(acc), []);
+  assert.equal(A.Y.isOn(), false);
+
+  /* B changes something and uploads: the server says off, B forgets its sync state and says so */
+  await B.sealed.update('mind', (rows) => M.upsert(rows, chatRows(SALT_A, { days: 6 })));
+  const s = await B.Y.send();
+  assert.equal(s.error, 'off', JSON.stringify(s));
+  assert.equal(B.Y.isOn(), false);
+  assert.equal(B.stored['ror-sealed-mind-sync'], undefined, 'the key is gone');
+  assert.equal(B.stored['ror-sealed-mind-others'], undefined);
+  assert.equal(B.ls('ror-mind-dev'), null);
+  assert.ok(B.toasts.includes(OFF_ELSEWHERE), B.toasts.join('|'));
+  assert.deepEqual(await slotsOf(acc), [], 'nothing went back up');
+  assert.ok(B.sealed.get('mind').length > 0, 'its own numbers stay on the device');
+
+  /* C only pulls (opening the page, the card): the same */
+  const p = await C.Y.pull();
+  assert.equal(p.error, 'off', JSON.stringify(p));
+  assert.equal(C.Y.isOn(), false);
+  assert.ok(C.toasts.includes(OFF_ELSEWHERE));
+  assert.deepEqual(plain(C.sealed.get('mind-others')), []);
+
+  /* turning on again after it works, from a device that forgot and from one that never heard of it (D) */
+  await B.Y.on(PASS);
+  assert.equal(B.Y.isOn(), true);
+  await D.Y.on(PASS);
+  assert.equal(D.Y.isOn(), true);
+  assert.ok(!D.toasts.includes(OFF_ELSEWHERE));
+  assert.equal((await slotsOf(acc)).length, 2);
+  await D.sealed.update('mind', (rows) => M.upsert(rows, chatRows(SALT_A, { days: 7 })));
+  assert.equal((await D.Y.send()).ok, true, 'D uploads again');
+});
+
 test('a wrong passphrase makes no key and sends nothing', async () => {
   const acc = await account();
   const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
@@ -593,6 +657,28 @@ test('locking the vault drops the key from memory', async () => {
   assert.ok(/dispatchEvent\(new CustomEvent\('ror:lock'\)\)/.test(read('assets/ror-onboard.js').match(/function vaultLock\(\)\{[^\n]*/)[0]), 'vaultLock says so');
 });
 
+test('a lock while the sealed record is still being read leaves no key in memory', async () => {
+  const acc = await account();
+  const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
+  await A.Y.on(PASS);
+  lockVault(A);
+  A.state.key = await webcrypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+  A.state.locked = false;   /* opened again: the record is read once more */
+  const key = A.state.key;
+  const busy = A.sealed.set('mind', A.sealed.get('mind'));   /* the store is busy sealing: the read waits behind it */
+  const pending = A.Y.merged([]);   /* the measures ask for the record (load) */
+  lockVault(A);              /* locked before the read comes back */
+  await busy; await pending;
+  assert.equal(A.Y.isOn(), false, 'no key after the lock');
+  const r = await A.Y.pull();
+  assert.ok(!r.ok, JSON.stringify(r));
+  assert.equal(A.Y.isOn(), false);
+  A.state.key = key; A.state.locked = false;
+  const s = await A.Y.send();
+  assert.ok(s.ok || s.same, 'opened again, it reads the record afresh: ' + JSON.stringify(s));
+  assert.equal(A.Y.isOn(), true);
+});
+
 test('pulled numbers are bounded: huge counts, impossible dates and future days are not kept', async () => {
   const good = chatRows(SALT_A, { days: 2 });
   const out = S.merge({ rows: [], useRows: [], me: [], friends: [], salt: SALT_A }, [{ dev: 'Dev1bbbbbbbbbbbb', at: 1, salt: SALT_A,
@@ -618,7 +704,7 @@ test('a slot served under another device\'s number is not taken', async () => {
   const A = await device(acc, { rows: chatRows(SALT_A, { days: 3 }) });
   await A.Y.on(PASS);
   const mine = (await slotsOf(acc))[0];
-  assert.equal((await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev: 'Dev7aaaaaaaaaaaa', blob: mine.blob })).status, 200);
+  assert.equal((await call('PUT', '/api/account/sns-sync', { id: acc.id, token: acc.token, dev: 'Dev7aaaaaaaaaaaa', blob: mine.blob, since: Date.now() })).status, 200);
   await slotFrom(acc, 'Dev5aaaaaaaaaaaa', PASS, { inner: 'Dev4aaaaaaaaaaaa', rows: chatRows(SALT_A, { days: 2, src: 'whatsapp' }) });
   const r = await A.Y.pull();
   assert.equal(r.opened, 0, JSON.stringify(r));
