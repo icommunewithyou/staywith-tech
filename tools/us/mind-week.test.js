@@ -211,3 +211,14 @@ test('a screenshot of one day (Today / Yesterday) with no week dates says so', (
   assert.equal(W.read('Today\nDec 14 - 20\nInstagram 45m', TODAY).day, undefined, 'week dates win');
   assert.equal(W.read('Last Week\nInstagram 5h', TODAY).day, undefined);
 });
+
+test('week dates split over two lines are still the week, and not taken for one day', () => {
+  assert.deepEqual(W.read('Dec 14 -\nDec 20\nInstagram 5h', TODAY).range, { from: '2026-12-14', to: '2026-12-20' });
+  assert.deepEqual(W.read('Nov 30 –\nDec 6\nTikTok 2h', TODAY).range, { from: '2026-11-30', to: '2026-12-06' });
+  assert.equal(W.read('Today\nDec 14 -\nDec 20\nInstagram 5h', TODAY).day, undefined);
+});
+
+test('a day screen that shows only its date ("Monday, December 21") is one day too', () => {
+  for (const head of ['Monday, December 21', 'Sat, Dec 19', 'Dec 21, 2026']) assert.equal(W.read(head + '\nInstagram 45m', TODAY).day, true, head);
+  assert.equal(W.read('Instagram 45m', TODAY).day, undefined, 'no date at all says nothing');
+});

@@ -50,6 +50,7 @@
   var LETTERS = /[a-z]/gi, WEEK_MIN = 10080, HOUR_WORD = /[\dlI|]h(?:ours?|rs?)?(?![a-z])/i;
   var HALF_READ = /[\dlI|] ?$/, MIN_LEFT = /^[\dlI|]|^,?m(?:in(?:ute)?s?)?(?![a-z])/i, STRAY = /[\d<>|()!?/]/;   /* STRAY beside a bare "12m": the hours were lost */
   var ONE_DAY = /^(?:today|yesterday)(?:,|$)/i;   /* the Day tab of Screen Time / today's dashboard, not a week */
+  var SPLIT_RANGE = /[~∼〜\-–—]\s*$/;   /* "Dec 14 –" with the end of the week on the next line */
   var AVERAGE = /(?:daily)?average|avg\.?/i, PER_DAY = /daily|perday|aday|\/day/ig, LAST_WEEK = /lastweek/i;
   var MORE = /more|increase|higher|above|up|↑|▲/i, LESS = /less|decrease|lower|below|down|↓|▼/i;
   var MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
@@ -146,6 +147,8 @@
     m = RANGE_NUM.exec(line);
     return m ? [+m[1], +m[2], m[3] === undefined ? undefined : +m[3], +m[4]] : null;
   }
+  /* a line that is one date and nothing else ("Monday, December 21"): the Day tab of an earlier day */
+  function oneDate(raw) { return new RegExp('^' + MONTH + '\\d{1,2}$', 'i').test(squeeze(raw.replace(CLUTTER, ' '))); }
   function rangeIn(raw, today) {
     var m = rangeParts(raw);
     if (!m) return null;
@@ -190,8 +193,9 @@
         if (AVERAGE.test(app.rest) || /daily|perday|aday|\/day/i.test(app.rest)) out.per = 'day';
         return;
       }
-      if (ONE_DAY.test(line)) out.day = true;
+      if (ONE_DAY.test(line) || oneDate(pair.raw)) out.day = true;
       if (out.range === null) out.range = rangeIn(pair.raw, today);
+      if (out.range === null && SPLIT_RANGE.test(pair.raw) && i + 1 < lines.length) out.range = rangeIn(pair.raw + ' ' + lines[i + 1].raw, today);
       if (out.change === null) out.change = changeIn(line);
       var avg = out.avg === null ? averageAt(lines, i) : null;
       if (avg && avg.sure) out.avg = avg.v;

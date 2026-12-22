@@ -1,3 +1,5 @@
 # Reader tools kept as downloaded: git must not change their line endings, or the recorded hashes stop matching.
 site/assets/pdf/** -text
 site/assets/ocr/** -text
+# Chat-export fixtures stay LF: the parser tests add CRLF themselves.
+tools/us/fixtures/mind/** text eol=lf
