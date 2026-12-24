@@ -758,6 +758,8 @@
     var fill=Math.max(0,Math.min(100,r.idx/2));
     var ring=document.querySelector('.hero .ringmini');if(ring)ring.style.background='conic-gradient(var(--navy) 0 '+fill+'%,var(--gauge-track) '+fill+'% 100%)';
     var row=document.querySelectorAll('#shareCard .row3 b');if(row.length>=2){row[0].textContent=T.mods[r.best];row[1].textContent=T.mods[r.top[0]];if(row[2])row[2].textContent=rankOf(r.idx).toLocaleString(KO?'ko-KR':'en-US')+(KO?'위':'');}
+    /* words that call the numbers a sample give way to the ones for a result of one's own */
+    [].forEach.call(document.querySelectorAll('[data-own]'),function(e){e.textContent=e.getAttribute('data-own');});
     applied=r;
     try{document.dispatchEvent(new CustomEvent('ror:score',{detail:{idx:r.idx,idxLo:r.idxLo,idxHi:r.idxHi,grade:r.grade,shares:r.shares,mi:r.mi,el:r.el,elMonths:r.elMonths,incPct:incPct(r),rank:rankOf(r.idx),stage:r.stage}}));}catch(e){}
   }
