@@ -11,6 +11,8 @@
   var KEYS=['M1','M2','M3','M4','M5','M6','M7','M8','M9'];
   var Q=T.q||[];
   function opt(i,x){var o=Q[i]&&Q[i].o;return o&&o[x]!=null?o[x]:'—';}
+  /* who the numbers on the page belong to before any answer */
+  function sampleWho(){var a=_.exampleAnswers();return L.who(a,opt(2,a.occ));}
   function usPmNote(x){if(!(x.pm>0))return '';return KO?' · 초미세먼지 '+x.pm.toFixed(1)+'µg/m³'+(x.dpm>0?' + 공장 근처 '+x.dpm.toFixed(1):''):' · PM2.5 '+x.pm.toFixed(1)+' µg/m³'+(x.dpm>0?' + '+x.dpm.toFixed(1)+' near industry':'');}
   function usAirNote(x){if(!(x.am>0))return '';var d=x.ab!=null?Math.round(x.ab):null;return KO?' · AQI 중앙값 '+Math.round(x.am)+(d!=null?', 나쁨 '+d+'일/년':''):' · median AQI '+Math.round(x.am)+(d!=null?', '+d+(d===1?' day':' days')+' a year over 100':'');}
   /* the fraud table names its age bands in Korean ("40대", "20대이하", "70대이상") */
@@ -88,7 +90,8 @@
     srcT:'자료',model:function(v){return 'ROR Labs 위험 엔진 v'+v+' — 공공 통계로 만든 추정치이고, 지금은 검증 4단계 중 1단계예요.';},
     none:'1단계 질문으로는 아직 움직이지 않는 영역이에요. 모든 사람이 같은 출발점에서 시작하고, 반영할 자료를 준비하고 있어요.',
     sampleT:'지금 보이는 건 샘플이에요',
-    sample:function(n,b){return '아직 내 답이 없어서 모든 사람의 출발점(지수 '+b+')으로 계산했어요. 질문 8개에 답하면 '+n+' 카드가 내 숫자로 바뀌어요.';},
+    who:function(a,occ){return a.age+'세, '+occ+', 월 소득 '+a.income.toLocaleString('en-US')+'달러';},
+    sample:function(n,w){return '아직 내 답이 없어서 예시 인물('+w+')로 계산했어요. 질문 8개에 답하면 '+n+' 카드가 내 숫자로 바뀌어요.';},
     movesT:'이 위험을 움직이는 질문',
     lockedT:'내 정보가 잠겨 있어요',locked:'잠금을 열면 내 지수와 근거로 보여드려요.',
     fN:{age:'나이',sex:'성별',region:'사는 곳 (행정안전부·소방청 지역 통계)',occ:'하는 일',hours:'일하는 시간',house:'함께 사는 사람',income:'월 소득',health:'요즘 건강',assets:'모아 둔 돈과 투자',housing:'사는 집'},
@@ -159,7 +162,8 @@
     srcT:'Sources',fx:function(rate,date){return 'Figures from South Korean statistics are converted to U.S. dollars at ₩'+rate+' per $1 ('+date+').';},model:function(v){return 'ROR Labs risk engine v'+v+' — an estimate built from public statistics, now at stage 1 of 4 in validation.';},
     none:'Stage-1 questions don’t affect this area yet. Everyone starts from the same point while we prepare the data for it.',
     sampleT:'This is a sample',
-    sample:function(n,b){return 'You haven’t answered yet, so this uses everyone’s starting point (index '+b+'). Answer 8 questions and the '+n+' card will switch to your numbers.';},
+    who:function(a,occ){return 'age '+a.age+', '+occ+', $'+a.income.toLocaleString('en-US')+' a month';},
+    sample:function(n,w){return 'You haven’t answered yet, so this uses a sample person ('+w+'). Answer 8 questions and the '+n+' card will switch to your numbers.';},
     movesT:'Questions that affect this risk',
     lockedT:'Your details are locked',locked:'Unlock to see your own index and how it’s calculated.',
     fN:{age:'Age',sex:'Sex',region:'Where you live (government local statistics)',occ:'Work',hours:'Weekly hours',house:'Household',income:'Monthly income',health:'Health',assets:'Savings and investments',housing:'Home'},
@@ -276,7 +280,7 @@
     if(!r.stage){                                             /* sample, or details locked */
       var locked=st.locked&&st.vault;
       body.appendChild(el('div','rk-h',esc(locked?L.lockedT:L.sampleT)));
-      body.appendChild(el('p','rk-p',esc(locked?L.locked:L.sample(name,fx1(startIdx(r,k))))));
+      body.appendChild(el('p','rk-p',esc(locked?L.locked:L.sample(name,sampleWho()))));
       body.appendChild(el('div','rk-h',esc(L.movesT)));
       if(MOVES[k].length){var ul=el('ul','rk-src');MOVES[k].forEach(function(f){ul.appendChild(el('li','',esc(L.fN[f])));});body.appendChild(ul);}
       else body.appendChild(el('p','rk-p',esc(L.none)));
