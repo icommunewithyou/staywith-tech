@@ -152,7 +152,7 @@ async function main() {
     d: pm.d, state: pm.state });
 
   /* national baseline: loss per adult in each of the nine areas (figures and sources in us-calib.js); the PM2.5 share of M1 moves to M7 */
-  const calib = CALIB.calibration(disaster.natLoss, undefined, pm.nat.paf);
+  const calib = require('./us-legal.js').withFines(CALIB.calibration(disaster.natLoss, undefined, pm.nat.paf));   /* + fines and forfeits in M9, the other areas as they are */
   writeTable('calib-data.js', 'RORUSCalib', 'U.S. engine calibration: national yearly loss per adult by area', { meta: { built: TODAY, ...calib.meta }, L: calib.L, W: calib.W });
 
   const jobsBase = T.jobsTable(ersText, ERS_YEAR, ERS_INCOME_YEAR);

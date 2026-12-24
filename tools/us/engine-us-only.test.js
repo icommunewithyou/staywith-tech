@@ -38,7 +38,7 @@ test('with the U.S. table alone, U.S. scores are exactly the scores of the full 
 test('a page that asks for the U.S. set is sent the U.S. table alone, every other caller the whole model', () => {
   assert.equal(MODEL.setFor('us'), 'us');
   for (const asked of [null, undefined, '', 'all', 'US', 'kr', 'us,all']) assert.equal(MODEL.setFor(asked), 'all', String(asked));   /* older pages do not ask */
-  assert.deepEqual(Object.keys(MODEL._bundle('us')), ['RORUSCalib']);
+  assert.deepEqual(Object.keys(MODEL._bundle('us')).sort(), ['RORUSCalib', 'RORUSLaw']);   /* the calibration and the rules by month */
   assert.ok(Object.keys(MODEL._bundle('all')).length >= 8);
   assert.ok(!/[가-힣]/.test(JSON.stringify(MODEL._bundle('us'))));
   assert.notEqual(MODEL.version('us'), MODEL.version('all'));

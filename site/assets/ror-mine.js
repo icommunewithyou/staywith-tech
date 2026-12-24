@@ -5,6 +5,8 @@
    So they start exactly where the cards stand. Moving one slider moves the others in proportion (always 100% together); the
    shares asked for are turned back into weights (weight ∝ site weight × share asked ÷ share at the site's weights), and those
    weights are what is saved, so they still make sense when the answers, and with them the area indices, change.
+   They were chosen next to the site's weights of that day, so these are saved with them ('of'): when the site's weight of an
+   area changes, the person's own moves with it. A value without 'of' is from before 2026-12-24.
    The weights are kept on this device only (localStorage 'ror-myw') and are never sent anywhere.
    The pure functions are exported for node tests. */
 (function (root) {
@@ -20,6 +22,24 @@
     if (!saved || typeof saved !== 'object') return null;
     var o = {}, ok = AREAS.every(function (k) { var v = saved[k]; o[k] = Math.min(MAX, v); return typeof v === 'number' && isFinite(v) && v >= 0 && v <= MAX + SUM_SLACK; });
     return ok && Math.abs(totalOf(o) - TOTAL) < SUM_SLACK ? o : null;
+  }
+  /* nine sums brought to 100 together, six decimals, the largest takes the crumb. null when there is nothing */
+  function fit(o) {
+    var sum = totalOf(o), n = {}, big = null, fixed = 0;
+    if (!(sum > 0)) return null;
+    AREAS.forEach(function (k) { n[k] = Math.round(o[k] / sum * TOTAL * GRAIN) / GRAIN; fixed += n[k]; if (big === null || n[k] > n[big]) big = k; });
+    n[big] = Math.max(0, Math.min(MAX, Math.round((n[big] + TOTAL - fixed) * GRAIN) / GRAIN));
+    return n;
+  }
+  function sound(w) { return !!w && AREAS.every(function (k) { return typeof w[k] === 'number' && isFinite(w[k]) && w[k] > 0; }); }
+  /* what was saved, for the site's weights of today; null when it is damaged. before = the site's weights for a value without
+     a mark. Nothing is written here: the saved value keeps the weights it was chosen with, so it is never turned twice.
+     A mark that cannot be read was made by this page, next to weights like today's: those numbers are taken as they are. */
+  function adopt(saved, siteW, before) {
+    var o = clean(saved), from = o && (saved.of === undefined ? before : saved.of);
+    if (!o || !sound(from) || !sound(siteW) || AREAS.every(function (k) { return from[k] === siteW[k]; })) return o;
+    var turned = {}; AREAS.forEach(function (k) { turned[k] = o[k] * siteW[k] / from[k]; });
+    return fit(turned);
   }
   /* a new set of weights with area k at v; the others keep their proportions and take what is left.
      "The others" is what the other eight really hold, not 100 minus this one: after many moves the two differ by a hair, and a hair
@@ -60,15 +80,12 @@
   }
   /* the weights that give these shares. An area with no index of its own cannot be given a share, so it keeps no weight. */
   function weightsFor(shares, mi, siteW) {
-    var o = {}, sum = 0, big = null, fixed = 0;
-    AREAS.forEach(function (k) { o[k] = mi && mi[k] > 0 && siteW[k] > 0 && shares[k] > 0 ? siteW[k] * shares[k] / mi[k] : 0; sum += o[k]; });
-    if (!(sum > 0)) return null;
-    AREAS.forEach(function (k) { o[k] = Math.round(o[k] / sum * TOTAL * GRAIN) / GRAIN; fixed += o[k]; if (big === null || o[k] > o[big]) big = k; });
-    o[big] = Math.max(0, Math.min(MAX, Math.round((o[big] + TOTAL - fixed) * GRAIN) / GRAIN));
-    return o;
+    var o = {};
+    AREAS.forEach(function (k) { o[k] = mi && mi[k] > 0 && siteW[k] > 0 && shares[k] > 0 ? siteW[k] * shares[k] / mi[k] : 0; });
+    return fit(o);
   }
 
-  var API = { AREAS: AREAS, MAX: MAX, defaults: defaults, clean: clean, rebalance: rebalance, percents: percents, myIndex: myIndex, sharesOf: sharesOf, weightsFor: weightsFor };
+  var API = { AREAS: AREAS, MAX: MAX, defaults: defaults, clean: clean, adopt: adopt, rebalance: rebalance, percents: percents, myIndex: myIndex, sharesOf: sharesOf, weightsFor: weightsFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof document === 'undefined') return;
 
@@ -94,8 +111,12 @@
   var NAMES = (L.T && L.T.mods) || {};
 
   function siteW() { return (E.weights ? E.weights(KO ? 'KR' : 'US') : E.W) || {}; }
-  function save(v) { try { if (v === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode: the weights last for this visit only */ } }
-  function load() { try { return clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return null; } }
+  /* the site's U.S. weights until fines and forfeits went into its legal area (api/us/calib-data.js W, engine 3.3.0) */
+  var BEFORE = { M1: .302, M2: .162, M3: .142, M4: .258, M5: .006, M6: .014, M7: .039, M8: .06, M9: .017 };
+  function beforeW() { return KO ? null : BEFORE; }
+  function marked(v) { var o = {}; AREAS.forEach(function (k) { o[k] = v[k]; }); o.of = siteW(); return o; }
+  function save(v) { try { if (v === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify(marked(v))); } catch (e) { /* private mode: the weights last for this visit only */ } }
+  function load() { try { return adopt(JSON.parse(localStorage.getItem(KEY) || 'null'), siteW(), beforeW()); } catch (e) { return null; } }
   function node(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
   var w = load() || defaults(siteW()), r = null;

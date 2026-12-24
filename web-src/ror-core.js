@@ -1,5 +1,5 @@
 /* ROR Labs — device core (source). The site serves an obfuscated build of this file (tools/build-public.js),
-   with api/engine.js inlined at the @ENGINE@ mark.
+   with api/us/law-calc.js and api/engine.js inlined at the @ENGINE@ mark.
    One closure holds everything that touches the calibration:
      · the model loader: GET /api/model (nothing personal is sent) → AES-GCM decrypt in memory;
      · the engine, built from the model through a private get() — no tables on window;
@@ -14,9 +14,10 @@
   var me=document.currentScript,list=((me&&me.getAttribute('data-load'))||'').split('|').filter(Boolean);
   var API=(window.ROR_API_BASE||'')+'/api/model',SALT='ror·model·v1',KEY='ror-m',DAY=864e5;
 
-  var factory=(function(){var self={__rorCore:1};
+  /* the law calculation leaves its maker on this self, the engine its own: nothing reaches window */
+  var parts=(function(){var self={__rorCore:1};
 /*@ENGINE@*/
-  ;return self.__rorFactory;})();
+  ;return {engine:self.__rorFactory,law:self.__rorParts};})();
 
   /* ---------------- model */
   function bytes(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
@@ -43,13 +44,14 @@
   var SHOW={age:1,sex:1,occ:1,house:1,health:1,housing:1,healthIns:1,carIns:1,empIns:1,owned:1,
     medAge:['from'],suicide:['from','sex'],district:['sido','sgg','level'],regionType:['cat'],hazard:['sido','sgg','level'],disaster:['sido'],
     court:['sido','part'],fraud:['band','agency'],roadAge:['from','to'],usFraudAge:['from','to'],usRoadAge:['from','to'],usOccJobs:['occ'],usOccInj:['occ','work'],usMedAge:['from','to','sex'],usAlone:['alone'],usOccRoad:['occ','work'],usOccMind:['occ'],usHouseJobs:['spouse'],usSelfHealth:['level'],usAccAge:['from','to','sex'],usFraudSex:['sex'],medCost:['level','sgg'],occInj:['occ','work'],hours:['band'],
+    usFines:['st'],law:[],law2:[],   /* the errors are the engine's own; the amounts are in r.law */
     usHazard:['name','st','level'],usJobs:['name','st','level','u'],usHealth:['name','st','level'],usMind:['name','st','level'],usAir:['name','st','level','am','ab'],usAirPm:['name','st','level','pm','dpm'],usCrime:['name','st','level'],
     income:['income','p','st'],assets:['months','risky'],tenure:['i','p'],invest:['loss','us'],
     assets2:['months'],invest2:['loss','us'],credit:['score'],dsr:['dsr'],debt:['ratio'],jobType:['jt'],jobYears:['years'],visits:['n'],chronic:['c'],
     pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h'],
     usChronic:['c','year'],usCoverage:['kind','year'],usWorkClass:['wc','year'],usUI:['covered','year'],usTenure:['years','year','approx'],usPriorCrash:['n','year'],usCarIns:['insured','year','approx'],usCredit:['score','year','approx','assumed'],
     snsUse:['change','own','over'],snsNight:['change','own','over'],snsHarsh:['change','own'],snsBurden:['change','own'],snsCare:['change','own'],snsWidth:['change','own']};   /* own: from the person's own record, not a public statistic */
-  var KEEP=['cal','stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','filled','fields','shared'];   /* shared = the result without SNS steps: what leaves the device (api/engine.js serverPayload) */
+  var KEEP=['cal','stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','filled','fields','shared','law'];   /* shared = the result without SNS steps: what leaves the device (api/engine.js serverPayload) */
   function step(s){
     var a=SHOW[s.f],x=s.x,o;
     if(a===1)o=x;
@@ -57,12 +59,27 @@
     return o===undefined?{f:s.f,v:s.v}:{f:s.f,v:s.v,x:o};
   }
   function trace(t){if(!t)return t;var o={};for(var k in t)o[k]=t[k].map(step);return o;}
+  /* the law result, by name too: a field added to it in the engine stays there until it is named here */
+  var LAW_OUT=['asOf','sum','used','over','single'],LAW_ITEM=['id','usd','day','change'];
+  function only(x,keys){var o={};keys.forEach(function(k){if(x[k]!==undefined)o[k]=x[k];});return o;}
+  function lawOut(l){var o=only(l,LAW_OUT);o.items=(l.items||[]).map(function(i){return only(i,LAW_ITEM);});o.missing=(l.missing||[]).slice();return o;}
   function clean(r){
     if(!r)return r;var o={};KEEP.forEach(function(k){if(k in r)o[k]=r[k];});
+    if(o.law)o.law=lawOut(o.law);
     o.trace=trace(r.trace);if(r.trace2)o.trace2=trace(r.trace2);return o;
   }
   function facade(M){
-    var get=function(g){return (M&&M[g])||null;},F=factory(get);
+    var calc=parts.law.RORUSLawCalc(),get=function(g){return g==='RORUSLawCalc'?calc:(M&&M[g])||null;},F=parts.engine(get);
+    /* the month the rule changes are counted from, by this device's calendar. The answers the page saves never carry one */
+    function month(){var d=new Date(),m=d.getMonth()+1;return d.getFullYear()+(m<10?'-0':'-')+m;}
+    function dated(s){if(!s||s.asOf)return s;var o={},k;for(k in s)o[k]=s[k];o.asOf=month();return o;}
+    /* the names and notes of the rules for the screen. null: a saved model without them */
+    function lawInfo(){
+      var L=get('RORUSLaw');if(!L)return null;var items={};
+      L.items.forEach(function(i){items[i.id]=only(i,['name','law','note']);});
+      function list(l,keys){return (l||[]).map(function(x){return only(x,keys);});}
+      return {read:L.read,items:items,gaps:L.gaps||{},soon:list(L.soon,['name','state','when']),maybe:list(L.maybe,['name','who'])};
+    }
     function sources(k,t1,t2,country){
       var US=F.baseline(country)==='US',usc=get('RORUSCalib');
       var out=[],cal=get('RORCalib'),R=get('RORRegion'),Fd=get('RORFraud'),Rd=get('RORRoad'),H=get('RORHealth'),Wk=get('RORWork'),Fi=get('RORFire');
@@ -88,6 +105,7 @@
       if(used('usAir'))push('U.S. EPA AirData');
       if(used('usAirPm')){push('U.S. EPA AirData');push('U.S. EPA Toxics Release Inventory');push('World Health Organization');}
       if(used('usCrime'))push('Federal Bureau of Investigation');
+      if(used('usFines'))push('U.S. Census Bureau');
       if(used('usFraudAge')){push('Federal Trade Commission');push('U.S. Census Bureau');}
       if(used('usRoadAge'))push('National Highway Traffic Safety Administration');
       if(used('usOccJobs')||used('usOccInj')||used('usOccRoad')||used('usHouseJobs'))push('U.S. Bureau of Labor Statistics');
@@ -118,12 +136,13 @@
     return Object.freeze({
       VERSION:F.VERSION,BASE:F.BASE,W:F.W,KR_REGIONS:F.KR_REGIONS,regionList:F.regionList,regionCat:F.regionCat,
       burden:F.burden,shares:F.shares,weights:F.weights,baseline:F.baseline,serverPayload:F.serverPayload,ageBand:F.ageBand,bucket:F.bucket,T:F.T,gradeOf:F.gradeOf,
-      stage1:function(s){return clean(F.stage1(s));},
-      stage2:function(a,b){return clean(F.stage2(a,b));},
+      stage1:function(s){return clean(F.stage1(dated(s)));},
+      stage2:function(a,b){return clean(F.stage2(dated(a),b));},   /* a = the first answers: stage 1 is worked out again with the same month */
+      month:month,lawInfo:lawInfo,
       districtLevel:function(sido,sgg){var d=F.districtEffect(sido,sgg);return d?d.level:'type';},
       worksAt:function(occ){var w=F.workEffect(occ);return !!(w&&w.work);},
       regionYears:function(){var R=get('RORRegion');return R&&R.meta?R.meta.years:null;},
-      s2Tables:F.s2Tables(),
+      s2Tables:F.s2Tables().concat(get('RORUSLaw')?['law']:[]),
       sources:sources,facts:facts
     });
   }

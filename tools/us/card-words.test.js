@@ -22,7 +22,7 @@ test('the share card shows the month of the device, not a fixed month', () => {
 test('the third tile of the share card is the safety rank, not a monthly change nobody counts', () => {
   assert.ok(!page.includes('<div>This month<b>'));
   assert.ok(!/this month’s change|three area names/.test(page));
-  assert.ok(page.includes('<div>Safety rank<b>367</b></div></div>'));
+  assert.ok(page.includes('<div>Safety rank<b>373</b></div></div>'));
   assert.ok(!onboard.includes('thisMonth'));
   assert.ok(onboard.includes("rankTile:'Safety rank'"));
   assert.match(onboard, /row\[2\]\.textContent=/, 'the tile follows the visitor\'s own rank');

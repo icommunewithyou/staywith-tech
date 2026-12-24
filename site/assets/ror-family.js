@@ -57,8 +57,8 @@
   function snapOf(state) {
     var r = state && state.synced ? (state.r2 || state.r1) : null;
     if (!r) return null;
-    var out = {};
-    if (typeof r.idx === 'number' && isFinite(r.idx)) out.score = Math.round(r.idx);
+    var out = {}, total = (r.shared && r.shared.out) || r;   /* without the answers about filing, a Marketplace plan and gasoline (api/engine.js, 2026-12-24) */
+    if (typeof total.idx === 'number' && isFinite(total.idx)) out.score = Math.round(total.idx);
     /* the SNS part of M8 stays on the device: r.shared is the result without SNS steps (api/engine.js, 2026-12-21) */
     var top = r.shared && Array.isArray(r.shared.top) ? r.shared.top : r.top;
     if (Array.isArray(top) && top.length) out.top = top.slice(0, 3);

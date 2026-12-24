@@ -10,7 +10,7 @@ const CSP = require('../csp.js');
 
 const ROOT = path.join(__dirname, '../..');
 const SITE = path.join(ROOT, 'site');
-const file = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const file = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');   /* a Windows copy may hold CRLF */
 const policy = CSP.held(file('Caddyfile')) || '';
 const rules = {};
 policy.split(';').map(s => s.trim()).filter(Boolean).forEach(s => { const parts = s.split(/\s+/); rules[parts[0]] = parts.slice(1); });

@@ -2,7 +2,7 @@
    Everything here runs on this device from its own records; the page part below makes one request (the alerts sent to this device). */
 (function(root,factory){if(typeof module==='object'&&module.exports){module.exports=factory();}else{root.RORWeek=factory();}})(typeof self!=='undefined'?self:this,function(){
   var DAY=86400000,HOUR=3600000;
-  var POINTS_URL='/assets/hotspot-points.js?v=20261223a';   /* this site's points file; '' on a site without one: then no switch and no offer card */
+  var POINTS_URL='/assets/hotspot-points.js?v=20261224a';   /* this site's points file; '' on a site without one: then no switch and no offer card */
   var VISIT_MAX_ACCURACY=100,GEO_OPTS={enableHighAccuracy:true,maximumAge:30000,timeout:60000};
   var HIST_DAYS=400,VISIT_DAYS=90,WEEK_DAYS=7,BASE_MAX_DAYS=60,MAX_CARDS=8,KM_TO_MI=0.621371,MAX_PLACES=3,R_EARTH=6371000,FRESH_DAYS_UNTIL=60,MONTH_DAYS=30;
 
@@ -23,6 +23,7 @@
       moved:'가장 많이 움직인 영역은 {area}',
       reasonAnswers:'답을 바꿨어요',
       reasonVersion:'계산 기준이 새로워졌어요',
+      reasonLaw:'제도가 바뀌는 달이 새로 들어왔어요',
       dateFmt:'{m}월 {d}일',
       riskyTitle:'이번 주 사고 다발 지점 근처를 {n}번 지났어요',
       riskyTitleOne:'이번 주 사고 다발 지점 근처를 {n}번 지났어요',
@@ -71,6 +72,7 @@
       moved:'Biggest move: {area}',
       reasonAnswers:'You changed your answers',
       reasonVersion:'The calculation was updated',
+      reasonLaw:'A month with different rules came into view',
       dateFmt:'{m} {d}',
       riskyTitle:'Near a crash hotspot {n} times this week',
       riskyTitleOne:'Near a crash hotspot {n} time this week',
@@ -131,7 +133,9 @@
     return ('00000000'+(h>>>0).toString(16)).slice(-8);
   }
   function dayEntry(r,fp,day){
-    return {d:day,v:Math.round(Number(r.idx)*10)/10,m:r.mi,st:r.stage||1,ver:String(r.version||''),fp:fp};
+    var e={d:day,v:Math.round(Number(r.idx)*10)/10,m:r.mi,st:r.stage||1,ver:String(r.version||''),fp:fp};
+    if(r.law&&r.law.asOf)e.lm=r.law.asOf;   /* the month the rule changes were counted from; their amounts are not kept */
+    return e;
   }
   function addDay(hist,entry){
     var out=(hist||[]).filter(function(x){return x.d!==entry.d;}).concat([entry]);
@@ -166,6 +170,7 @@
     if(area)parts.push(fill(w.moved,{area:w.area[area]}));
     if(base.fp!==last.fp)parts.push(w.reasonAnswers);
     else if(base.ver!==last.ver)parts.push(w.reasonVersion);
+    else if(area==='M9'&&base.lm&&last.lm&&base.lm!==last.lm)parts.push(w.reasonLaw);
     return {k:w.k.index,v:one(last.v),t:fill(diff>0?w.up:w.down,{n:one(Math.abs(diff))}),d:parts.join(' · ')};
   }
 

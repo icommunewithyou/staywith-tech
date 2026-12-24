@@ -10,6 +10,7 @@
    - self-rated health: CDC BRFSS 2023 (Excellent 20 · Very good 32 · Good 31 · Fair 13 · Poor 4) */
 const fs = require('fs'), path = require('path');
 const E = require('../../api/engine.js');
+const RANK_MONTH = '2027-01';   /* the month the rule changes of the Legal area are counted from: fixed, so the same run gives the same table */
 const REG = require('../../site/assets/us/regions.json');
 
 function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -57,7 +58,7 @@ function person(){
   }
   const yrs = Math.max(0, age-22);
   const s = { age, sex: R()<.5?'m':'f', occ, hours, house: pickW(W_HOUSE), income: Math.round(income),
-    health: pickW(W_HEALTH.map((w,i)=> i<2 ? w*(1-band*.06) : w*(1+band*.06))), housing: R()<OWN[band] ? 0 : 3, country:'US', fx:1,
+    health: pickW(W_HEALTH.map((w,i)=> i<2 ? w*(1-band*.06) : w*(1+band*.06))), housing: R()<OWN[band] ? 0 : 3, country:'US', fx:1, asOf: RANK_MONTH,
     assets: { dep: Math.round(logn(2000+900*yrs, 1.1)), stock: R()<.55 ? Math.round(logn(15000, 1.3)) : 0,
       deriv: R()<.03 ? Math.round(logn(5000,1)) : 0, coin: R()<.15 ? Math.round(logn(2000,1.2)) : 0 } };
   const row = ROWS[pickW(W_FIPS)];

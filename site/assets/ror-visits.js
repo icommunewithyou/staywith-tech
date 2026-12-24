@@ -73,9 +73,11 @@
        sent); any other answer goes without a place: staywith.tech takes no Korean address (2026-12-08) */
     var us = s1.us && typeof s1.us === 'object' ? s1.us : null;
     /* the SNS part of M8 stays on the device: r.shared holds the area indices without SNS steps (api/engine.js,
-       2026-12-21); the overall index is the device's own */
+       2026-12-21); the overall index is the device's own, unless answers about filing, a Marketplace plan or gasoline are
+       in it: then r.shared.out is the one without them (2026-12-24) */
     var mi = r.shared && r.shared.mi ? r.shared.mi : r.mi;
-    var g = { country: s1.country || 'KR', region: us ? String(us.st || '') : '', age: age, idx: r.idx, mi: mi };
+    var total = (r.shared && r.shared.out) || r;
+    var g = { country: s1.country || 'KR', region: us ? String(us.st || '') : '', age: age, idx: total.idx, mi: mi };
     if (us && us.fips) g.district = String(us.fips);
     return g;
   }

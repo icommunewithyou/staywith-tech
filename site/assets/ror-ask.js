@@ -33,8 +33,21 @@
   /* a step worth +v points multiplies its area's expected loss by 2^(-v/100): the same rule the risk detail uses */
   function lossPct(v) { return Math.round((Math.pow(2, -v / 100) - 1) * 100); }
   /* the steps that raised ('up') or lowered ('down') an area most, from the engine's record of how it got there */
+  /* the rule changes are counted in the first stage and again in the second, under one name: one reason, their sum. They
+     alone can pass 0 points, where the index stops, so it is what they did to the index (as in ror-risk.js) */
+  function oneLaw(steps) {
+    var law = 0, rest = 0, based = false, out = [];
+    steps.forEach(function (s) {
+      if (s && (s.f === 'law' || s.f === 'law2')) { law += num(s.v); return; }
+      if (s) { rest += num(s.v); based = based || s.f === 'base'; }
+      out.push(s);
+    });
+    if (!law) return out;
+    return out.concat({ f: 'law', v: based ? onScale(rest + law) - onScale(rest) : law });
+  }
+  function onScale(p) { return Math.max(0, Math.min(1000, p)); }
   function drivers(r, k, direction, count) {
-    var steps = ((r && r.trace && r.trace[k]) || []).concat((r && r.trace2 && r.trace2[k]) || []);
+    var steps = oneLaw(((r && r.trace && r.trace[k]) || []).concat((r && r.trace2 && r.trace2[k]) || []));
     return steps.filter(function (s) { return s && s.f !== 'base' && typeof s.v === 'number' && isFinite(s.v); })
       .map(function (s) { return { f: s.f, x: s.x, v: s.v, pct: lossPct(s.v) }; })
       .filter(function (s) { return direction === 'up' ? s.pct >= MIN_PCT : s.pct <= -MIN_PCT; })

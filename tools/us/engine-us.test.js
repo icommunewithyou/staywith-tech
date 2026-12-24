@@ -15,7 +15,9 @@ const step = (r, mod, f) => r.trace[mod].find(s => s.f === f);
 
 test('a county at the U.S. average changes nothing', () => {
   const avg = E.stage1({ ...base, us: us({ d: 1, dl: 'county', u: 3.6, j: 1, jl: 'county', h: NAT, hl: 'county' }) });
-  assert.deepEqual({ ...avg.m, M6: 0 }, { ...E.stage1(base).m, M6: 0 });   /* M6 differs only by the location-type guess used without a county */
+  /* M6 differs only by the location-type guess used without a county, M9 only by the state's fines (us-legal.test.js) */
+  assert.deepEqual({ ...avg.m, M6: 0, M9: 0 }, { ...E.stage1(base).m, M6: 0, M9: 0 });
+  assert.deepEqual(avg.trace.M9.map(x => x.f).filter(f => f !== 'usFines'), E.stage1(base).trace.M9.map(x => x.f));
 });
 
 test('more disaster loss lowers the Disaster score, less raises it', () => {

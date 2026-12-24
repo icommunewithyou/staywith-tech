@@ -60,6 +60,7 @@
     district:function(x){return '사는 곳 · '+x.sido+(x.level==='district'?' '+x.sgg:' (시·도 평균)');},
     regionType:function(x){return '사는 곳 유형 · '+['서울','수도권 시·구','광역시·세종·특례시','도의 시','군'][x.cat];},
     usHazard:function(x){return '자연재난 피해 · '+usWhere(x);},usJobs:function(x){return '지역 실업률'+(x.u?' '+x.u+'%':'')+' · '+usWhere(x);},
+    usFines:function(x){return '사는 주 · 벌금과 수수료 · '+(x.st||'');},law:function(){return '앞으로 1년의 제도 변화';},law2:function(){return '앞으로 1년의 제도 변화';},
     usHealth:function(x){return '지역 만성질환 비율 · '+usWhere(x);},usMind:function(x){return '지역 우울 비율 · '+usWhere(x);},usAir:function(x){return '지역 대기질 · '+usWhere(x)+usAirNote(x);},usAirPm:function(x){return '지역 초미세먼지 · '+usWhere(x)+usPmNote(x);},usCrime:function(x){return '지역 재산범죄 · '+usWhere(x);},usFraudAge:function(x){return '사기 피해 · '+usStage(x);},usRoadAge:function(x){return '교통사고 피해 · '+usStage(x);},
     usOccJobs:function(x){return '하는 일 · 직업별 실업률 · '+opt(2,x.occ);},usOccInj:function(x){return '하는 일 · 일터 부상 · '+opt(2,x.occ)+(x.work?'':' · 일터 사고 없음');},usMedAge:function(x){return (x.sex?'나이·성별':'나이')+' · 의료비 본인부담 · '+usStage(x)+(x.sex?' '+(x.sex==='f'?'여성':'남성'):'');},usAlone:function(x){return x.alone?'혼자 사는 경우 · 우울감 통계':'함께 사는 경우 · 우울감 통계';},
     usOccRoad:function(x){return '하는 일 · 업무 중 도로 사고 · '+opt(2,x.occ)+(x.work?'':' · 업무 운전 없음');},usOccMind:function(x){return '하는 일 · 직업별 정신건강 · '+opt(2,x.occ);},usHouseJobs:function(x){return x.spouse?'배우자·파트너와 함께 사는 경우 · 실업률':'배우자·파트너와 함께 살지 않는 경우 · 실업률';},usSelfHealth:function(x){return '요즘 건강 · 의료비 본인부담 · '+opt(5,x.level);},usFraudSex:function(x){return '성별 · 금융사기 피해 · '+(x.sex==='f'?'여성':'남성');},usAccAge:function(x){return (x.sex?'나이·성별':'나이')+' · 사고 부상 비용 · '+usStage(x)+(x.sex?' '+(x.sex==='f'?'여성':'남성'):'');},
@@ -127,6 +128,7 @@
     district:function(x){return 'Location · '+x.sido+(x.level==='district'?' '+x.sgg:' (regional average)');},
     regionType:function(x){return 'Location type · '+opt(1,x.cat);},
     usHazard:function(x){return 'Natural-disaster losses · '+usWhere(x);},usJobs:function(x){return 'Local unemployment'+(x.u?' '+x.u+'%':'')+' · '+usWhere(x);},
+    usFines:function(x){return 'Fines and forfeits in your state · '+(x.st||'');},law:function(){return 'Rule changes over the next year';},law2:function(){return 'Rule changes, with your Stage 2 answers';},
     usHealth:function(x){return 'Local chronic-illness rates · '+usWhere(x);},usMind:function(x){return 'Local depression rates · '+usWhere(x);},usAir:function(x){return 'Local air quality · '+usWhere(x)+usAirNote(x);},usAirPm:function(x){return 'Local fine particles · '+usWhere(x)+usPmNote(x);},usCrime:function(x){return 'Local property crime · '+usWhere(x);},usFraudAge:function(x){return 'Fraud losses · '+usStage(x);},usRoadAge:function(x){return 'Traffic injuries · '+usStage(x);},
     usOccJobs:function(x){return 'Work · unemployment in this type of work · '+opt(2,x.occ);},usOccInj:function(x){return 'Work · on-the-job injuries · '+opt(2,x.occ)+(x.work?'':' · no on-the-job risk');},usMedAge:function(x){return 'Out-of-pocket medical costs · '+(x.sex?(x.sex==='f'?'women, ':'men, '):'')+usStage(x);},usAlone:function(x){return x.alone?'Living alone · feelings of depression':'Living with others · feelings of depression';},
     usOccRoad:function(x){return 'Work · road injuries on the job · '+opt(2,x.occ)+(x.work?'':' · no driving for work');},usOccMind:function(x){return 'Work · mental health in this type of work · '+opt(2,x.occ);},usHouseJobs:function(x){return x.spouse?'Living with a spouse or partner · unemployment':'Not living with a spouse or partner · unemployment';},usSelfHealth:function(x){return 'Self-rated health · out-of-pocket medical costs · '+opt(5,x.level);},usFraudSex:function(x){return 'Financial fraud · '+(x.sex==='f'?'women':'men');},usAccAge:function(x){return 'Injury costs · '+(x.sex?(x.sex==='f'?'women, ':'men, '):'')+usStage(x);},
@@ -140,6 +142,7 @@
       suicide:'Reflects mental-health statistics for your age and sex.',district:'Reflects your area\'s safety statistics (traffic, fire, crime and more).',regionType:'No district-level statistics here, so we use the location type instead.',
       usChronic:'Compares what adults with none or one, or with two or more, treated chronic conditions pay out of pocket for medical care with everyone in your age group (AHRQ Medical Expenditure Panel Survey, 2014). This takes the place of the self-rated health step above.',usCoverage:'Compares what people with your kind of health coverage pay out of pocket with everyone in your age group (AHRQ Medical Expenditure Panel Survey, 2014; premiums are not counted, and the under-65 figures include children). People without coverage also use less care, so the average hides rare, very large bills.',usWorkClass:'Compares the unemployment rate of private, government or self-employed workers with the U.S. rate (Bureau of Labor Statistics, 2024).',usUI:'Compares the pay you would lose while out of work with and without unemployment insurance: about a quarter of unemployed people draw benefits, and the average benefit is about a third of the average wage (U.S. Department of Labor, 2026).',usTenure:'Compares how often workers with more than ten years at a job lost it within three years with all workers (Farber, NBER, 2007–2009). Shorter lengths of service are published only as a chart, so they get no adjustment. Approximate.',usPriorCrash:'Compares crashes over the next three years for drivers with your number of crashes in the last three years with all drivers (California DMV, a 1% sample of California drivers, 1993–1998).',usCarIns:'Insurers pay a little over half of the economic cost of crashes (NHTSA, 2019), and about one driver in seven is uninsured (Insurance Research Council, 2023). This compares the part an insurer would not pay for you with the average driver. Approximate.',usCredit:'Compares how much card debt is 30 or more days past due at your credit score with all borrowers (Federal Reserve, 2023). How much weight this gets in Money (a quarter) is set by us, not a statistic. Approximate.',
       usHazard:'Compares your county’s expected yearly disaster damage per resident with the U.S. average. Rare but costly events, such as a major earthquake or hurricane, are counted as a yearly average.',usJobs:'Compares your county’s unemployment rate with the U.S. average.',usOccJobs:'Compares the unemployment rate in your type of work (Bureau of Labor Statistics, 2024) with the U.S. rate. Which occupation groups stand for each answer is our own matching.',usOccInj:'Compares how often people in your type of work miss work or are put on restricted duty after an injury (Bureau of Labor Statistics, 2023–2024, private industry) with the average adult. Self-employed and government workers are counted at the rate for all occupations.',usMedAge:'Compares what people of your age group and sex pay out of pocket for medical care (CMS National Health Expenditure data, 2020) with all adults.',usFraudSex:'Compares the share of adults of your sex who experienced financial fraud (Bureau of Justice Statistics, 2017) with all adults. It counts people, not dollars, and applies to the fraud part of crime losses.',usAccAge:'Compares the cost per person of unintentional injuries other than transportation (medical care and lost work; CDC WISQARS, 2024) for people of your life stage and sex with everyone aged 20 and over. It applies to the part of injury costs that is not from work; the work part follows your type of work.',usOccRoad:'Compares how often people in your type of work miss work after a road injury on the job (Bureau of Labor Statistics, 2023–2024) with the average adult. It counts only for the share of road deaths that happen at work.',usOccMind:'Compares how many workers in your type of work have been diagnosed with depression or report frequent mental distress (National Institute for Occupational Safety and Health, 2015–2019, 37 states) with all workers. For the self-employed and for people who are not working, the figures come from a survey by employment status (CDC BRFSS, 2024).',usHouseJobs:'Compares the unemployment rate of married people living with their spouse, or of everyone else (Bureau of Labor Statistics, 2024), with the U.S. rate. The statistic is by marital status; counting unmarried partners with spouses is our own matching.',usSelfHealth:'Compares what people who rate their health the way you do pay out of pocket for medical care (Agency for Healthcare Research and Quality, MEPS 2022) with everyone. It is counted at half weight, an assumption, because age is already counted separately.',usAlone:'Compares how many adults who live alone, or with others, report feelings of depression (National Center for Health Statistics, 2021) with all adults.',
+      usFines:'Compares what state and local governments in your state collect in fines and forfeits per person with the U.S. figure.',law:'What new tax, premium and payroll rules cost you over the next 12 months compared with a year earlier.',law2:'Worked out again with your Stage 2 answers. This is the difference from the Stage 1 amount.',
       usHealth:'Compares diabetes, high blood pressure and heart disease rates in your county with the U.S. average.',usMind:'Compares depression and poor-mental-health rates in your county with the U.S. average.',usFraudAge:'Compares fraud losses reported to the FTC (2024) by people at your life stage with all adults. The FTC publishes ten-year age groups, so the figure for your stage is an estimate.',usRoadAge:'Compares the cost of traffic deaths and injuries at your life stage with the U.S. average (NHTSA, 2023).',usCrime:'Compares property crime reported to police in your county (FBI, 2024) with the U.S. rate. Fraud is not adjusted by area.',usAir:'Compares your county’s typical daily Air Quality Index (EPA, 2022–2024) with the U.S. value. The effect is kept small, and counties without air monitors get none.',usAirPm:'Uses your county’s fine-particle (PM2.5) level (EPA, 2025), a little more where many industrial plants report to EPA, and the WHO estimate of how much it adds to health costs. Counties without a monitor use their state’s level.',
       hazard:'Reflects fire and natural-disaster losses in your area.',disaster:'Reflects natural-disaster losses in your area.',court:'Reflects lawsuit statistics for your court district.',
       fraud:'Reflects phone-scam losses for your age group and area.',roadAge:'Reflects traffic-injury statistics for your age group.',medCost:'Reflects the level of medical spending in your area.',
@@ -164,7 +167,12 @@
   };
   /* which stage-1 answers can move each area */
   var MOVES={M1:['age','sex','region','health'],M2:['age','sex','region','occ'],M3:['age','region','occ'],M4:['occ','house','income','assets','housing'],
-             M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['age','sex','region','occ','hours','house'],M9:['region']};
+             M5:['housing'],M6:['sex','region','age'],M7:['region'],M8:['age','sex','region','occ','hours','house'],M9:['region','age','occ','income']};
+  /* the rule changes (law, law2) alone can take an area past 0 points, where the index stops. `at` = the points before the
+     step: what is shown is what it did to the index. 0: it did nothing, and is no line */
+  function isLaw(s){return s.f==='law'||s.f==='law2';}
+  function onScale(p){return Math.max(0,Math.min(1000,p));}
+  function moved(s,at){return isLaw(s)?onScale(at+s.v)-onScale(at):s.v;}
 
   var css=document.createElement('style');
   css.textContent='.rk-top{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.rk-top div{flex:1 1 120px;background:var(--surface-2,#F6F6F6);border-radius:14px;padding:10px 12px}'+
@@ -236,6 +244,18 @@
 
   /* the Korean-only reference sections (non-covered care, crash intersections, highway weather, floods, courts by 시·도)
      are not on staywith.tech: it takes no Korean address (2026-12-08) */
+  /* each rule change with its amount, month and law (ror-law.js). Without that file, or with an older saved model that has
+     no rules, the screen goes on as it was */
+  function lawSection(body,r,st){
+    var U=window.RORLawUI,info=U&&U.section&&E.lawInfo?E.lawInfo():null;
+    if(info)U.section(body,r,info,{el:el,s1:st.s1,openForm:lawForm,openPlace:R.openOnboard});
+  }
+  /* the second-stage form, with the group of these questions in view */
+  function lawForm(){
+    _.open(function(m){m.appendChild(el('div','ob-body'));_.renderForm(m);});
+    var g=document.querySelector('.ob-grp[data-g="rules"]');if(!g)return;
+    g.scrollIntoView({block:'start'});var x=g.querySelector('input,select');if(x)x.focus({preventScroll:true});
+  }
   function build(k,m){
     var r=_.cur(),st=_.state||{},name=(T.mods&&T.mods[k])||k;
     var share=(r.shares&&r.shares[k])||0,pct=Math.round(share*100);
@@ -264,24 +284,27 @@
       var s1=r.stage===2&&r.m1?fx1(idxAt(r,k,r.m1[k])):score;
       body.appendChild(el('div','rk-h',esc(L.stepsT(name,s1))));
       if(r.stage===2&&r.m1)body.appendChild(el('p','rk-p',esc(L.stepsS2(name,fx1(idxAt(r,k,r.m1[k])),score))));
-      var ol=el('ol','rk-steps');
+      var ol=el('ol','rk-steps'),at=0,lines=0;
       (trace||[{f:'base',v:E.BASE[k]}]).forEach(function(s){
+        var mv=moved(s,at);at+=s.v;if(isLaw(s)&&!mv)return;lines++;
         var label=s.f==='base'?L.base:(L[s.f]?L[s.f](s.x):s.f);
         /* the base line is this area's starting index; every other line is what that step did to the loss */
-        var v=s.f==='base'?fx1(startIdx(r,k)):L.mag(s.v),cls=s.f==='base'||Math.abs(s.v)<2?'':(s.v<0?' dn':' up');
+        var v=s.f==='base'?fx1(startIdx(r,k)):L.mag(mv),cls=s.f==='base'||Math.abs(mv)<2?'':(mv<0?' dn':' up');
         var d=detail(k,s);
         ol.appendChild(el('li','','<b>'+esc(label)+'</b><span class="v'+cls+'">'+esc(v)+'</span>'+(d?'<small>'+esc(d)+'</small>':'')));
       });
       var t2=r.stage===2&&r.trace2&&r.trace2[k];
+      if(t2)t2=t2.map(function(s){var mv=moved(s,at);at+=s.v;return {f:s.f,x:s.x,v:mv};}).filter(function(s){return !isLaw(s)||s.v;});
       if(t2&&t2.length){ol.appendChild(el('li','sum','<b>'+esc(L.s2T)+'</b><span class="v"></span>'));
         t2.forEach(function(s){var S2=R._.T.s2Lbl||{},lb=L[s.f]?L[s.f](s.x||{}):S2[s.f]?S2[s.f](s.x||{}):s.f,d2=detail(k,s);ol.appendChild(el('li','','<b>'+esc(lb)+'</b><span class="v'+(Math.abs(s.v)<2?'':s.v<0?' dn':' up')+'">'+esc(L.mag(s.v))+'</span>'+(d2?'<small>'+esc(d2)+'</small>':'')));});}
       else if(r.stage===2&&r.m1){var dv=r.m[k]-r.m1[k];if(dv)ol.appendChild(el('li','','<b>'+esc(L.s2adj)+'</b><span class="v'+(Math.abs(dv)<2?'':dv<0?' dn':' up')+'">'+esc(L.mag(dv))+'</span>'));}
       ol.appendChild(el('li','sum','<b>'+esc(L.total)+'</b><span class="v">'+score+'</span>'));
       body.appendChild(ol);
-      if(!trace||trace.length<2)body.appendChild(el('p','rk-p',esc(L.none)));
+      if((!trace||lines<2)&&!(k==='M9'&&r.law))body.appendChild(el('p','rk-p',esc(L.none)));
     }
 
 
+    if(k==='M9'&&r.stage)lawSection(body,r,st);
     if(k==='M8'&&window.RORMind&&window.RORMind.card)window.RORMind.card(body);   /* my social media records (ror-mind-ui.js) */
 
     var ab=window.RORActions?window.RORActions.areaBlock(k):null;if(ab)body.appendChild(ab);

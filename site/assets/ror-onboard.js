@@ -15,7 +15,7 @@
      (U.S.: staywith tools/scale/population.js, county-weighted; KR: rorlabs-ai 배포/tools/scale/population.js; seed 20261203). Not real users. The table is the index at every 1% of that
      population; rank 1 is the safest. Regenerate it whenever the engine scale changes. */
   var RANK_Q=KO?[63,74.1,75.9,77.1,78.2,79,79.8,80.5,81.2,81.8,82.4,83,83.5,84.1,84.7,85.2,85.8,86.3,86.8,87.4,87.9,88.4,89,89.6,90.1,90.7,91.2,91.8,92.4,93,93.7,94.3,95,95.6,96.3,97,97.7,98.4,99.1,99.8,100.6,101.4,102.2,103.1,104,105,106.1,107.2,108.3,109.5,110.8,112,113.4,114.7,116,117.2,118.4,119.7,120.9,122.2,123.4,124.6,125.9,127.2,128.5,129.9,131.5,133.2,134.9,136.7,138.6,140.4,142.2,144.2,146.3,148.4,150.4,152.6,154.8,157.1,159.4,161.9,164.4,167.2,170.4,173.9,177.8,181.8,186.1,191.2,197,203.9,212,221.6,233.5,249.2,268.9,297.9,346,441.8,896.5]
-    :[69.4,80.1,82.7,84.5,86,87.2,88.4,89.4,90.4,91.4,92.3,93.2,94.1,94.9,95.8,96.7,97.4,98.3,99.1,99.9,100.7,101.4,102.2,102.9,103.7,104.4,105.1,105.8,106.5,107.2,107.9,108.6,109.3,110,110.7,111.4,112.1,112.9,113.6,114.3,115.1,115.9,116.8,117.6,118.4,119.3,120.2,121.1,122,123,124,125,126,127,128.2,129.3,130.5,131.7,132.8,134,135.3,136.6,138,139.3,140.7,142.2,143.6,145.1,146.7,148.3,149.9,151.6,153.2,155,156.7,158.6,160.6,162.5,164.5,166.8,168.9,171.3,173.7,176.3,179.1,182.1,185.4,189.1,193.1,197.9,202.9,208.8,216.5,225.3,236.8,252.1,272.1,300.2,348.4,447.7,1129.9];
+    :[71,81.4,83.8,85.6,87.1,88.4,89.6,90.6,91.6,92.5,93.5,94.4,95.2,96.1,97,97.9,98.7,99.5,100.3,101.1,101.9,102.7,103.4,104.2,104.9,105.6,106.4,107,107.7,108.4,109.1,109.8,110.5,111.2,111.9,112.6,113.4,114.1,114.8,115.6,116.4,117.2,118,118.8,119.7,120.6,121.4,122.4,123.3,124.3,125.3,126.4,127.4,128.5,129.6,130.7,132,133.2,134.5,135.7,137.2,138.6,140,141.4,142.9,144.4,145.9,147.4,149.1,150.8,152.6,154.2,156.1,157.9,159.8,161.7,163.7,165.8,168,170.1,172.3,174.6,177.2,179.8,182.6,185.7,188.8,192.5,196.5,201.3,206.2,212.4,219.8,228.6,240.1,254.9,275.2,303.4,351.3,449.9,1134.8];
   function rankOf(idx){var q=RANK_Q,n=q.length-1;if(!(idx>q[0]))return 1;if(idx>=q[n])return 10000;for(var i=1;i<=n;i++){if(idx<q[i]){var f=(i-1+(idx-q[i-1])/(q[i]-q[i-1]))/n;return Math.max(1,Math.min(10000,Math.round(f*10000)));}}return 10000;}
   /* the index is the yearly loss as a share of yearly income, times 1,200: index / 12 = % of yearly income */
   function incPct(r){return (Math.round(r.idx/12*10)/10).toFixed(1);}
@@ -121,7 +121,7 @@
     resNote:'Calculated in this browser. Your answers are not sent to us. An anonymous index record is sent only if you ticked the box to keep it on our server. Eight answers give a wide range; in Stage 2 your own records replace our estimates.',
     apply:'Show it on this page', share:'Make a share card', retry:'Start over', goStage2:'Stage 2 · your full picture',
     s2Title:'Stage 2 · your full risk picture, from all your data', s2Lead:'Your credit, work, banking, health and driving records replace our estimates with facts about you, each compared with published U.S. statistics. Upload files you’ve downloaded from each provider, or type in the numbers you see there.', s2DeviceNote:'<i class="ph ph-lock" aria-hidden="true"></i> Everything you add is stored only on this device. Files and numbers never leave it, and your score is calculated here too.', s2FormLead:'Enter the numbers you see in each provider’s app. They’re stored only on this device.',
-    s2Sources:[['credit','Credit score','credit bureaus · your bank or card app','https://www.annualcreditreport.com/'],['tax','Income & work','tax records · pay stubs','https://www.irs.gov/payments/online-account-for-individuals'],['bank','Accounts & investments','banks · brokerages'],['health','Chronic conditions & health coverage','your insurer’s portal · HealthCare.gov · Medicare.gov',['https://www.healthcare.gov/','https://www.medicare.gov/']],['mobility','Driving record & auto insurance','state DMV · your insurer','https://www.usa.gov/motor-vehicle-services'],['ui','Unemployment insurance','state unemployment office · pay stubs','https://www.dol.gov/general/topic/unemployment-insurance']],
+    s2Sources:[['credit','Credit score','credit bureaus · your bank or card app','https://www.annualcreditreport.com/'],['tax','Income & work','tax records · pay stubs','https://www.irs.gov/payments/online-account-for-individuals'],['bank','Accounts & investments','banks · brokerages'],['health','Chronic conditions & health coverage','your insurer’s portal · HealthCare.gov · Medicare.gov',['https://www.healthcare.gov/','https://www.medicare.gov/']],['mobility','Driving record & auto insurance','state DMV · your insurer','https://www.usa.gov/motor-vehicle-services'],['ui','Unemployment insurance','state unemployment office · pay stubs','https://www.dol.gov/general/topic/unemployment-insurance'],['rules','Taxes and rule changes','last year’s tax return · HealthCare.gov','https://www.irs.gov/individuals/get-transcript']],
     s2Find:'Where to find it', s2Changed:'What changed your number', s2SrcWord:'Source', s2Approx:'approximate', s2Assumed:'weight set by us', s2Loss:'loss', s2Same:'· about the same',
     s2NoWork:'Not working: no work adjustments.', s2NoDrive:'You don’t drive: no driving adjustments.', s2NoTenure:'Years at your job: only 10 years or more has a published figure, so no adjustment.', s2NoClass:'Type of employer: already counted in your Stage 1 answer about your work.',
     s2Cov:{young:[[0,'Private insurance'],[1,'Medicaid or other public only'],[2,'None']],old:[[3,'Medicare only'],[4,'Medicare + private'],[5,'Medicare + Medicaid or other public']]},
@@ -133,8 +133,8 @@
       usPriorCrash:function(x){return (x.n>=3?'3 or more crashes':x.n===1?'1 crash':x.n+' crashes')+' in the last 3 years';},
       usCarIns:function(x){return 'Auto insurance · '+(x.insured?'insured':'none');},
       usCredit:function(x){return 'Credit score '+x.score;},
-      assets2:function(x){return 'Your balances · '+x.months+' months of expenses';},invest2:function(){return 'Your investments · expected yearly loss';}},
-    s2SrcOf:{usChronic:'Agency for Healthcare Research and Quality',usCoverage:'Agency for Healthcare Research and Quality',usWorkClass:'U.S. Bureau of Labor Statistics',usUI:'U.S. Department of Labor',usTenure:'National Bureau of Economic Research',usPriorCrash:'California Department of Motor Vehicles',usCarIns:'National Highway Traffic Safety Administration · Insurance Research Council',usCredit:'Federal Reserve Board'},
+      assets2:function(x){return 'Your balances · '+x.months+' months of expenses';},invest2:function(){return 'Your investments · expected yearly loss';},law2:function(){return 'Rule changes over the next year';}},
+    s2SrcOf:{usChronic:'Agency for Healthcare Research and Quality',usCoverage:'Agency for Healthcare Research and Quality',usWorkClass:'U.S. Bureau of Labor Statistics',usUI:'U.S. Department of Labor',usTenure:'National Bureau of Economic Research',usPriorCrash:'California Department of Motor Vehicles',usCarIns:'National Highway Traffic Safety Administration · Insurance Research Council',usCredit:'Federal Reserve Board',law2:'Official federal and state rules, listed in the Legal area'},
     s2Files:'Download from the provider · my file vault', s2Device:'Calculated on your device (files never leave it; numbers leave only inside a locked copy, if you turned that on)',
     s2Manual:'Enter it manually instead', s2Saved:'Use the numbers saved on this device', s2Need1:'Answer the 8 Stage 1 questions first. Stage 2 builds on them.', s2Start1:'Start Stage 1',
     s2Groups:[
@@ -143,7 +143,8 @@
       {k:'bank',t:'Banking & investments',f:[['deposits','Checking & savings ($)','num','e.g., 30000'],['invest','Investments · stocks, funds, bonds ($)','num','e.g., 15000'],['derivCoin','Options, futures & crypto ($)','num','e.g., 2000']]},
       {k:'health',t:'Health',f:[['chronic2','Chronic conditions being treated','sel',['None or one','Two or more'],'chronic'],['coverage','Health coverage','cov',null,'coverage']]},
       {k:'mobility',t:'Driving',f:[['carCover','Auto insurance','sel',['Yes','No','I don’t drive'],'carIns'],['accidents','Crashes in the past 3 years','num','e.g., 0','priorCrash']]},
-      {k:'ui',t:'Unemployment insurance',f:[['uiCovered','Covered by unemployment insurance','sel',['No','Yes'],'ui']]}
+      {k:'ui',t:'Unemployment insurance',f:[['uiCovered','Covered by unemployment insurance','sel',['No','Yes'],'ui']]},
+      {k:'rules',t:'Taxes and rule changes',f:[['filing','How you file your federal taxes','sel',['Single or married filing separately','Married filing jointly','Head of household'],'law'],['spouseIncome','Spouse’s annual income, if you file jointly ($)','num','0 if none','law'],['market','Marketplace plan with a premium tax credit','sel',['No','Yes'],'law'],['taxSize','People on your tax return','num','e.g., 3','law'],['gasMonth','Gallons of gas you buy a month','num','e.g., 40','law']]}
     ],
     s2Keep:'Save on this device for next time', s2NoConsent:'Not sent to the server · you did not tick the box to keep your index there', s2NotKept:'Your entries were not saved. They are gone when you close this page.', s2Compute:'Get my Stage 2 number', s2Computing:'Calculating…',
     s2ResTitle:'Stage 2 · your number from your own records', s2Vs:'vs. Stage 1', s2Where:{secure:'Calculated on a server that stores nothing, then deleted',local:'Calculated on your device (server unreachable)'},
@@ -235,10 +236,11 @@
   function acctGate(fn){var A=window.RORAccount;if(!A||!CRYPTO)return false;if(A.needRecovery()){A.recoverySetup(fn);return true;}if(state.vault&&state.locked){openUnlock(fn);return true;}if(!A.account()){A.setup(fn,false);return true;}return false;}
 
   /* the sample shown before anyone answers: a real engine run on an average-wage 40-year-old, so it can never
-     drift away from what the engine actually produces. */
+     drift away from what the engine actually produces. It is counted for the month of the rank table (RANK_MONTH in
+     tools/scale/population.js), so its rank, and the numbers written in the page, hold in every month. */
   var EXAMPLE=null;
   function exampleAnswers(){
-    return {age:40,sex:'m',occ:0,house:1,income:4500,health:1,housing:0,country:'US',fx:1,regionCat:1,assets:{dep:12000,stock:6000,deriv:0,coin:0}};
+    return {age:40,sex:'m',occ:0,house:1,income:4500,health:1,housing:0,country:'US',fx:1,regionCat:1,asOf:'2027-01',assets:{dep:12000,stock:6000,deriv:0,coin:0}};
   }
   function example(){
     if(EXAMPLE)return EXAMPLE;
@@ -646,7 +648,7 @@
     var body=m.querySelector('.ob-body');body.innerHTML='';body.className='ob-body';
     body.appendChild(el('div','ob-eb',T.s2Title));body.appendChild(el('p','ob-h',T.s2FormLead));
     T.s2Groups.forEach(function(g){
-      var grp=el('div','ob-grp');grp.appendChild(el('div','gt','<i></i>'+g.t));
+      var grp=el('div','ob-grp');grp.setAttribute('data-g',g.k);grp.appendChild(el('div','gt','<i></i>'+g.t));
       var row=el('div','ob-row');
       g.f.forEach(function(f){if(f[4]&&E.s2Tables&&E.s2Tables.indexOf(f[4])<0)return;   /* no published figure for it: not asked */
         var fd=el('div','ob-field');fd.appendChild(el('div','ob-lbl',f[1]));

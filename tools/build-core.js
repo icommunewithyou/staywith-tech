@@ -1,4 +1,4 @@
-/* ROR Labs — builds the on-device core: web-src/ror-core.js + api/engine.js (inlined at @ENGINE@) → site/assets/ror-core.js.
+/* ROR Labs — builds the on-device core: web-src/ror-core.js + api/us/law-calc.js and api/engine.js (inlined at @ENGINE@) → site/assets/ror-core.js.
    Same options as the original build (RORLabs_ai/배포/tools/build-public.js).
    Run:  node tools/build-core.js            obfuscated, for deployment
          TEST=1 node tools/build-core.js     readable, local debugging only (never deploy it)
@@ -14,7 +14,7 @@ const core = read('web-src/ror-core.js');
 /* without the Korean region list: staywith.tech sends no Korean address (tools/core-engine.js) */
 const engine = browserEngine(read('api/engine.js'));
 if (!core.includes('/*@ENGINE@*/')) throw new Error('ror-core.js has no @ENGINE@ mark');
-const src = core.replace('/*@ENGINE@*/', () => engine);
+const src = core.replace('/*@ENGINE@*/', () => read('api/us/law-calc.js') + '\n' + engine);   /* the law calculation first: the engine asks for it by name */
 
 const OPTIONS = {
   target: 'browser', compact: true, simplify: true,
