@@ -22,7 +22,7 @@ const DROP = {
   RORHealth: ['meta.built', 'meta.rateByAge'],
   RORWork: ['meta.built', 'hours.dep', 'hours.anx', 'hours.depWork', 'hours.anxWork', 'hours.depAll', 'hours.anxAll'],
   RORFire: ['meta.built'],
-  RORUSCalib: ['meta.built', 'meta.incomeSource', 'meta.adults', 'meta.age.fraud.sources', 'meta.age.road.sources', 'meta.invest.sources', 'meta.person.sources', 'meta.stage2.sources', 'L.*.source', 'L.*.checked', 'L.*.parts', 'L.*.note', 'L.*.usd', 'meta.legal.source'],   /* the site shows L.*.agency */
+  RORUSCalib: ['meta.built', 'meta.incomeSource', 'meta.adults', 'meta.age.fraud.sources', 'meta.age.road.sources', 'meta.invest.sources', 'meta.person.sources', 'meta.stage2.sources', 'L.*.source', 'L.*.checked', 'L.*.parts', 'L.*.note', 'L.*.usd', 'meta.legal.source', 'meta.macro.sources'],   /* the site shows L.*.agency */
   RORUSLaw: ['series.*.*.ref', 'states.*.*.*.ref', 'states.*.pay.*.steps.*.ref'],
 };
 /* citations leave the server as agency names only (no table ids, figures, assumptions or reports) */

@@ -46,12 +46,12 @@
     court:['sido','part'],fraud:['band','agency'],roadAge:['from','to'],usFraudAge:['from','to'],usRoadAge:['from','to'],usOccJobs:['occ'],usOccInj:['occ','work'],usMedAge:['from','to','sex'],usAlone:['alone'],usOccRoad:['occ','work'],usOccMind:['occ'],usHouseJobs:['spouse'],usSelfHealth:['level'],usAccAge:['from','to','sex'],usFraudSex:['sex'],medCost:['level','sgg'],occInj:['occ','work'],hours:['band'],
     usFines:['st'],law:[],law2:[],   /* the errors are the engine's own; the amounts are in r.law */
     usHazard:['name','st','level'],usJobs:['name','st','level','u'],usHealth:['name','st','level'],usMind:['name','st','level'],usAir:['name','st','level','am','ab'],usAirPm:['name','st','level','pm','dpm'],usCrime:['name','st','level'],
-    income:['income','p','st'],assets:['months','risky'],tenure:['i','p'],invest:['loss','us'],
+    income:['income','p','st'],assets:['months','risky'],tenure:['i','p'],invest:['loss','us'],macro:['loss'],macro2:['loss'],
     assets2:['months'],invest2:['loss','us'],credit:['score'],dsr:['dsr'],debt:['ratio'],jobType:['jt'],jobYears:['years'],visits:['n'],chronic:['c'],
     pension:['monthly'],driving:['score'],accidents:['n'],steps:['n'],screen:['h'],
     usChronic:['c','year'],usCoverage:['kind','year'],usWorkClass:['wc','year'],usUI:['covered','year'],usTenure:['years','year','approx'],usPriorCrash:['n','year'],usCarIns:['insured','year','approx'],usCredit:['score','year','approx','assumed'],
     snsUse:['change','own','over'],snsNight:['change','own','over'],snsHarsh:['change','own'],snsBurden:['change','own'],snsCare:['change','own'],snsWidth:['change','own']};   /* own: from the person's own record, not a public statistic */
-  var KEEP=['cal','stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','filled','fields','shared','law'];   /* shared = the result without SNS steps: what leaves the device (api/engine.js serverPayload) */
+  var KEEP=['cal','stage','m','mi','idx','idxLo','idxHi','grade','band','el','elLo','elHi','elMonths','A','T','top','best','shares','version','months','risky','region','stage1Idx','m1','dsr','filled','fields','shared','law','macro'];   /* shared = the result without SNS steps: what leaves the device (api/engine.js serverPayload) */
   function step(s){
     var a=SHOW[s.f],x=s.x,o;
     if(a===1)o=x;
@@ -80,6 +80,8 @@
       function list(l,keys){return (l||[]).map(function(x){return only(x,keys);});}
       return {read:L.read,items:items,gaps:L.gaps||{},soon:list(L.soon,['name','state','when']),maybe:list(L.maybe,['name','who'])};
     }
+    /* the dollar and loan rate table: not in a model saved before it */
+    function hasMacro(){var c=get('RORUSCalib');return !!(c&&c.meta&&c.meta.macro);}
     function sources(k,t1,t2,country){
       var US=F.baseline(country)==='US',usc=get('RORUSCalib');
       var out=[],cal=get('RORCalib'),R=get('RORRegion'),Fd=get('RORFraud'),Rd=get('RORRoad'),H=get('RORHealth'),Wk=get('RORWork'),Fi=get('RORFire');
@@ -122,6 +124,7 @@
       if(used2('usPriorCrash'))push('California Department of Motor Vehicles');
       if(used2('usCarIns')){push('National Highway Traffic Safety Administration');push('Insurance Research Council');}
       if(used2('usCredit'))push('Board of Governors of the Federal Reserve System');
+      if(US&&k==='M4'&&hasMacro()){push('Board of Governors of the Federal Reserve System');push('Federal Reserve Bank of Boston');push('U.S. Bureau of Labor Statistics');}
       if((t1||[]).concat(t2||[]).some(function(s){return s&&s.f==='income'&&s.x&&s.x.p;}))push('U.S. Bureau of Economic Analysis');
       return out;
     }
@@ -142,7 +145,7 @@
       districtLevel:function(sido,sgg){var d=F.districtEffect(sido,sgg);return d?d.level:'type';},
       worksAt:function(occ){var w=F.workEffect(occ);return !!(w&&w.work);},
       regionYears:function(){var R=get('RORRegion');return R&&R.meta?R.meta.years:null;},
-      s2Tables:F.s2Tables().concat(get('RORUSLaw')?['law']:[]),
+      s2Tables:F.s2Tables().concat(get('RORUSLaw')?['law']:[]).concat(hasMacro()?['macro']:[]),
       sources:sources,facts:facts
     });
   }

@@ -12,7 +12,7 @@
   else root.ROREngine = factory(function (g) { return root[g] || null; });
 })(typeof self !== 'undefined' ? self : this, function (get) {
   'use strict';
-  var VERSION = '3.4.0';   /* 3.3.0 + U.S. fines and forfeits in the M9 base, and the rule changes of the next 12 months (docs/specs/2026-12-24-us-law-index-design.md) */
+  var VERSION = '3.5.0';   /* 3.4.0 + what a weaker dollar and higher loan rates cost, in M4 (docs/specs/2026-12-25-us-macro-design.md) */
   /* calibration (tools/build-calibration.js): national loss per adult for each area → weights W and the average loss
      rate C. Without it the engine falls back to the old hand-set starting points. */
   var CAL = get('RORCalib', 'calib-data.js');
@@ -212,7 +212,7 @@
 
   /* ---- uncertainty: every step carries a relative error (data-driven steps less, hand-set tables more), every area
      carries the error of its national calibration; the band is 1.96 × the share-weighted combination. */
-  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3, usFines: .4, usHazard: .35, usJobs: .4, usHealth: .4, usMind: .4, usAir: .3, usAirPm: .35, usCrime: .35, usFraudAge: .35, usRoadAge: .3, usOccJobs: .3, usOccInj: .3, usMedAge: .25, usAlone: .4, usOccRoad: .35, usOccMind: .4, usHouseJobs: .35, usSelfHealth: .3, usAccAge: .3, usFraudSex: .4,
+  var REL = { hazard: .35, district: .25, fraud: .25, roadAge: .25, medCost: .3, occInj: .3, hours: .35, medAge: .25, suicide: .3, tenure: .35, disaster: .35, court: .4, invest: .3, usFines: .4, usHazard: .35, usJobs: .4, usHealth: .4, usMind: .4, usAir: .3, usAirPm: .35, usCrime: .35, usFraudAge: .35, usRoadAge: .3, usOccJobs: .3, usOccInj: .3, usMedAge: .25, usAlone: .4, usOccRoad: .35, usOccMind: .4, usHouseJobs: .35, usSelfHealth: .3, usAccAge: .3, usFraudSex: .4, macro: .35, macro2: .35,
     usChronic: .35, usCoverage: .35, usWorkClass: .35, usUI: .35, usPriorCrash: .35, usCarIns: .45, usTenure: .45, usCredit: .45 };   /* the last line: U.S. Stage 2 steps, the approximate ones wider */
   function ownErr(s) { return s.x && typeof s.x.err === 'number' ? s.x.err : null; }   /* a step that adds an amount (law, law2) carries its error in points */
   function bandOf(tr, sh, tr2, K) {
@@ -442,6 +442,27 @@
     if (!G || !(G.s > 0 && G.s < 1) || !G.st || !st || !Object.prototype.hasOwnProperty.call(G.st, st)) return null;
     return usStep({ s: G.s, clip: [.25, 4] }, usNum(G.st[st]), { name: null, st: st }, 'state');
   }
+  /* a weaker dollar (dearer goods) and dearer loans, in dollars over the next year (us/calib-data.js meta.macro,
+     tools/us/us-macro.js): own spending and own variable-rate debt × what they cost on average since 2000, counting only the
+     rises. Added to M4 like the investments. floatLoan = the Stage 2 answer in dollars; without it the usual debt of the age
+     and the kind of home, by income. */
+  function macroEffect(s, floatLoan, A) {
+    var X = USC && USC.meta && USC.meta.macro; if (!X || !X.dollar || !X.loan || !X.debt || !X.spend) return null;
+    var debt = numberOf(floatLoan), own = debt != null && debt >= 0, D = X.debt;
+    var spend = Math.round(A * lerp(X.spend, A / USC.meta.Yref));
+    debt = Math.round(own ? debt : A * D.all * band(D.age, +s.age || 40)[1] * (+s.housing ? D.rent : D.own));
+    var dollar = { spend: spend, loss: Math.round(spend * X.dollar.rate), worst: Math.round(spend * X.dollar.worst), from: X.dollar.worstFrom };
+    var loan = { debt: debt, own: own, loss: Math.round(debt * X.loan.rate), worst: Math.round(debt * X.loan.worst), from: X.loan.worstFrom };
+    return { loss: dollar.loss + loan.loss, dollar: dollar, loan: loan, since: X.from, to: X.to };
+  }
+  /* the same with the Stage 2 answers, after the linked balances: those take the first stage's investments out as a factor,
+     which would shrink an amount added before. Shares of income, as that may have changed too */
+  function macroAgain(s1, s2, r1s, A, m, add) {
+    var was = r1s.macro, e = was && macroEffect(s1, s2.floatLoan, A); if (!e) return was;
+    var more = e.loss / A - was.loss / r1s.A;
+    if (Math.abs(more) > 1e-9) add('M4', pts(Math.max(.01, 1 + more / usLoss('M4', m.M4))), 'macro2', { loss: e.loss });
+    return e;
+  }
   /* Rule changes: what the next 12 months of enacted U.S. rules cost this person more than a year earlier (us/law-calc.js on
      the table us/law-data.js, dollars). Added to M9's own loss like the investments to M4, but not capped: the area's floor
      of 0 points is the limit, and law.items keep the real amounts. A total below zero counts as zero. Nothing without a
@@ -452,13 +473,13 @@
     if (!s.asOf || !LAW || !LAW_CALC) return null;
     var own = {}, k; for (k in a) own[k] = numberOf(a[k]);
     var c = LAW_CALC.compute(LAW, { age: numberOf(s.age), occ: numberOf(s.occ), monthly: monthly, st: s.us && typeof s.us === 'object' ? usText(s.us.st, 2) : null, a: own }, s.asOf);
-    var used = Math.max(0, c.sum), l9 = usLoss9(m9);
+    var used = Math.max(0, c.sum), l9 = usLoss('M9', m9);
     return { v: used ? pts(1 + used / (l9 * A)) : 0, used: used, change: c };
   }
-  function usLoss9(m9) { return USCAL.C * USCAL.W.M9 * Math.pow(2, (500 - m9) / 100); }
+  function usLoss(area, points) { return USCAL.C * USCAL.W[area] * Math.pow(2, (500 - points) / 100); }   /* yearly loss of an area as a share of income */
   /* the points the area would move if the amount were LAW_REL larger or smaller, whichever is more, inside 0–1000 */
   function lawErr(m9, e, A) {
-    var share = e.used / A, l9 = usLoss9(m9 + e.v), shown = function (v) { return Math.max(0, Math.min(1000, v)); };
+    var share = e.used / A, l9 = usLoss('M9', m9 + e.v), shown = function (v) { return Math.max(0, Math.min(1000, v)); };
     return Math.max.apply(null, [LAW_REL, -LAW_REL].map(function (p) { return Math.abs(shown(m9 + e.v) - shown(m9 + e.v + pts(1 + p * share / l9))); }));
   }
   function lawResult(e, m9) { var c = e.change; return { asOf: c.asOf, sum: c.sum, used: e.used, over: m9 + e.v < 0, items: c.items, missing: c.missing, single: c.single }; }
@@ -466,7 +487,8 @@
   /* stage 1 input: {age, sex:'m'|'f', sido, sgg, occ, hours(0-4 weekly-hours band, workers only), house, income(만원/월), health, assets:{dep,stock,deriv,coin}(만원), housing, deposit(0 보증보험·1 1순위·2 선순위/깡통, 전세·반전세만), country:'KR'|'US', fx} */
   function stage1(s) { return firstStage(s).r; }
   /* {r: the result, m9: the M9 score before the rule changes, not rounded or clipped, lawV: their points}: stage 2 puts its
-     own rule changes in from there */
+     own rule changes in from there. cut4: what rounding and the limit of 0–1000 took off M4; linked balances put it back before they
+     take the first savings and investments out, so nothing of those answers is left */
   function firstStage(s) {
     /* every adjustment goes through add(), which also records it in trace[module] so the site can show
        "why is my transport score 565" step by step. The arithmetic is exactly the sum of the steps. */
@@ -519,14 +541,17 @@
     if (te) add('M5', te.v, 'tenure', te); else add('M5', hs[0], 'housing', s.housing);
     add('M4', hs[1], 'housing', s.housing);
     var A = Math.max(income * 12 * fx, KR ? 18000000 : 18000);
+    var mc = KR ? null : macroEffect(s, null, A); if (mc && mc.loss) add('M4', pts(1 + mc.loss / A / usLoss('M4', m.M4)), 'macro', { loss: mc.loss });
     var iv = investEffect(s.assets, fx, A, m.M4, s.country); if (iv) add('M4', iv.v, 'invest', iv);
     var fi = KR ? null : usFinesEffect(s.us); if (fi) add('M9', fi.v, 'usFines', fi);
     var m9 = m.M9, la = KR ? null : lawEffect(s, given(s.income) ? +s.income : null, {}, A, m9);
     if (la) add('M9', la.v, 'law', { used: la.used, err: lawErr(m9, la, A) });
+    var cut4 = m.M4 - clip(m.M4);                                    /* before finish(), which clips m itself */
     var r = finish(m, A, { stage: 1, months: Math.round(months * 10) / 10, risky: Math.round(risky * 100), assetDelta: ae.delta, investV: iv ? iv.v : 0, occM4: KR ? undefined : occM4, healthM1: KR ? undefined : healthM1,
       region: de ? de.level : ue ? 'us' : 'type', trace: tr }, tr, null, s.country);
     if (la) r.law = lawResult(la, m9);
-    return { r: r, m9: m9, lawV: la ? la.v : 0 };
+    if (mc) r.macro = mc;
+    return { r: r, m9: m9, lawV: la ? la.v : 0, cut4: cut4 };
   }
 
   /* stage 2 input: {credit(KR 0-1000 · US 300-850), annualIncome(만원), jobType(0 정규직·1 계약직·2 자영업·3 프리랜서·4 무직), tenure(years),
@@ -667,23 +692,23 @@
     var f = finish(c, A, {}, trace, t2, country);
     return { mi: f.mi, top: f.top, shares: f.shares, idx: f.idx, idxLo: f.idxLo, idxHi: f.idxHi };
   }
-  /* The answers about filing, a spouse's pay, a Marketplace plan and gasoline count in M9 and in the overall index on this
-     device only. With any of them the result is worked out a second time as if none had been given, and that is what leaves
+  /* The answers about filing, a spouse's pay, a Marketplace plan and gasoline (M9) and about variable-rate debt (M4) count
+     in their area and in the overall index on this device only. With any of them the result is worked out a second time as if none had been given, and that is what leaves
      it: r.shared is its result without SNS steps, r.shared.out its overall index as before (SNS counted). */
   function stage2(s1, s2) {
-    var r = secondStage(s1, s2), old = s1.country === 'US' ? withoutLawAnswers(s2) : null; if (!old) return r;
+    var r = secondStage(s1, s2), old = s1.country === 'US' ? withoutOwnAnswers(s2) : null; if (!old) return r;
     var before = secondStage(s1, old), sh = before.shared || before;
     r.shared = { mi: sh.mi, top: sh.top, shares: sh.shares, idx: sh.idx, idxLo: sh.idxLo, idxHi: sh.idxHi, out: { idx: before.idx, idxLo: before.idxLo, idxHi: before.idxHi } };
     return r;
   }
   /* the second-stage answers less the new ones; null when there are none */
-  function withoutLawAnswers(s2) {
-    var F = LAW_CALC ? LAW_CALC.FIELDS : [], old = {}, k, found = false;
+  function withoutOwnAnswers(s2) {
+    var F = (LAW_CALC ? LAW_CALC.FIELDS : []).concat('floatLoan'), old = {}, k, found = false;
     for (k in s2) { if (F.indexOf(k) < 0) old[k] = s2[k]; else if (given(s2[k])) found = true; }
     return found ? old : null;
   }
   function secondStage(s1, s2) {
-    var one = firstStage(s1), r1s = one.r, m = {}, k, tr2 = {}, noSns = null, law = null; for (k in r1s.m) m[k] = r1s.m[k];
+    var one = firstStage(s1), r1s = one.r, m = {}, k, tr2 = {}, noSns = null, law = null, macro = null; for (k in r1s.m) m[k] = r1s.m[k];
     function add(mod, v, f, x) { if (!v) return; m[mod] += v; (tr2[mod] = tr2[mod] || []).push({ f: f, v: r1(v), x: x }); }
     var fx = s1.fx || 10000, KR = s1.country !== 'US';
     var annual = +s2.annualIncome > 0 ? +s2.annualIncome : (+s1.income || 0) * 12;   /* 만원 */
@@ -691,6 +716,7 @@
     var A = Math.max(annual * fx, KR ? 18000000 : 18000);
     /* connected balances replace the self-reported savings/investments of stage 1 */
     if (given(s2.deposits) || given(s2.invest) || given(s2.derivCoin)) {
+      m.M4 += one.cut4;                                            /* the score as it was: out of the rounded or limited one they would take too much or too little */
       var dc = +s2.derivCoin || 0, a2 = { dep: +s2.deposits || 0, stock: +s2.invest || 0, deriv: dc / 2, coin: dc / 2 };
       var ae2 = assetEffect(monthly, a2, s1.country); add('M4', ae2.delta - (r1s.assetDelta || 0), 'assets2', { months: Math.round(ae2.months * 10) / 10 });
       var iv2 = investEffect(a2, fx, A, m.M4 - (r1s.investV || 0), s1.country);
@@ -718,6 +744,7 @@
     } else {
       /* U.S.: only steps with a published figure. The older hand-set fields (and their saved answers) are not read.
          The one exception is SNS (operator decision 2026-12-21, snsSteps above): the person's own record, applied last. */
+      macro = macroAgain(s1, s2, r1s, A, m, add);
       var age = +s1.age || 40, occ1 = +s1.occ || 0, wc = s2pick(s2.workClass, 4), cc = s2pick(s2.carCover, 3);
       var works = wc != null ? wc !== 3 : !(occ1 >= 11 && occ1 <= 14);   /* student · homemaker · job hunting · retired */
       var e2 = usCreditEffect(s2num(s2.credit)); if (e2) add('M4', e2.v, 'usCredit', e2);
@@ -748,6 +775,7 @@
     var r = finish(m, A, { stage: 2, dsr: Math.round(dsr * 100), filled: filled, fields: FIELDS.length }, r1s.trace, tr2, s1.country);
     r.stage1Idx = r1s.idx; r.trace = r1s.trace; r.trace2 = tr2; r.m1 = r1s.m;   /* stage-1 steps, stage-2 changes, and the stage-1 module scores */
     if (law) r.law = lawResult(law, one.m9);
+    if (macro) r.macro = macro;
     if (noSns) r.shared = withoutSns(noSns, A, r1s.trace, tr2, s1.country);   /* only when an SNS step applied */
     return r;
   }

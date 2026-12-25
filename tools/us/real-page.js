@@ -103,7 +103,7 @@ function documentOf(html) {
   doc.documentElement = root; Object.defineProperty(root, 'lang', { get: () => root.getAttribute('lang') || '' });
   doc.head = doc.querySelector('head'); doc.body = doc.querySelector('body');
   doc.getElementById = (id) => doc.querySelector('#' + id);
-  doc.createElement = (t) => new El(t); doc.createTextNode = (t) => new Text(t);
+  doc.createElement = (t) => Object.assign(new El(t), { ownerDocument: doc }); doc.createTextNode = (t) => new Text(t);
   doc.dispatchEvent = (e) => { (doc.on[e.type] || []).forEach((fn) => fn(e)); return true; };
   doc.createTreeWalker = (r) => { const list = []; (function go(n) { n.childNodes.forEach((c) => (c.nodeType === 3 ? list.push(c) : go(c))); })(r); let i = 0; return { nextNode: () => list[i++] || null }; };
   return doc;
@@ -123,7 +123,7 @@ async function open({ page, at, store = {}, payload = MODEL.payload('us'), state
     atob, btoa, TextEncoder, TextDecoder, Uint8Array, Promise, AbortController, clearTimeout, console, crypto: crypto.webcrypto, document: doc,
     setTimeout: (fn, ms) => (ms > 500 ? 0 : setTimeout(fn, ms)),   /* no reminder windows, no time limits */
     localStorage: { getItem: (k) => (k in saved ? saved[k] : null), setItem: (k, v) => { saved[k] = String(v); }, removeItem: (k) => { delete saved[k]; } },
-    fetch: (url) => (/\/model$/.test(url) && payload ? Promise.resolve({ ok: true, json: () => Promise.resolve(payload) }) : Promise.reject(new Error('offline'))),
+    fetch: (url) => (/\/model(\?set=us)?$/.test(url) && payload ? Promise.resolve({ ok: true, json: () => Promise.resolve(payload) }) : Promise.reject(new Error('offline'))),
     CustomEvent: class { constructor(type, o) { this.type = type; this.detail = (o || {}).detail; } },
     NodeFilter: { SHOW_TEXT: 4 }, location: { hash: '', search: '', pathname: '/' }, history: { state, pushState: none, replaceState: none, back: none }, navigator: {},
     addEventListener: (t, fn) => { (heard[t] = heard[t] || []).push(fn); }, removeEventListener: none, requestAnimationFrame: () => 0, matchMedia: () => ({ matches: true }), innerWidth: 1280, innerHeight: 800, clock: Date.parse(at),
@@ -145,4 +145,10 @@ async function open({ page, at, store = {}, payload = MODEL.payload('us'), state
 const reader = (doc) => (sel) => { const e = doc.querySelector(sel); if (!e) throw new Error('not on the page: ' + sel); return e.textContent.replace(/\s+/g, ' ').trim(); };
 /* the page before any script ran */
 const read = (page) => { const doc = documentOf(fs.readFileSync(path.join(SITE, page), 'utf8')); return { doc, text: reader(doc) }; };
-module.exports = { open, read, MODEL };
+/* a model of our own, locked the way api/model.js locks it: for a page that still has an older one */
+function seal(bundle) {
+  const t = crypto.randomBytes(16).toString('base64'), key = crypto.createHash('sha256').update(MODEL.SALT + t, 'utf8').digest(), iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv), ct = Buffer.concat([c.update(JSON.stringify(bundle), 'utf8'), c.final()]);
+  return { v: 'test', t, d: Buffer.concat([iv, ct, c.getAuthTag()]).toString('base64') };
+}
+module.exports = { open, read, seal, MODEL };
