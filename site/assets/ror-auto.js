@@ -58,8 +58,8 @@
     if (!win || !win.document || !win.RORLabs || !win.RORLabs._) return;
     var doc = win.document, I = win.RORLabs._;
     var SHARE = 'ror-share', BAR_MS = 12000, TICK_MS = 500;
-    var BAR_CSS = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:70;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);padding:10px 12px 10px 18px;border-radius:999px;background:#141414;color:#fff;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3)';
-    var GO_CSS = 'border:0;border-radius:999px;padding:8px 14px;background:#fff;color:#141414;font:inherit;cursor:pointer;white-space:nowrap';
+    var BAR_CSS = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:70;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);padding:10px 12px 10px 18px;border-radius:14px;background:#141414;color:#fff;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+    var GO_CSS = 'border:0;border-radius:var(--radius-btn,10px);padding:8px 14px;background:#fff;color:#141414;font:inherit;cursor:pointer;white-space:nowrap';
     var TXT = {
       waiting: 'What you shared is ready to read', review: 'Review',
       found: function (n) { return n === 1 ? '1 new file in your records folder' : n + ' new files in your records folder'; },

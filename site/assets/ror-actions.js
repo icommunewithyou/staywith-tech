@@ -196,7 +196,7 @@
       var nav = doc.querySelector('.nav .wrap'); if (!nav) return;
       badgeEl = el('button', 'ob-listbtn', '<i class="ph ph-check-circle" aria-hidden="true"></i><span class="lbl"> ' + esc(T.listBtn || '') + '</span> ');
       badgeEl.type = 'button'; badgeEl.setAttribute('aria-label', T.listBtn || '');
-      badgeEl.style.cssText = 'border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';
+      badgeEl.style.cssText = 'border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-btn,10px);padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';
       badgeCount = el('b', '', '0'); badgeEl.appendChild(badgeCount); badgeEl.onclick = openList;
       nav.insertBefore(badgeEl, nav.querySelector('.theme,.lang') || null);
     }

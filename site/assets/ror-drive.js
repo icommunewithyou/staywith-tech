@@ -93,7 +93,7 @@
       noSave: 'This drive could not be saved on this phone. It will be tried again.',
       saved: function (d) { return 'Drive saved: ' + Math.round(d.km * KM_TO_MI) + ' mi, ' + d.minutes + ' min'; }
     };
-    var BTN_CSS = 'position:fixed;left:16px;z-index:55;border:0;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer;';
+    var BTN_CSS = 'position:fixed;left:16px;z-index:55;border:0;border-radius:var(--radius-btn,10px);box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer;';
     var PILL_CSS = BTN_CSS + 'bottom:76px;padding:12px 18px;background:#141414;color:#fff;font:600 14px/1 inherit';
     var CHIP_CSS = BTN_CSS + 'bottom:124px;padding:8px 14px;background:#fff;color:#141414;font:600 12px/1 inherit';
 

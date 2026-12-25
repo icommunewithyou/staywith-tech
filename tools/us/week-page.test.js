@@ -363,7 +363,7 @@ test('the visit watcher: watchPosition while visible, clearWatch on hidden, 100 
 test('hotspot-points.js is loaded on demand, never in the page’s load list', () => {
   assert.ok(!/hotspot-points/.test(src('index.html')));
   const w = src('assets/ror-week.js');
-  assert.match(w, /POINTS_URL='\/assets\/hotspot-points\.js\?v=20261225a'/);
+  assert.match(w, /POINTS_URL='\/assets\/hotspot-points\.js\?v=20261225b'/);
   assert.match(w, /createElement\('script'\)/);
 });
 
@@ -428,13 +428,13 @@ test('privacy page: the data sources note names FARS and the seven city datasets
   assert.ok(note.includes(CHICAGO), 'Chicago sentence, with its double spaces and curly apostrophe');
 });
 
-test('every ?v= in site/ is 20261225a and the cache is staywith-v74', () => {
+test('every ?v= in site/ is 20261225b and the cache is staywith-v75', () => {
   const vs = new Set();
   for (const f of walk(SITE).filter((x) => /\.(html|js)$/.test(x))) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/\?v=([0-9a-z]{9,})/g)) vs.add(m[1]);
   }
-  assert.deepStrictEqual([...vs], ['20261225a']);
-  assert.ok(src('sw.js').includes("'staywith-v74'"));
+  assert.deepStrictEqual([...vs], ['20261225b']);
+  assert.ok(src('sw.js').includes("'staywith-v75'"));
 });
 
 /* the whole function bodies, not the first line: nothing about visits or the index history can leave the device through these */
