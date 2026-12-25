@@ -22,7 +22,7 @@
 
   /* ------------------------------------------------------------------ copy */
   var T = KO ? {
-    close:'닫기', exit:'나가기', back:'이전', next:'다음', done:'점수 보기', pick:'하나를 고르세요',
+    close:'닫기', exit:'나가기', back:'이전', backAria:'이전 화면으로 돌아가기', next:'다음', done:'점수 보기', pick:'하나를 고르세요',
     reAskTitle:'한 가지만 다시 답해 주세요', reAskHint:'이 질문의 보기가 바뀌었어요. 지금 건강에 가장 가까운 것을 다시 골라 주세요. 다른 답은 그대로예요.',
     s1Title:'질문 8개', step:function(i){return '질문 '+i+' / 8';},
     q:[
@@ -102,7 +102,7 @@
     vRow:'암호화 저장', vOn:'켜짐 · AES-256, 비밀구절로 잠금', vOff:'꺼짐 · 암호화 없이 저장됨', vNoCrypto:'이 브라우저는 암호화를 지원하지 않아요', vSaved:'암호화해서 저장했어요',
     saveNote:'이 점수는 아직 저장되지 않았어요. 저장하지 않으면 페이지를 닫을 때 답변과 점수가 사라져요.', saveBtn:'가입하고 저장하기'
   } : {
-    close:'Close', exit:'Exit', back:'Back', next:'Next', done:'See my index', pick:'Choose one',
+    close:'Close', exit:'Exit', back:'Back', backAria:'Back to the previous screen', next:'Next', done:'See my index', pick:'Choose one',
     reAskTitle:'One question to answer again', reAskHint:'The choices for this question have changed. Please pick the one that fits you now. Your other answers stay as they are.',
     s1Title:'8 questions', step:function(i){return 'Question '+i+' of 8';},
     q:[
@@ -256,7 +256,9 @@
   '@media (hover:hover) and (pointer:fine) and (forced-colors:none){.ob-ov *::-webkit-scrollbar,.ob-zl *::-webkit-scrollbar{width:12px;height:12px}.ob-ov *::-webkit-scrollbar-button,.ob-zl *::-webkit-scrollbar-button{display:none}.ob-ov *::-webkit-scrollbar-track,.ob-zl *::-webkit-scrollbar-track,.ob-ov *::-webkit-scrollbar-corner,.ob-zl *::-webkit-scrollbar-corner{background:transparent}.ob-ov *::-webkit-scrollbar-thumb,.ob-zl *::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:999px;background:color-mix(in srgb,var(--muted,#5C5C66) 65%,transparent);background-clip:content-box}.ob-ov *::-webkit-scrollbar-thumb:hover,.ob-zl *::-webkit-scrollbar-thumb:hover{background-color:var(--muted,#5C5C66)}.ob-m::-webkit-scrollbar-track{margin:20px 0}.ob-zl-m::-webkit-scrollbar-track{margin:16px 0}}'+
   '@supports not selector(::-webkit-scrollbar){.ob-ov *,.ob-zl *{scrollbar-width:thin;scrollbar-color:var(--muted,#5C5C66) transparent}}'+
   '.ob-x{position:absolute;top:10px;right:10px;height:44px;padding:0 12px 0 14px;border-radius:999px;border:1px solid var(--line,#E4E4EA);background:var(--surface-2,#F6F6F6);color:var(--ink,#141414);font:inherit;font-size:13px;font-weight:700;cursor:pointer;line-height:1;z-index:1;display:inline-flex;align-items:center;gap:6px}.ob-x:hover{border-color:var(--navy,#3F39FC)}.ob-x b{font-size:18px;font-weight:400}.ob-m>.ob-body>.ob-eb:first-child{padding-right:96px;min-height:26px}.ob-pw{position:relative;display:flex;min-width:0}.ob-pw .ob-num{padding-right:48px}.ob-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--muted,#5C5C66);cursor:pointer;display:grid;place-items:center}.ob-eye:hover{background:var(--surface-2,#F6F6F6)}.ob-eye[aria-pressed=true]{color:var(--navy,#3F39FC)}.ob-eye svg{width:20px;height:20px}.ob-pwh{margin-top:8px}'+
-  '.ob-eb{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--navy,#3F39FC)}'+
+  '.ob-eb{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--navy,#3F39FC)}.ob-eb.lg{font-size:18px;letter-spacing:0;text-transform:none;line-height:1.4;margin-bottom:2px}'+
+  /* the way back inside a window (backBtn): the same button as the exit, on the other side, with a row of its own */
+  '.ob-bk{position:absolute;top:10px;left:26px;height:44px;padding:0 16px 0 14px;border-radius:999px;border:1px solid var(--line,#E4E4EA);background:var(--surface-2,#F6F6F6);color:var(--ink,#141414);font:inherit;font-size:15px;font-weight:700;cursor:pointer;line-height:1;z-index:1}.ob-bk:hover{border-color:var(--navy,#3F39FC)}.ob-bk:focus-visible{outline:3px solid var(--blue,#3F39FC);outline-offset:2px}.ob-bk+.ob-body{padding-top:42px}.ob-m>.ob-bk+.ob-body>.ob-eb:first-child{padding-right:0}.ob-q[tabindex]:focus{outline:none}'+
   '.ob-prog{display:flex;gap:5px;margin:12px 0 18px}.ob-prog i{flex:1;height:5px;border-radius:99px;background:var(--line,#E4E4EA)}.ob-prog i.on{background:var(--navy,#3F39FC)}'+
   '.ob-q{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0 0 4px;line-height:1.2}.ob-h{color:var(--muted,#5C5C66);font-size:13px;margin:0 0 14px;line-height:1.5}'+
   '.ob-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ob-opts.c3{grid-template-columns:1fr 1fr 1fr}.ob-opt{border:1.5px solid var(--line,#E4E4EA);background:var(--surface,#fff);color:var(--ink,#141414);border-radius:14px;padding:13px 14px;font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;transition:border-color .12s,background .12s}'+
@@ -317,6 +319,7 @@
     var f=m.querySelector('input.ob-num,input,select,button.ob-opt,button.ob-b');if(f&&!m.classList.contains('ob-st'))try{f.focus({preventScroll:true});}catch(e){}m.scrollTop=0;
   }
   function esc(e){if(e.key==='Escape')close();}
+  function backBtn(m,fn){var b=el('button','ob-bk','← '+T.back);b.type='button';b.setAttribute('aria-label',T.backAria);b.onclick=function(){fn();};m.appendChild(b);}
   function close(fromPop){var ov=document.querySelector('.ob-ov');if(ov){if(ov._cleanup)ov._cleanup();ov.remove();}document.body.style.overflow='';document.removeEventListener('keydown',esc);if(lastFocus&&lastFocus.focus)try{lastFocus.focus();}catch(e){}
     if(ov&&fromPop!==true&&history.state&&history.state.ror){ignorePop=true;try{history.back();}catch(e){ignorePop=false;}}}
   /* Phone/browser back while a modal is open: step back inside it when it can, otherwise close it. Never leaves the page. */
@@ -325,7 +328,7 @@
     var ov=document.querySelector('.ob-ov'),m=ov&&ov.firstChild;
     if(ignorePop){ignorePop=false;if(ov&&!(history.state&&history.state.ror))try{history.pushState({ror:1},'');}catch(e){}return;}
     if(!ov)return;
-    if(m&&m._onBack&&m._onBack()){try{history.pushState({ror:1},'');}catch(e){}return;}
+    if(m&&m._onBack&&m._onBack()){if(!(history.state&&history.state.ror))try{history.pushState({ror:1},'');}catch(e){}return;}   /* a step back that opened a new window has pushed its own */
     close(true);
   });
   var toastT;function toast(msg){var t=document.querySelector('.ob-toast');if(!t){t=el('div','ob-toast');document.body.appendChild(t);}t.textContent=msg;requestAnimationFrame(function(){t.classList.add('on');});clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on');},2400);}
@@ -769,11 +772,13 @@
   if(state.r1||state.r2)applyToPage(cur());
 
   /* ------------------------------------------------------------------ why */
-  function openWhy(){
+  /* back: shows the screen this one was opened from (given by ror-risk.js only; as a click handler this gets an event) */
+  function openWhy(back){
     open(function(m){
+      if(typeof back==='function'){backBtn(m,back);m._onBack=function(){back();return true;};}
       var r=cur(),b=E.burden(r.m,CN);
       var body=el('div','ob-body');
-      body.appendChild(el('div','ob-eb',T.whyTitle+(r.stage?' · '+(KO?r.stage+'단계':'stage '+r.stage):'')));
+      body.appendChild(el('div','ob-eb lg',T.whyTitle+(r.stage?' · '+(KO?r.stage+'단계':'stage '+r.stage):'')));
       body.appendChild(el('h3','ob-q',T.curr(r.el)+' <span style="font-size:14px;font-weight:500;color:var(--muted)">· '+T.resIdx+' '+Math.round(r.idx)+' ('+Math.round(r.idxLo)+'~'+Math.round(r.idxHi)+') · '+T.grades[r.grade]+'</span>'));
       body.appendChild(el('p','ob-h',r.stage?T.whyMine:T.whyEx));
       var tb=el('table','ob-tbl');tb.innerHTML='<tr><th>'+T.whyHead[0]+'</th><th></th><th style="text-align:right">'+T.whyHead[1]+'</th><th style="text-align:right">'+T.whyHead[2]+'</th><th style="text-align:right">'+T.whyHead[3]+'</th></tr>';
@@ -962,5 +967,5 @@
   if(state.needsMigration&&!/(^|[#&])week($|&)/.test(location.hash||'')){setTimeout(function(){openSetup(null,true);},800);}
   if(healthStale()){askHealthSoon(1500);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{sealed:sealed,receipt:openReceipt,keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,recompute:recompute,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
+  window.RORLabs={_:{sealed:sealed,receipt:openReceipt,keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,backBtn:backBtn,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,recompute:recompute,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
 })();
