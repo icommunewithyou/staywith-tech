@@ -163,12 +163,13 @@
     });
     return add(el('section', 'pl-card'), [el('h2', 'pl-h2', 'Your guesses'), statTiles(s), box]);
   }
-  function level(l, points, up) {
+  /* onAll: opens the list of levels, or nothing */
+  function level(l, points, up, onAll) {
     var bar = el('div', 'pl-bar'), fill = el('i');
     fill.style.setProperty('--w', Math.round(l.share * 100) + '%');
     bar.appendChild(fill);
     return add(el('section', 'pl-level'), [el('p', 'pl-level-l', up ? 'You moved up' : 'Your level'), el('p', 'pl-level-n', l.name), bar,
-      el('p', 'pl-level-t', l.next ? many(l.left, 'point') + ' to ' + l.next : num(points) + ' points. There’s no higher level, so now you play each season.')]);
+      el('p', 'pl-level-t', l.next ? many(l.left, 'point') + ' to ' + l.next : num(points) + ' points. There’s no higher level, so now you play each season.'), onAll ? button('pl-level-all', 'See all levels', onAll) : null]);
   }
   function seasonWords(list) {
     var now = list[0], last = list[1], gap;

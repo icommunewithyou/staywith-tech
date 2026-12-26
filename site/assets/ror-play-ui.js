@@ -2,7 +2,7 @@
    The record stays in this browser (localStorage "ror-play"); nothing is sent anywhere. */
 (function () {
   'use strict';
-  var C = window.RORPlayCore, D = window.RORPlayData, V = window.RORPlayView, L = window.RORPlayLog;
+  var C = window.RORPlayCore, D = window.RORPlayData, V = window.RORPlayView, L = window.RORPlayLog, G = window.RORPlayGuide;
   var byKey = function (id) { return document.getElementById(id); };
   var root = byKey('play'), live = byKey('playLive'), wipeBtn = byKey('playWipe'), logBtn = byKey('playLog'), howBtn = byKey('playHow');
   if (!C || !D || !V || !root) return;
@@ -54,14 +54,6 @@
     var steps = el('ol', 'pl-steps', null, { 'aria-label': 'Question ' + (at + 1) + ' of ' + (C.PICKS.length + 1) }), i;
     for (i = 0; i <= C.PICKS.length; i += 1) steps.appendChild(el('li', i < at ? 'is-done' : i === at ? 'is-now' : ''));
     return add(el('header', 'pl-top'), [el('p', 'pl-name', 'Gut Check No. ' + C.puzzleNo(state.key)), steps]);
-  }
-  function howTo() {
-    var list = el('ul', 'pl-how');
-    ['Guess the mystery number in six tries. It’s a real U.S. statistic, rounded to a whole percent.',
-      'After each guess we say higher or lower. Hot is within ' + C.HOT + ' points, warm within ' + C.WARM + '.',
-      'Then make four quick picks: which one is bigger?',
-      'Everyone gets the same five each day. New ones at midnight.'].forEach(function (t) { list.appendChild(el('li', '', t)); });
-    return list;
   }
   function next() {
     var day = dayNow();
@@ -141,7 +133,7 @@
     add(acts, [button('pl-btn', 'Play Hot Streak' + (state.record.best ? ' (best: ' + state.record.best + ')' : ''), function () { run(0, null); }),
       L ? button('pl-btn', 'My record', log) : null, el('a', 'pl-btn', 'See your own risk index', { href: '/' })]);
     show([el('p', 'pl-name', 'Gut Check No. ' + C.puzzleNo(key) + ' · ' + V.dateWords(key)), h, V.shape(day), shareBtn, clock,
-      V.spread(s, C.solved(day.n) ? day.n.g.length : C.TRIES + 1), V.level(l, s.points, fresh && l.index > before.index), V.seasons(C.seasons(state.record, key)), acts,
+      V.spread(s, C.solved(day.n) ? day.n.g.length : C.TRIES + 1), V.level(l, s.points, fresh && l.index > before.index, G && function () { guide('levels'); }), V.seasons(C.seasons(state.record, key)), acts,
       el('p', 'pl-fine', 'Your record stays on this device.')], h);
     if (fresh) say(points + ' out of ' + C.BEST_DAY + ' today. ' + (s.streak > 1 ? s.streak + ' days in a row.' : ''));
     state.timer = window.setInterval(function () {
@@ -169,7 +161,7 @@
       add(el('div', 'pl-acts'), [button('pl-btn pl-btn-main', 'Go again', function () { run(0, null); }), button('pl-btn', C.dayDone(state.record.days[today()]) ? 'Back to today’s score' : 'Play today’s Gut Check', start)])], h);
   }
 
-  /* ---------------- My record, how to play, and removing the record */
+  /* ---------------- My record, the guide, and removing the record */
   function pickWords(p) {
     var w = sidesOf(p), mine, big;
     if (!w) return { title: 'A question we no longer ask', line: '' };
@@ -183,11 +175,9 @@
     var part = L.screen({ record: state.record, today: today(), onBack: start, say: say, find: { number: function (id) { return numbers[id]; }, pick: pickWords } });
     show([part.node], part.heading);
   }
-  function how() {
-    var h = el('h1', 'pl-h', 'How to play', { tabindex: '-1' });
-    leave();
-    state.held = true;
-    show([h, howTo(), el('p', 'pl-fine', 'You score 6 points for the number in one guess, down to 1 point in six, plus 1 for each pick. Solve the number every day to keep your streak. The numbers come from public sources such as the CDC and the Census Bureau, and each answer names its own. For fun, not for advice.'), button('pl-btn pl-btn-main pl-log-back', 'Back to the game', start)], h);
+  /* the guide opens over the screen and changes nothing under it. at: 'levels' or nothing */
+  function guide(at) {
+    G.open({ at: at, points: C.stats(state.record, today()).points, first: !Object.keys(state.record.days).length });
   }
   function askWipe() {
     var h = el('h1', 'pl-h', 'Delete your record?', { tabindex: '-1' });
@@ -228,6 +218,8 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) newDay(); });
   /* a key held down answers once: its repeats must not press the button that comes up next */
   document.addEventListener('keydown', function (e) { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
-  [[wipeBtn, askWipe], [logBtn, L && log], [howBtn, how]].forEach(function (b) { if (b[0] && b[1]) { b[0].hidden = false; b[0].addEventListener('click', b[1]); } });
+  [[wipeBtn, askWipe], [logBtn, L && log], [howBtn, G && function () { guide(); }]].forEach(function (b) { if (b[0] && b[1]) { b[0].hidden = false; b[0].addEventListener('click', b[1]); } });
   start();
+  /* someone who has never played gets the guide first; the button opens it from then on */
+  if (G && !state.locked && !Object.keys(state.record.days).length) guide();
 })();

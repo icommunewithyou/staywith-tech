@@ -11,7 +11,7 @@ const D = require('../../site/assets/play-data.js');
 
 const SITE = path.join(__dirname, '../../site');
 const file = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
-const SCRIPTS = ['play-data.js', 'ror-play-core.js', 'ror-play-view.js', 'ror-play-log.js', 'ror-play-ui.js'];
+const SCRIPTS = ['play-data.js', 'ror-play-core.js', 'ror-play-view.js', 'ror-play-log.js', 'ror-play-guide.js', 'ror-play-ui.js'];
 const AT = new Date(2027, 2, 10, 9, 0), KEY = '2027-03-10';
 const numbers = Object.fromEntries(D.numbers.map((n) => [n.id, n])), states = Object.fromEntries(D.states.map((s) => [s.k, s])), counts = Object.fromEntries(D.counts.map((c) => [c.id, c]));
 const larger = (p) => { const [a, b] = p.t === 's' ? [states[p.k].v[p.a], states[p.k].v[p.b]] : [counts[p.a].value, counts[p.b].value]; return a > b ? 0 : 1; };
@@ -177,6 +177,43 @@ test('another window’s Hot Streak does not wipe a guess being typed', () => {
   p.put(JSON.stringify({ v: 1, best: 2, days: {}, runs: {} }));
   p.fire('storage', { key: 'ror-play' });
   assert.equal(p.all('.pl-field')[0].value, '33');
+});
+
+test('someone new gets the guide on arriving; someone who has played gets it from the button', () => {
+  const p = page(), box = () => p.doc.getElementById('playGuide'), open = () => box().getAttribute('open') !== null;
+  assert.ok(open());
+  assert.match(box().textContent, /Welcome to Gut Check/);
+  p.click(p.button('Start playing'));
+  assert.ok(!open());
+  p.all('.pl-field')[0].value = '33';
+  p.click(p.doc.getElementById('playHow'));
+  assert.ok(open());
+  assert.equal(p.all('.pl-field')[0].value, '33');   /* the game under it is as it was */
+  assert.equal(p.all('dialog').length, 1);
+  (box().on.click || []).forEach((fn) => fn({ target: box() }));   /* a tap outside the window */
+  assert.ok(!open());
+  p.guess(ANSWER);
+  const back = page({ kept: p.raw() });
+  assert.equal(back.doc.getElementById('playGuide'), null);
+  back.click(back.doc.getElementById('playHow'));
+  assert.match(back.doc.getElementById('playGuide').textContent, /How to play/);
+  assert.equal(page({ kept: '{"v":2,"days":{}}' }).doc.getElementById('playGuide'), null);
+});
+
+test('the guide says what the rules do: clues, points, every level, and where the player stands', () => {
+  const p = page(), text = p.doc.getElementById('playGuide').textContent;
+  assert.ok(text.includes('Within ' + C.HOT + ' of the number') && text.includes((C.HOT + 1) + ' to ' + C.WARM + ' away') && text.includes('More than ' + C.WARM + ' away'));
+  assert.ok(text.includes('You have ' + C.TRIES + ' tries') && text.includes('a perfect day is ' + C.BEST_DAY));
+  const worth = p.all('.pl-g-worth li').map((li) => Number(li.querySelector('b').textContent));
+  worth.forEach((points, i) => assert.equal(points, C.pointsOf({ n: { i: 'x', v: 40, g: Array.from({ length: i }, (_, k) => 50 + k).concat([40]) }, p: [] })));
+  assert.equal(worth.length, C.TRIES);
+  assert.deepEqual(p.all('.pl-g-levels b').map((b) => b.textContent), C.LEVELS.map((l) => l[0]));
+  C.LEVELS.slice(1).forEach((l) => assert.ok(text.includes(l[1].toLocaleString('en-US') + ' points'), l[0]));
+  p.guess(ANSWER); p.click(p.button('Next: four')); playPicks(p, true);
+  p.click(p.button('See all levels'));
+  assert.equal(p.all('.pl-g-levels .is-mine').length, 1);
+  assert.match(p.all('.pl-g-levels .is-mine')[0].textContent, /Rookie/);
+  assert.match(p.doc.getElementById('playGuide').textContent, /You have 10 points, 20 short of Prospect\./);
 });
 
 test('deleting asks first, then leaves nothing', () => {
