@@ -33,6 +33,8 @@ test('a map-service answer gives a U.S. ZIP code and point, or nothing', () => {
   const ok = { lat: '34.0522', lon: '-118.2437', display_name: 'Main St, Los Angeles', address: { country_code: 'us', postcode: '90012-1234' } };
   assert.deepStrictEqual(H.usPlace(ok), { lat: 34.0522, lon: -118.2437, zip: '90012', label: 'Main St, Los Angeles' });
   assert.strictEqual(H.usPlace({ lat: '48.85', lon: '2.35', address: { country_code: 'fr', postcode: '75001' } }), null);
+  /* the map may name a territory by its own country code */
+  ['pr', 'gu', 'vi', 'as', 'mp'].forEach(c => assert.strictEqual(H.usPlace({ lat: '18.46', lon: '-66.1', address: { country_code: c, postcode: '00901' } }).zip, '00901', c));
   assert.strictEqual(H.usPlace({ lat: '34', lon: '-118', address: { country_code: 'us' } }), null, 'no ZIP code');
   assert.strictEqual(H.usPlace({ lat: 'x', lon: '-118', address: { country_code: 'us', postcode: '90012' } }), null);
   assert.strictEqual(H.usPlace(null), null);

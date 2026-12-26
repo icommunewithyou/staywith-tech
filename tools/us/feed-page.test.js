@@ -32,7 +32,7 @@ test('the page holds the live feed, loads its script with the page version, and 
 test('every script and style on the page carries one version, and the offline cache has a new name', () => {
   const versions = new Set((page.match(/\?v=(\w+)/g) || []).map(v => v.slice(3)));
   assert.strictEqual(versions.size, 1, Array.from(versions).join(','));
-  assert.ok(sw.includes("'staywith-v84'"));
+  assert.ok(sw.includes("'staywith-v85'"));
   for (const other of ['ideas-admin.html', 'biz-admin.html', 'business.html', 'feed-admin.html']) assert.ok(read(other).includes('?v=' + Array.from(versions)[0]), other);
 });
 
@@ -98,7 +98,9 @@ test('English and Korean wordings have the same entries, and the English one has
 });
 
 test('regions: U.S. states on every page, Korean or English: staywith.tech takes no Korean address', () => {
-  assert.strictEqual(setup().win.RORFeed.regions().length, 51);
+  assert.strictEqual(setup().win.RORFeed.regions().length, 56);
+  /* sign-up and the index take these ZIP codes, so the feed must too (found with 1,200 made-up people, 2026-12-26) */
+  ['PR', 'GU', 'VI', 'AS', 'MP'].forEach(r => assert.ok(setup().win.RORFeed.regions().includes(r), r));
   assert.ok(setup().win.RORFeed.regions().includes('DC'));
   for (const o of [{ lang: 'ko' }, { lang: 'en', region: 'KR' }, { lang: 'ko', region: 'US' }]) assert.strictEqual(JSON.stringify(setup(o).win.RORFeed.regions()), JSON.stringify(setup().win.RORFeed.regions()));
 });

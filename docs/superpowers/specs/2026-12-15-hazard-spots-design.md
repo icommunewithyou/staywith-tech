@@ -75,7 +75,7 @@ and **at most 10 photos** per spot.
 | id | 12 hex characters, random |
 | kind | one of: road, sidewalk, crossing, lighting, building, water, fire, other |
 | text | 10 to 300 characters, the feed's wording filter (no markup, no contact details) |
-| lat, lon | numbers inside the U.S. bounding boxes (the 50 states and DC), rounded to 5 decimals (about 1 m) |
+| lat, lon | numbers inside the U.S. bounding boxes (the 50 states, DC and, since 2026-12-26, the five territories), rounded to 5 decimals (about 1 m) |
 | county | 5-digit county code that exists in `api/us/counties.json`; the state comes from it |
 | photos | 1 to 10 file names made by the server |
 | who, name | the account's link key (never shown) and the ID as shown |

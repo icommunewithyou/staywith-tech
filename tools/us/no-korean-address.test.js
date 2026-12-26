@@ -25,15 +25,15 @@ const KINGS = { role: 'work', us: '36047', st: 'NY' };
 test('a push subscription keeps U.S. counties only: a Korean district is dropped', () => {
   const push = PUSH.init(tmp(), { env: {} });
   assert.deepEqual(push.cleanPlaces([SEOUL, KINGS, { role: 'trip', sido: '경기도' }]), [KINGS]);
-  push.subscribe({ sub: { endpoint: 'https://push.example/a', keys: { p256dh: 'p', auth: 'a' } }, places: [SEOUL, KINGS], topics: { risk: true } });
+  push.subscribe({ sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/a', keys: { p256dh: 'p', auth: 'a' } }, places: [SEOUL, KINGS], topics: { risk: true } });
   assert.deepEqual(push.list()[0].places, [KINGS]);
 });
 
 test('a Korean district already saved with a push subscription is dropped when the server starts', () => {
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'push.json'), JSON.stringify({
-    a: { sub: { endpoint: 'https://push.example/a', keys: { p256dh: 'p', auth: 'a' } }, native: null, token: null, places: [SEOUL, KINGS], topics: { risk: true }, lang: 'en' },
-    b: { sub: { endpoint: 'https://push.example/b', keys: { p256dh: 'p', auth: 'a' } }, native: null, token: null, places: [SEOUL], topics: { risk: true }, lang: 'en' },
+    a: { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/a', keys: { p256dh: 'p', auth: 'a' } }, native: null, token: null, places: [SEOUL, KINGS], topics: { risk: true }, lang: 'en' },
+    b: { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/b', keys: { p256dh: 'p', auth: 'a' } }, native: null, token: null, places: [SEOUL], topics: { risk: true }, lang: 'en' },
   }));
   const push = PUSH.init(dir, { env: {} });
   const byId = Object.fromEntries(push.list().map((r) => [r.id, r.places]));

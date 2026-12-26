@@ -666,7 +666,7 @@
     var note=el('div','ob-note ok',T.s2DeviceNote);note.style.marginTop='12px';body.appendChild(note);
     var ft=el('div','ob-ft');
     var man=el('button','ob-b pri',T.s2Manual);man.type='button';man.onclick=function(){renderForm(m);};
-    var fv=el('button','ob-b nv',T.s2Files+(window.RORFiles&&window.RORFiles.newCount&&window.RORFiles.newCount()>0?' ('+window.RORFiles.newCount()+')':''));fv.type='button';fv.onclick=function(){if(window.RORFiles)window.RORFiles.open();};
+    var fv=el('button','ob-b nv wrap',T.s2Files+(window.RORFiles&&window.RORFiles.newCount&&window.RORFiles.newCount()>0?' ('+window.RORFiles.newCount()+')':''));fv.type='button';fv.onclick=function(){if(window.RORFiles)window.RORFiles.open();};
     ft.appendChild(fv);ft.appendChild(man);
     if(state.s2){var sv=el('button','ob-b gh',T.s2Saved);sv.type='button';sv.onclick=function(){computeStage2(m,sv);};ft.appendChild(sv);}
     body.appendChild(ft);

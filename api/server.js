@@ -72,8 +72,8 @@ const snsSync = SNS_SYNC.init(DATA_DIR);
 const SYNC_STATUS = { auth: 403, rate: 429, dev: 400, blob: 400, key: 400, since: 400, big: 413, full: 409, off: 410, save: 500 };   /* off: every device was turned off after this one turned sync on */
 /* "Pass it on": tips visitors leave, shown only after the operator approves them (suggest.js) */
 const suggest = require('./suggest.js').init(DATA_DIR);
-/* where a feed post can be from: the fifty states and the District */
-const FEED_REGIONS = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+/* where a feed post can be from: the fifty states, the District and the five territories (the same places sign-up takes) */
+const FEED_REGIONS = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY AS GU MP PR VI'.split(' ');
 /* the community feed (feed.js). An account is "fresh" for its first day: smaller allowance, and its reports do not count toward hiding */
 const FEED_FRESH_DEFAULT_MS = 24 * 3600000;
 /* a setting that is not a number of milliseconds is ignored, or every account would count as established */
@@ -83,6 +83,8 @@ const feed = require('./feed.js').init(DATA_DIR, { regions: FEED_REGIONS });
 const FEED_STATUS = { rate: 429, full: 429, account: 403, consent: 403, blocked: 403, forbidden: 403, own: 403, none: 404 };
 const SIGNUPS_PER_DAY = 5;
 const signups = require('./suggest.js').counter(24 * 3600000, Date.now);
+const NEW_PUSH_PER_DAY = 30;   /* new push subscriptions from one address a day; refreshing a stored one is not counted */
+const pushSubs = require('./suggest.js').counter(24 * 3600000, Date.now);
 /* the operator hears when reports hide something, at most once an hour; the note carries no text and no ID */
 const OPERATOR_EMAIL = process.env.OPERATOR_EMAIL || '';
 const ALERT_GAP_MS = 3600000;
@@ -182,7 +184,7 @@ function validateScore(p) {
   return null;
 }
 /* a score's group region is a U.S. state, D.C. or a territory, or nothing: staywith.tech takes no Korean address (2026-12-08) */
-const STATES = new Set(FEED_REGIONS.concat(['AS', 'GU', 'MP', 'PR', 'VI']));
+const STATES = new Set(FEED_REGIONS);
 /* or a known U.S. county code, from who also ticked the box for the county (2026-12-26) */
 const COUNTY = /^\d{5}$/;
 const isCounty = (r) => COUNTY.test(r) && Object.prototype.hasOwnProperty.call(US_COUNTIES, r);
@@ -265,7 +267,7 @@ const server = http.createServer(async (req, res) => {
       if (r.error === 'code' || r.error === 'forbidden') suggest.keyFail(ip);
       return json(res, r.error ? r.code : 200, r.error ? { error: r.error } : r);
     }
-    if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, engine: E.VERSION, model: MODEL.version(), records: Object.keys(store).length });
+    if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, engine: E.VERSION, model: MODEL.version() });   /* no record count: how many people use the site is not public */
 
     if (req.method === 'GET' && url.pathname === '/api/model') {
       if (!MODEL.allowed(req)) return json(res, 403, { error: 'origin' });
@@ -544,7 +546,13 @@ const server = http.createServer(async (req, res) => {
     }
     /* ---- web push: the only channel that reaches a user who is not on the site ---- */
     if (req.method === 'GET' && url.pathname === '/api/push/key') return json(res, 200, { key: push.publicKey });
-    if (req.method === 'POST' && url.pathname === '/api/push/subscribe') { const b = await readBody(req); const r = push.subscribe(b || {}); return json(res, r.error ? 400 : 200, r); }
+    if (req.method === 'POST' && url.pathname === '/api/push/subscribe') {
+      const b = (await readBody(req)) || {}, fresh = push.isNew(b);
+      if (fresh && pushSubs.count(ip) >= NEW_PUSH_PER_DAY) return json(res, 429, { error: 'rate' });
+      const r = push.subscribe(b);
+      if (fresh && !r.error) pushSubs.add(ip);
+      return json(res, r.error === 'full' ? 503 : r.error ? 400 : 200, r);
+    }
     if (req.method === 'POST' && url.pathname === '/api/push/week') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string' || !b.endpoint || b.endpoint.length > 1024) return json(res, 400, { error: 'endpoint' }); return json(res, 200, { items: week.recent(push.idOf(b.endpoint), 7) }); }
     if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') { const b = await readBody(req); if (!b || typeof b.endpoint !== 'string') return json(res, 400, { error: 'endpoint' }); suggest.dropPush(push.idOf(b.endpoint)); account.dropPush(push.idOf(b.endpoint)); week.drop(push.idOf(b.endpoint)); return json(res, 200, push.unsubscribe(b.endpoint)); }
     if (req.method === 'POST' && url.pathname === '/api/push/test') {

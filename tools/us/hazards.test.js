@@ -245,6 +245,14 @@ test('a spot needs a kind, enough words, a point in the U.S., a known county and
   assert.strictEqual(h.post(Object.assign(base(), { lat: 21.3069, lon: -157.8583 })).ok, true, 'Hawaii');
 });
 
+test('a spot in a U.S. territory is taken; the sea and the countries around it are not', () => {
+  const { h } = fresh();
+  [['San Juan', 18.4655, -66.1057], ['Vieques', 18.1263, -65.4401], ['Mona Island', 18.0866, -67.8894], ['Charlotte Amalie', 18.3419, -64.9307], ['St. Croix', 17.7246, -64.7348],
+    ['Hagåtña', 13.4757, 144.7489], ['Pago Pago', -14.2781, -170.7025], ['Saipan', 15.2123, 145.7545], ['Rota', 14.1537, 145.2137]].forEach(([name, lat, lon]) => assert.strictEqual(HAZ.inUS(lat, lon), true, name));
+  [['Punta Cana', 18.5601, -68.3725], ['Apia', -13.8507, -171.7514], ['Anguilla', 18.2206, -63.0686], ['Yap', 9.5144, 138.1292], ['Road Town', 18.4286, -64.6185]].forEach(([name, lat, lon]) => assert.strictEqual(HAZ.inUS(lat, lon), false, name));
+  assert.strictEqual(h.post(Object.assign(who(A), { kind: 'road', text: 'A deep pothole in the right lane.' }, LA, { photos: [photo(h, A)], lat: 18.4655, lon: -66.1057 })).ok, true, 'San Juan');
+});
+
 test('at most ten photos on a spot', () => {
   const { h } = fresh();
   const ten = Array.from({ length: 10 }, () => photo(h, A));

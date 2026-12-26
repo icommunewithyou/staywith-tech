@@ -44,7 +44,7 @@ test('the weekly summary reads the record list before it builds its cards: the l
 });
 
 test('the vault button in Stage 2 shows how many new files wait, without changing its words', () => {
-  assert.ok(onboard.includes("var fv=el('button','ob-b nv',T.s2Files+(window.RORFiles&&window.RORFiles.newCount&&window.RORFiles.newCount()>0?' ('+window.RORFiles.newCount()+')':''));"));
+  assert.ok(onboard.includes("var fv=el('button','ob-b nv wrap',T.s2Files+(window.RORFiles&&window.RORFiles.newCount&&window.RORFiles.newCount()>0?' ('+window.RORFiles.newCount()+')':''));"));
 });
 
 test('the script is loaded after the vault and before the weekly summary', () => {

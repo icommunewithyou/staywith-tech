@@ -49,7 +49,7 @@ test.before(async () => {
 test.after(() => { if (child) child.kill(); });
 
 test('an unknown endpoint has no items', async () => {
-  const r = await call('POST', '/api/push/week', { endpoint: 'https://push.example/unknown' });
+  const r = await call('POST', '/api/push/week', { endpoint: 'https://fcm.googleapis.com/fcm/send/unknown' });
   assert.strictEqual(r.status, 200);
   assert.deepStrictEqual(r.data, { items: [] });
 });
@@ -62,7 +62,7 @@ test('a missing or oversized endpoint is refused', async () => {
 });
 
 test('the week topic is off unless asked for', async () => {
-  const off = 'https://push.example/week-off', on = 'https://push.example/week-on';
+  const off = 'https://fcm.googleapis.com/fcm/send/week-off', on = 'https://fcm.googleapis.com/fcm/send/week-on';
   assert.strictEqual((await subscribe(off)).status, 200);
   assert.strictEqual((await subscribe(on, { risk: true, week: true })).status, 200);
   let saved;
@@ -73,7 +73,7 @@ test('the week topic is off unless asked for', async () => {
 });
 
 test('unsubscribing removes that id from week.json', async () => {
-  const ep = 'https://push.example/week-gone', id = idOf(ep);
+  const ep = 'https://fcm.googleapis.com/fcm/send/week-gone', id = idOf(ep);
   await subscribe(ep, { week: true });
   /* seed a record the way the server would have written it, while the server is stopped from overwriting it */
   child.kill();

@@ -10,7 +10,9 @@
   var PHOTO_SIDE = 1600, PHOTO_QUALITIES = [0.8, 0.65, 0.5, 0.35], PHOTO_SEND_BYTES = 560 * 1024, PHOTO_REUSE_MS = 45 * 60000, PHOTOS_MAX = 10, TEXT_MIN = 10, TEXT_MAX = 300, LOOKUP_MS = 12000;
   var PHOTO_NAME = /^[0-9a-f]{16}\.jpg$/;
   var MAP = 'https://nominatim.openstreetmap.org';
-  var STATES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+  var STATES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY AS GU MP PR VI'.split(' ');
+  /* the map names a territory either as part of the U.S. or by its own country code */
+  var MAP_COUNTRIES = ['us', 'pr', 'gu', 'vi', 'as', 'mp'];
   var KINDS = ['road', 'sidewalk', 'crossing', 'lighting', 'building', 'water', 'fire', 'other'];
 
   var TEXT = {
@@ -91,7 +93,7 @@
   }
   function usPlace(j) {
     var a = j && j.address;
-    if (!a || a.country_code !== 'us') return null;
+    if (!a || MAP_COUNTRIES.indexOf(a.country_code) < 0) return null;
     var zip = String(a.postcode || '').slice(0, 5), lat = parseFloat(j.lat), lon = parseFloat(j.lon);
     if (!/^[0-9]{5}$/.test(zip) || !isFinite(lat) || !isFinite(lon)) return null;
     return { lat: lat, lon: lon, zip: zip, label: String(j.display_name || '').slice(0, 200) };
@@ -268,7 +270,7 @@
         .then(function (j) { var p = usPlace(j); if (!p) throw 'nomatch'; return { lat: lat, lon: lon, zip: p.zip, label: p.label }; });
     }
     function search(words) {
-      return lookup(MAP + '/search?format=jsonv2&addressdetails=1&countrycodes=us&limit=1&accept-language=en&q=' + encodeURIComponent(words))
+      return lookup(MAP + '/search?format=jsonv2&addressdetails=1&countrycodes=' + MAP_COUNTRIES.join(',') + '&limit=1&accept-language=en&q=' + encodeURIComponent(words))
         .then(function (list) {
           var j = Array.isArray(list) ? list[0] : null, lat = j ? parseFloat(j.lat) : NaN, lon = j ? parseFloat(j.lon) : NaN;
           if (!j || !isFinite(lat) || !isFinite(lon)) throw 'nomatch';

@@ -32,7 +32,7 @@ function stop(child, signal) { return new Promise(resolve => { child.once('exit'
   const out = {};
   let s = start();
   const health = await up();
-  out.scoresKept = health.j.records === before;
+  out.up = health.j.ok === true;
   out.key = (await call('GET', '/api/push/key')).code;
   out.model = (await call('GET', '/api/model?set=us')).code;
   out.offers = (await call('GET', '/api/offers')).code;

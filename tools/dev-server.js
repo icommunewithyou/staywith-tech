@@ -111,7 +111,7 @@ http.createServer((req, res) => {
   if (!p.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
   if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
   fs.readFile(p, (err, buf) => {
-    if (err) { res.writeHead(404); return res.end('not found'); }
+    if (err) return fs.readFile(path.join(ROOT, '404.html'), (e, page) => { res.writeHead(404, Object.assign({ 'Content-Type': 'text/html; charset=utf-8' }, SECURITY)); res.end(e ? 'not found' : page); });
     res.writeHead(200, Object.assign({ 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }, SECURITY));
     res.end(buf);
   });

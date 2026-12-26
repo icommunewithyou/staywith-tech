@@ -84,7 +84,7 @@ const admin = { 'X-Admin-Key': ADMIN_KEY };
 let child = null, serverLog = '';
 async function startServer() {
   child = spawn(process.execPath, ['--require', path.join(__dirname, 'no-net.js'), path.join(__dirname, '../../api/server.js')],
-    { env: Object.assign({}, process.env, { PORT: String(API_PORT), DATA_DIR: DATA, PUSH_ADMIN_KEY: ADMIN_KEY, RESEND_API_KEY: '', DATA_GO_KR_KEY: '', JUSO_KEY: '' }), stdio: ['ignore', 'pipe', 'pipe'] });
+    { env: Object.assign({}, process.env, { PORT: String(API_PORT), DATA_DIR: DATA, SIM_PUSH_PORT: String(PUSH_PORT), PUSH_ADMIN_KEY: ADMIN_KEY, RESEND_API_KEY: '', DATA_GO_KR_KEY: '', JUSO_KEY: '' }), stdio: ['ignore', 'pipe', 'pipe'] });
   child.stdout.on('data', d => { serverLog += d; }); child.stderr.on('data', d => { serverLog += d; });
   for (let i = 0; i < 60; i++) { await sleep(120); const r = await call('GET', '/health'); if (r.code === 200) return r.j; }
   throw new Error('server did not start: ' + serverLog.slice(-400));
@@ -137,7 +137,7 @@ function people() {
 function subOf(p) {
   if (!devices.has(p.device)) { const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys(); devices.set(p.device, { ecdh, auth: crypto.randomBytes(16), mode: p.pushMode }); }
   const d = devices.get(p.device);
-  return { endpoint: 'http://127.0.0.1:' + PUSH_PORT + '/push/' + p.device, keys: { p256dh: b64u(d.ecdh.getPublicKey()), auth: b64u(d.auth) } };
+  return { endpoint: 'https://fcm.googleapis.com/push/' + p.device, keys: { p256dh: b64u(d.ecdh.getPublicKey()), auth: b64u(d.auth) } };
 }
 const fakeRec = () => ({ salt: crypto.randomBytes(16).toString('base64'), seals: [0, 1, 2, 3, 4].map(() => ({ iv: crypto.randomBytes(12).toString('base64'), ct: crypto.randomBytes(48).toString('base64') })) });
 function realRec(pass, answers) {
@@ -389,11 +389,11 @@ async function main() {
 
   /* ===== K. restart: is everything still there? ===== */
   await sleep(700);
-  const snap = async () => ({ health: (await call('GET', '/health')).j, admin: (await call('GET', '/offers/admin', null, null, admin)).j, push: (await call('GET', '/push/stats', null, null, admin)).j, tips: (await call('GET', '/suggest/admin', null, null, admin)).j });
+  const snap = async () => ({ health: (await call('GET', '/health')).j, stored: Object.keys(JSON.parse(fs.readFileSync(path.join(DATA, 'scores.json'), 'utf8'))).length, admin: (await call('GET', '/offers/admin', null, null, admin)).j, push: (await call('GET', '/push/stats', null, null, admin)).j, tips: (await call('GET', '/suggest/admin', null, null, admin)).j });
   const was = await snap();
   await sleep(700); await stopServer(); await startServer();
   const now = await snap();
-  check('restart', 'stored indexes survive a restart', now.health.records === was.health.records, { before: was.health.records, after: now.health.records });
+  check('restart', 'stored indexes survive a restart', now.stored > 0 && now.stored === was.stored, { before: was.stored, after: now.stored });
   check('restart', 'accounts and consent survive a restart', now.admin.agreed === was.admin.agreed && now.admin.reachable === was.admin.reachable, { before: [was.admin.agreed, was.admin.reachable], after: [now.admin.agreed, now.admin.reachable] });
   check('restart', 'alert subscriptions survive a restart', now.push.subscriptions === was.push.subscriptions, { before: was.push.subscriptions, after: now.push.subscriptions });
   check('restart', 'offers, their counts and enquiries survive a restart', JSON.stringify(now.admin.offers.map(o => [o.id, o.shown, o.pushSent])) === JSON.stringify(was.admin.offers.map(o => [o.id, o.shown, o.pushSent])) && now.admin.inquiries.length === was.admin.inquiries.length, { before: was.admin.offers.map(o => [o.shown, o.pushSent]), after: now.admin.offers.map(o => [o.shown, o.pushSent]), enquiries: [was.admin.inquiries.length, now.admin.inquiries.length] });

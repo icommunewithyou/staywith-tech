@@ -178,7 +178,8 @@
         .then(function(r){clearTimeout(tm);if(!r.ok)throw 'nomatch';return r.json();},function(){clearTimeout(tm);throw 'nomatch';});
     }).then(function(j){
       var a=j&&j.address||{},zip=String(a.postcode||'').slice(0,5);
-      if(a.country_code!=='us'||!/^[0-9]{5}$/.test(zip))throw 'nomatch';
+      /* the map names a territory either as part of the U.S. or by its own country code */
+      if(['us','pr','gu','vi','as','mp'].indexOf(a.country_code)<0||!/^[0-9]{5}$/.test(zip))throw 'nomatch';
       var row=I.usRow(D,zip);if(!row)throw 'nomatch';
       return usPlaceOf(row);
     });

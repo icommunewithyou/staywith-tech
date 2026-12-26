@@ -73,7 +73,7 @@ test('two accounts make a family and see what both turned on', async () => {
 
   assert.strictEqual((await A('items', { items: { score: true } })).status, 200);
   assert.strictEqual((await A('snap', { snap: { score: 120 } })).status, 200);
-  const other = (await B('view', { endpoint: 'https://push.example/x' })).data.family;
+  const other = (await B('view', { endpoint: 'https://fcm.googleapis.com/fcm/send/x' })).data.family;
   assert.strictEqual(other.members.find(m => m.id === 'fam_alpha').score, undefined);
   assert.strictEqual(other.device.on, false);
 });
@@ -112,7 +112,7 @@ test('a device taken off the account no longer gets family alerts', async () => 
   const made = await call('POST', '/api/account/link/start', { id, token: FIRST, check: CHECK, lock: LOCK, kind: 'computer' }, { ip });
   assert.strictEqual(made.status, 200);
   assert.strictEqual((await call('POST', '/api/account/link/claim', { key: PROOF, id, code: made.data.code, token: SECOND, kind: 'phone' }, { ip })).status, 200);
-  const endpoint = 'https://push.example/family-delta';
+  const endpoint = 'https://fcm.googleapis.com/fcm/send/family-delta';
   assert.strictEqual((await call('POST', '/api/push/subscribe', { sub: { endpoint, keys: { p256dh: 'p', auth: 'a' } } }, { ip })).status, 200);
 
   const D = as(id, FIRST);

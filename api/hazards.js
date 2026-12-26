@@ -44,8 +44,10 @@ const PER_DAY = { spot: 5, photo: 50, agree: 100, fixed: 20, flag: 20 };
 const FRESH_PER_DAY = { spot: 2, photo: 20, agree: 20, fixed: 1, flag: 20 };
 const ACTS = Object.keys(PER_DAY);
 const SPOTS_PER_IP = 10;
-/* [south, north, west, east]: the lower 48 and D.C., Alaska (both sides of the date line), Hawaii */
-const US_BOXES = [[24.4, 49.4, -125, -66.9], [51, 71.6, -180, -129.9], [51, 55.5, 172, 180], [18.8, 22.4, -160.4, -154.7]];
+/* [south, north, west, east]: the lower 48 and D.C., Alaska (both sides of the date line), Hawaii,
+   then Puerto Rico, the U.S. Virgin Islands, Guam, the Northern Mariana Islands and American Samoa */
+const US_BOXES = [[24.4, 49.4, -125, -66.9], [51, 71.6, -180, -129.9], [51, 55.5, 172, 180], [18.8, 22.4, -160.4, -154.7],
+  [17.8, 18.6, -68, -65.2], [17.6, 18.42, -65.2, -64.5], [13.2, 13.7, 144.6, 145], [14, 20.6, 144.8, 146.1], [-14.6, -11, -171.2, -168.1]];
 const SITE = 'https://staywith.tech';
 const CSV_HEAD = 'id,day,kind,text,lat,lon,county,state,agree,fixed,photos';
 const FORMULA_START = /^[=+\-@\t\r]/;

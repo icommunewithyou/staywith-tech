@@ -6,7 +6,7 @@
   --night:#201E1E;
   --navy:var(--blue); --navy-deep:#2A16C8; --navy-soft:var(--mist);
   --accent:var(--mist); --accent-ink:#1A1466;
-  --good:#1C8E5A; --good-soft:#DDF3E6; --warn:#D98A1C; --warn-soft:#FBECD3; --bad:#C63B3B;
+  --good:#1C8E5A; --good-soft:#DDF3E6; --warn:#D98A1C; --warn-soft:#FBECD3; --good-ink:#14683F; --warn-ink:#7D4C06; --bad:#C63B3B;
   --live:#22C48B;
   --gauge-track:#E4E4EA;
   --glass:rgba(255,255,255,.53); --glass-line:rgba(255,255,255,.7);
@@ -22,7 +22,7 @@
     --ink:#F2F2F2; --muted:#A9A9B3;
     --blue:#8C9BFF; --navy-deep:#2A16C8; --navy-soft:#2B2B45;
     --accent:#3A3A5C; --accent-ink:#F2F2F2;
-    --good:#4FD69B; --good-soft:#173A2B; --warn:#F0B24A; --warn-soft:#3D2E12; --bad:#F0705F;
+    --good:#4FD69B; --good-soft:#173A2B; --warn:#F0B24A; --warn-soft:#3D2E12; --good-ink:#4FD69B; --warn-ink:#F0B24A; --bad:#F0705F;
     --gauge-track:#3A3838;
     --glass:rgba(32,30,30,.6); --glass-line:rgba(255,255,255,.12);
     --shadow:0 10px 30px rgba(0,0,0,.4);
@@ -35,7 +35,7 @@
     --ink:#F2F2F2; --muted:#A9A9B3;
     --blue:#8C9BFF; --navy-deep:#2A16C8; --navy-soft:#2B2B45;
     --accent:#3A3A5C; --accent-ink:#F2F2F2;
-    --good:#4FD69B; --good-soft:#173A2B; --warn:#F0B24A; --warn-soft:#3D2E12; --bad:#F0705F;
+    --good:#4FD69B; --good-soft:#173A2B; --warn:#F0B24A; --warn-soft:#3D2E12; --good-ink:#4FD69B; --warn-ink:#F0B24A; --bad:#F0705F;
     --gauge-track:#3A3838;
     --glass:rgba(32,30,30,.6); --glass-line:rgba(255,255,255,.12);
     --shadow:0 10px 30px rgba(0,0,0,.4);
@@ -61,9 +61,9 @@ button{font-family:inherit}
 .btn:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .tag{display:inline-block;padding:3px 9px;border-radius:var(--radius-pill);font-size:11px;font-weight:700;letter-spacing:.04em;background:var(--navy-soft);color:var(--navy)}
 .tag[hidden]{display:none}
-.tag.live{background:var(--good-soft);color:var(--good)}
+.tag.live{background:var(--good-soft);color:var(--good-ink)}
 .tag.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--live);margin-right:6px;vertical-align:1px}
-.tag.phase{background:var(--warn-soft);color:var(--warn)}
+.tag.phase{background:var(--warn-soft);color:var(--warn-ink)}
 
 /* nav */
 .nav{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
@@ -177,8 +177,8 @@ section.block{padding:64px 0}
 .post .stat div{background:var(--surface-2);border-radius:var(--radius-card);padding:10px 12px}
 .post .stat .k{font-size:11px;color:var(--muted)}
 .post .stat .v{font-size:20px;font-weight:800;font-family:Sora,sans-serif;letter-spacing:-.03em}
-.post .react{display:flex;gap:14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
-.post .react button{border:0;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;padding:4px 6px;border-radius:8px}
+.post .react{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.post .react button{border:0;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;padding:8px 10px;min-height:44px;border-radius:12px}
 .post .react button:hover{background:var(--surface-2);color:var(--ink)}
 .poll{display:grid;gap:8px}
 .poll button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-btn);padding:10px 12px;font-size:14px;cursor:pointer;position:relative;overflow:hidden;color:var(--ink)}
@@ -618,7 +618,7 @@ section.block{padding:112px 0}
 .mine-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
 .mine-l{display:block;font-size:12px;font-weight:700;color:var(--muted)}
 .mine-site .num{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
-.mine-me{min-width:132px;padding:10px 18px;border-radius:18px;text-align:center;background:var(--navy);color:#fff}
+.mine-me{min-width:132px;padding:10px 18px;border-radius:18px;text-align:center;background:#3F39FC;color:#fff}
 .mine-me .mine-l{color:#fff;opacity:.9}
 .mine-me .num{display:block;font-family:Sora,var(--kr);font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1.05}
 .mine-smp{display:inline-block;margin-left:5px;vertical-align:1px;font-style:normal;font-size:10px;font-weight:700;background:rgba(20,16,110,.45);border-radius:var(--radius-pill);padding:1px 7px}

@@ -54,7 +54,19 @@ function init(dataDir, opts) {
     if (changed) file.saveNow();
   }
   dropKoreanPlaces();
-  function validSub(s) { return s && typeof s.endpoint === 'string' && /^https:\/\/|^http:\/\/127\.0\.0\.1[:\/]/.test(s.endpoint) && s.endpoint.length < 1024 && s.keys && typeof s.keys.p256dh === 'string' && typeof s.keys.auth === 'string'; }
+  /* only the browsers' own push services: the server posts to every stored endpoint, so an address of anyone's choosing
+     (an inside address, a slow server) must never get in. Chrome/Samsung/Opera → FCM, Firefox → Mozilla, Safari → Apple, Edge → WNS */
+  const PUSH_HOST = /^(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+  function pushEndpoint(e) {
+    if (typeof e !== 'string' || e.length >= 1024) return false;
+    let u; try { u = new URL(e); } catch (err) { return false; }
+    return u.protocol === 'https:' && u.port === '' && !u.username && !u.password && PUSH_HOST.test(u.hostname);
+  }
+  function validSub(s) { return s && pushEndpoint(s.endpoint) && s.keys && typeof s.keys.p256dh === 'string' && s.keys.p256dh.length <= 200 && typeof s.keys.auth === 'string' && s.keys.auth.length <= 100; }
+  const MAX_SUBS = Number.isInteger(opts.maxSubs) && opts.maxSubs > 0 ? opts.maxSubs : 100000;   /* a ceiling, so endless sign-ups cannot grow push.json without end */
+  function endpointOf(b) { return b && b.native ? (validNative(b.native) ? 'native:' + b.native.platform + ':' + b.native.token : null) : (b && validSub(b.sub) ? b.sub.endpoint : null); }
+  /* true when this subscription is not stored yet (the caller counts new ones per address) */
+  function isNew(b) { const e = endpointOf(b); return !!e && !subs[idOf(e)]; }
 
   function validNative(n) { return n && (n.platform === "android" || n.platform === "ios") && typeof n.token === "string" && n.token.length >= 16 && n.token.length <= 4096 && /^[A-Za-z0-9:_-]+$/.test(n.token); }
   function subscribe(b) {
@@ -63,6 +75,7 @@ function init(dataDir, opts) {
     /* native records are addressed by the same endpoint-style string the app stores: native:<platform>:<token> */
     const endpoint = isNative ? "native:" + b.native.platform + ":" + b.native.token : b.sub.endpoint;
     const id = idOf(endpoint);
+    if (!subs[id] && Object.keys(subs).length >= MAX_SUBS) return { error: "full" };
     subs[id] = {
       sub: isNative ? null : { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } },
       native: isNative ? { platform: b.native.platform, token: b.native.token } : null,
@@ -156,7 +169,7 @@ function init(dataDir, opts) {
   /* read-only view for server-side alerting (wrn.js): id, places, topics, language — no endpoints or keys */
   function list() { return Object.keys(subs).map(id => ({ id: id, places: subs[id].places || [], topics: subs[id].topics || {}, lang: subs[id].lang })); }
 
-  return { publicKey: vapid.pub, subscribe, unsubscribe, deliver, broadcast, stats, idOf, cleanPlaces, list, flush: file.flush };
+  return { publicKey: vapid.pub, subscribe, isNew, unsubscribe, deliver, broadcast, stats, idOf, cleanPlaces, list, flush: file.flush };
 }
 
 module.exports = { init };
