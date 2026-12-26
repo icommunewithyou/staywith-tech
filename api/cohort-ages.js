@@ -4,7 +4,7 @@
 'use strict';
 
 const MIN_GROUP = 50;
-const AGE_BANDS = ['10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70+'];
+const AGE_BANDS = ['15-24', '25-34', '35-44', '45-54', '55-64', '65-74', '75-84', '85+'];
 const AREAS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
 const COUNTRY = /^[A-Z]{2}$/;
 const CACHE_MS = 60 * 60 * 1000;
@@ -43,18 +43,20 @@ function ageMedians(records, country) {
    An empty answer is kept for a minute only, so the first group to reach 50 shows soon and asking about a country
    nobody is in costs one read a minute. forget() drops everything: it is called when a record is erased, so an
    erased record leaves the figures at once and a group that fell under 50 is no longer given. */
-function cachedAges(readRecords, now) {
+function cachedAges(readRecords, now) { return cachedBy(ageMedians, 'bands', readRecords, now); }
+/* the same keeping for any answer of the form {field: {...}} made from the records of one country (cohort-groups.js too) */
+function cachedBy(compute, field, readRecords, now) {
   const kept = new Map(), clock = now || Date.now;
   const ages = function (country) {
-    if (typeof country !== 'string' || !COUNTRY.test(country)) return { bands: {} };
+    if (typeof country !== 'string' || !COUNTRY.test(country)) return { [field]: {} };
     const hit = kept.get(country);
     if (hit && clock() - hit.at < hit.ms) return hit.out;
-    const out = ageMedians(readRecords(), country);
-    kept.set(country, { at: clock(), out, ms: Object.keys(out.bands).length ? CACHE_MS : EMPTY_CACHE_MS });
+    const out = compute(readRecords(), country);
+    kept.set(country, { at: clock(), out, ms: Object.keys(out[field]).length ? CACHE_MS : EMPTY_CACHE_MS });
     return out;
   };
   ages.forget = () => kept.clear();
   return ages;
 }
 
-module.exports = { ageMedians, cachedAges, MIN_GROUP, AGE_BANDS, CACHE_MS, EMPTY_CACHE_MS };
+module.exports = { ageMedians, cachedAges, cachedBy, MIN_GROUP, AGE_BANDS, CACHE_MS, EMPTY_CACHE_MS };

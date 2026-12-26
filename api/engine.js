@@ -781,7 +781,9 @@
   }
 
   function bucket(share) { var p = share * 100; return p < 10 ? '0-10%' : p < 20 ? '10-20%' : p < 30 ? '20-30%' : p < 50 ? '30-50%' : '50%+'; }
-  function ageBand(age) { age = +age || 0; return age < 20 ? '10-19' : age < 30 ? '20-29' : age < 40 ? '30-39' : age < 50 ? '40-49' : age < 60 ? '50-59' : age < 70 ? '60-69' : '70+'; }
+  function ageBand(age) { age = +age || 0; return age < 25 ? '15-24' : age < 35 ? '25-34' : age < 45 ? '35-44' : age < 55 ? '45-54' : age < 65 ? '55-64' : age < 75 ? '65-74' : age < 85 ? '75-84' : '85+'; }
+  /* the U.S. state or territory found from the ZIP code on the device; '' when only an area type was given (2026-12-26) */
+  function stateOf(s1) { var st = s1.country === 'US' && s1.us && s1.us.st; return /^[A-Z]{2}$/.test(st || '') ? st : ''; }
   var OCC_GROUP = ['office', 'professional', 'it', 'sales', 'education', 'care', 'field', 'driving', 'self', 'public', 'creative', 'student', 'home', 'jobless', 'retired'];
   /* the only payload the server may keep (business plan §4.5) */
   /* the SNS part of M8 stays on the device (spec §6, 2026-12-21): the area indices and factors come from r.shared (the
@@ -792,7 +794,7 @@
     var factors = sh.top.map(function (k) { return { aru: k, share_bucket: bucket(sh.shares[k]), controllable: k === 'M3' || k === 'M4' || k === 'M1' }; });
     var mods = {}; for (var k in sh.mi) mods[k] = sh.mi[k];
     return { token: token, stage: r.stage, index_total: total.idx, index_modules: mods, index_band_95: [total.idxLo, total.idxHi], factors: factors,
-      cohort_key: { country: s1.country || 'KR', age_band: ageBand(s1.age), region: s1.regionName || '',   /* never a Korean 시·도: staywith.tech takes no Korean address (2026-12-08) */ occ: OCC_GROUP[s1.occ] || 'office' },
+      cohort_key: { country: s1.country || 'KR', age_band: ageBand(s1.age), region: stateOf(s1),   /* never a Korean 시·도: staywith.tech takes no Korean address (2026-12-08) */ occ: OCC_GROUP[s1.occ] || 'office' },
       data_completeness: r.stage === 2 && r.fields > 0 && r.filled >= 0 ? Math.round((0.45 + 0.40 * Math.min(1, r.filled / r.fields)) * 100) / 100 : 0.45, source_mode: r.stage === 2 ? 'secure' : 'local', versions: { engine: VERSION } };
   }
 

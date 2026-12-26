@@ -99,24 +99,24 @@ test('driving 20% less lowers transport only, and the total, range and cost by t
 });
 
 test('figures for an age come from the two age groups around it', () => {
-  const bands = { '30-39': band(60, [10, 1, 1, 1, 1, 1, 1, 1, 1]), '40-49': band(300, [20, 1, 1, 1, 1, 1, 1, 1, 1]) };
-  near(F.peerAt(bands, 35).mi.M1, 10);
-  near(F.peerAt(bands, 40).mi.M1, 15);
-  assert.strictEqual(F.peerAt(bands, 40).n, 60, 'only as sure as the smaller group');
-  near(F.peerAt(bands, 45).mi.M1, 20);
-  assert.strictEqual(F.peerAt(bands, 45).n, 300);
+  const bands = { '35-44': band(60, [10, 1, 1, 1, 1, 1, 1, 1, 1]), '45-54': band(300, [20, 1, 1, 1, 1, 1, 1, 1, 1]) };
+  near(F.peerAt(bands, 40).mi.M1, 10);
+  near(F.peerAt(bands, 45).mi.M1, 15);
+  assert.strictEqual(F.peerAt(bands, 45).n, 60, 'only as sure as the smaller group');
+  near(F.peerAt(bands, 50).mi.M1, 20);
+  assert.strictEqual(F.peerAt(bands, 50).n, 300);
 });
 
 test('an age whose group is missing has no figures, rather than borrowed ones', () => {
-  const bands = { '30-39': band(60, [10, 1, 1, 1, 1, 1, 1, 1, 1]), '50-59': band(300, [20, 1, 1, 1, 1, 1, 1, 1, 1]) };
-  assert.strictEqual(F.peerAt(bands, 47), null, 'between 45 and 55 needs both 40-49 and 50-59');
-  assert.strictEqual(F.peerAt(bands, 42), null);
-  assert.strictEqual(F.peerAt({}, 40), null);
-  assert.strictEqual(F.peerAt(null, 40), null);
+  const bands = { '35-44': band(60, [10, 1, 1, 1, 1, 1, 1, 1, 1]), '55-64': band(300, [20, 1, 1, 1, 1, 1, 1, 1, 1]) };
+  assert.strictEqual(F.peerAt(bands, 52), null, 'between 50 and 60 needs both 45-54 and 55-64');
+  assert.strictEqual(F.peerAt(bands, 47), null);
+  assert.strictEqual(F.peerAt({}, 45), null);
+  assert.strictEqual(F.peerAt(null, 45), null);
 });
 
 test('the youngest and oldest groups hold their value past their middle', () => {
-  const bands = { '10-19': band(50, [5, 1, 1, 1, 1, 1, 1, 1, 1]), '70+': band(80, [40, 1, 1, 1, 1, 1, 1, 1, 1]) };
+  const bands = { '15-24': band(50, [5, 1, 1, 1, 1, 1, 1, 1, 1]), '85+': band(80, [40, 1, 1, 1, 1, 1, 1, 1, 1]) };
   near(F.peerAt(bands, 12).mi.M1, 5);
   near(F.peerAt(bands, 95).mi.M1, 40);
   assert.strictEqual(F.peerAt(bands, 95).n, 80);
@@ -143,11 +143,11 @@ test('today is today for any figures, not only round ones', () => {
 
 test('figures the server should never have sent are not used: a group under 50, or one that is not numbers', () => {
   assert.strictEqual(F.MIN_GROUP, 50);
-  assert.strictEqual(F.peerAt({ '30-39': band(49, [10, 1, 1, 1, 1, 1, 1, 1, 1]) }, 35), null);
-  assert.strictEqual(F.peerAt({ '30-39': { n: '60', mi: mi([10, 1, 1, 1, 1, 1, 1, 1, 1]) } }, 35), null);
-  assert.strictEqual(F.peerAt({ '30-39': { n: 60, mi: 'x' } }, 35), null);
-  assert.strictEqual(F.peerAt({ '30-39': { n: Infinity, mi: {} } }, 35), null);
-  assert.strictEqual(F.peerAt(JSON.parse('{"__proto__":{"n":60},"30-39":null}'), 35), null);
+  assert.strictEqual(F.peerAt({ '35-44': band(49, [10, 1, 1, 1, 1, 1, 1, 1, 1]) }, 40), null);
+  assert.strictEqual(F.peerAt({ '35-44': { n: '60', mi: mi([10, 1, 1, 1, 1, 1, 1, 1, 1]) } }, 40), null);
+  assert.strictEqual(F.peerAt({ '35-44': { n: 60, mi: 'x' } }, 40), null);
+  assert.strictEqual(F.peerAt({ '35-44': { n: Infinity, mi: {} } }, 40), null);
+  assert.strictEqual(F.peerAt(JSON.parse('{"__proto__":{"n":60},"35-44":null}'), 40), null);
 });
 
 test('absurd figures from other people cannot push the result out of bounds', () => {
@@ -184,7 +184,7 @@ test('the window looks five years either side and no further, and skips ages the
   const s = F.smoothed((age) => { asked.push(age); return age < 18 ? null : { mi: mi([age, 1, 1, 1, 1, 1, 1, 1, 1]) }; }, 20);
   assert.deepStrictEqual(asked, [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
   near(s.mi.M1, (18 + 19 + 20 + 21 + 22 + 23 + 24 + 25) / 8);
-  assert.strictEqual(F.smoothed(() => null, 40), null);
+  assert.strictEqual(F.smoothed(() => null, 45), null);
   assert.strictEqual(F.smoothed(() => { throw new Error('x'); }, 40), null);
 });
 

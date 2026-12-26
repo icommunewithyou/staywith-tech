@@ -112,7 +112,7 @@ function documentOf(html) {
 /* The page of the visitor. page: a file of site/; at: the clock; store: what localStorage holds (values, not
    text); payload: the model's answer, null = none (then a saved one in store['ror-m'] is used, as on a real device).
    state: what the history entry holds. edit(html) may change the page first. Returns {doc, win, store, text(selector), fire(type, event)}: fire is an event of the window */
-async function open({ page, at, store = {}, payload = MODEL.payload('us'), state = null, edit = (h) => h, scripts = ['ror-onboard.js'] }) {
+async function open({ page, at, store = {}, payload = MODEL.payload('us'), state = null, edit = (h) => h, scripts = ['ror-onboard.js'], fetch = () => null }) {
   const doc = documentOf(edit(fs.readFileSync(path.join(SITE, page), 'utf8')));
   const saved = {}; Object.keys(store).forEach((k) => { saved[k] = JSON.stringify(store[k]); });
   const wanted = [], none = () => {}, heard = {};
@@ -123,7 +123,7 @@ async function open({ page, at, store = {}, payload = MODEL.payload('us'), state
     atob, btoa, TextEncoder, TextDecoder, Uint8Array, Promise, AbortController, clearTimeout, console, crypto: crypto.webcrypto, document: doc,
     setTimeout: (fn, ms) => (ms > 500 ? 0 : setTimeout(fn, ms)),   /* no reminder windows, no time limits */
     localStorage: { getItem: (k) => (k in saved ? saved[k] : null), setItem: (k, v) => { saved[k] = String(v); }, removeItem: (k) => { delete saved[k]; } },
-    fetch: (url) => (/\/model(\?set=us)?$/.test(url) && payload ? Promise.resolve({ ok: true, json: () => Promise.resolve(payload) }) : Promise.reject(new Error('offline'))),
+    fetch: (url) => fetch(url) || (/\/model(\?set=us)?$/.test(url) && payload ? Promise.resolve({ ok: true, json: () => Promise.resolve(payload) }) : Promise.reject(new Error('offline'))),
     CustomEvent: class { constructor(type, o) { this.type = type; this.detail = (o || {}).detail; } },
     NodeFilter: { SHOW_TEXT: 4 }, location: { hash: '', search: '', pathname: '/' }, history: { state, pushState: none, replaceState: none, back: none }, navigator: {},
     addEventListener: (t, fn) => { (heard[t] = heard[t] || []).push(fn); }, removeEventListener: none, requestAnimationFrame: () => 0, matchMedia: () => ({ matches: true }), innerWidth: 1280, innerHeight: 800, clock: Date.parse(at),

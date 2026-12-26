@@ -159,6 +159,9 @@ section.block{padding:64px 0}
 .pulse{display:grid;gap:6px;font-size:13px}
 .pulse div{display:flex;justify-content:space-between}
 .pulse b{font-family:Sora,var(--kr)}
+.grp-sel{display:grid;gap:8px}
+.grp-sel select{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 10px;min-width:0;width:100%}
+.grp-sel select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
 /* feed */
 .feedwrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}

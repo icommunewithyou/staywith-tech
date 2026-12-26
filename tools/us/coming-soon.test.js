@@ -15,7 +15,7 @@ function tile(cls) {
 }
 
 test('each unbuilt feature is marked "Coming soon"', () => {
-  for (const cls of ['t-pulse', 't-mind']) assert.match(tile(cls), /class="tag soon">[^<]*coming soon/i, cls);
+  for (const cls of ['t-mind']) assert.match(tile(cls), /class="tag soon">[^<]*coming soon/i, cls);
   assert.match(tile('t-score'), /class="tag soon">Coming soon<\/span> Your own 12-month trend/);
   const app = page.slice(page.indexOf('<section class="app"'), page.indexOf('</section>', page.indexOf('<section class="app"')));
   assert.match(app, /class="tag soon">Mobile app · coming soon/);
@@ -26,6 +26,7 @@ test('each unbuilt feature is marked "Coming soon"', () => {
 
 test('the sample group trends no longer look live', () => {
   assert.ok(!/class="tag live">Group trends/.test(page));
+  assert.ok(!/coming soon/i.test(tile('t-pulse')), 'built on 2026-12-25');
 });
 
 test('"Coming soon" has its own style', () => {

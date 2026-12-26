@@ -25,7 +25,7 @@
       period: '기간', periods: { month: '한 달', year: '한 해', range: '직접 고르기', all: '전체 기간' }, month: '달', year: '해', from: '시작 달', to: '끝 달',
       age: '나이', score: '점수', fromN: '부터', toN: '까지', oneEnd: '한 칸만 쓰면 그 숫자만 셉니다.',
       dims: { c: '나라', r: '지역', d: '시·군·구', a: '연령대', g: '점수대', t: '가장 큰 위험' }, types: '위험 유형별 단계로 좁히기', typeCol: '위험 유형', people: '사람', share: '비율',
-      ages: { '10-19': '10대', '20-29': '20대', '30-39': '30대', '40-49': '40대', '50-59': '50대', '60-69': '60대', '70+': '70대 이상' },
+      ages: { '15-24': '15~24세', '25-34': '25~34세', '35-44': '35~44세', '45-54': '45~54세', '55-64': '55~64세', '65-74': '65~74세', '75-84': '75~84세', '85+': '85세 이상', '10-19': '10대', '20-29': '20대', '30-39': '30대', '40-49': '40대', '50-59': '50대', '60-69': '60대', '70+': '70대 이상' },
       grades: { 'safe+': '매우 안전', safe: '안전', ok: '양호', watch: '주의', risk: '위험', 'risk+': '매우 위험' },
       mods: { M1: '건강', M2: '사고', M3: '교통', M4: '돈', M5: '집', M6: '범죄·보안', M7: '재해·환경', M8: '마음·관계', M9: '법·제도' },
       count: function (x, total) { return '조건에 맞는 사람 ' + x + '명 (전체 ' + total + '명 중)'; },
@@ -65,7 +65,7 @@
       period: 'Period', periods: { month: 'One month', year: 'One year', range: 'Pick months', all: 'All time' }, month: 'Month', year: 'Year', from: 'From', to: 'To',
       age: 'Age', score: 'Score', fromN: 'from', toN: 'to', oneEnd: 'Fill in one box to count that number only.',
       dims: { c: 'Country', r: 'State', d: 'County', a: 'Age band', g: 'Score band', t: 'Biggest risk' }, types: 'Narrow by risk type band', typeCol: 'Risk type', people: 'People', share: 'Share',
-      ages: { '10-19': '10–19', '20-29': '20s', '30-39': '30s', '40-49': '40s', '50-59': '50s', '60-69': '60s', '70+': '70+' },
+      ages: { '15-24': '15–24', '25-34': '25–34', '35-44': '35–44', '45-54': '45–54', '55-64': '55–64', '65-74': '65–74', '75-84': '75–84', '85+': '85+', '10-19': '10–19', '20-29': '20s', '30-39': '30s', '40-49': '40s', '50-59': '50s', '60-69': '60s', '70+': '70+' },
       grades: { 'safe+': 'Very safe', safe: 'Safe', ok: 'OK', watch: 'Watch', risk: 'At risk', 'risk+': 'High risk' },
       mods: { M1: 'Health', M2: 'Accidents', M3: 'Transport', M4: 'Money', M5: 'Home', M6: 'Crime', M7: 'Disaster', M8: 'Mind', M9: 'Legal' },
       count: function (x, total) { return (x === '1' ? '1 person matches' : x + ' people match') + ' (of ' + total + ')'; },
@@ -130,7 +130,8 @@
   /* ---- by group: a period, one filter per dimension and age and score ranges, combined; the server counts
      (api/visit-groups.js) ---- */
   var GRADES = ['safe+', 'safe', 'ok', 'watch', 'risk', 'risk+'];
-  var AGES = ['10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70+'];
+  /* today's bands, then those of scores saved before 2026-12-26 */
+  var AGES = ['15-24', '25-34', '35-44', '45-54', '55-64', '65-74', '75-84', '85+', '10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70+'];
   var MODS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
   var NUM_KEYS = ['ageFrom', 'ageTo', 'scoreFrom', 'scoreTo'];
   var thisMonth = new Date().toISOString().slice(0, 7);

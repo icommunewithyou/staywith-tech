@@ -182,10 +182,10 @@
     addDone:'Added to my list', addDup:'Already on your list', listTitle:'My list', listEmpty:'Nothing here yet.', listNote:'This list is saved only in this browser.', listBtn:'List',
     saveDone:'Saved', saveUndo:'Removed from saved', shareDone:'Link copied', shareTitleEv:'ROR Labs · The research',
     rcTitle:'My privacy (data receipt)', rcAgree:'What you agreed to', rcLeft:'Kept on our server', rcStay:'Only on this device', rcNone:'Nothing yet',
-    rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Index & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area indices','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, age range, type of work)','yes'],['Income, health, street address, your entries','never'],['Stage 2 entries','never']]:[];},
+    rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Index & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area indices','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, state, age range, type of work)','yes'],['Income, health, street address, your entries','never'],['Stage 2 entries','never']]:[];},
     rcStayRows:function(s){return [['Stage 1 answers',s.s1?'yes':'none'],['Stage 2 data',s.s2?'yes':'none'],['Calculated results',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts],['My own weights',s.myw?'yes':'none']];},
     rcNote:'Your income, health details and street address never reach the server. If you turn on alerts or sync places, a county code and state are stored (never a ZIP code or coordinates). With alerts on, your anonymous number is stored next to the browser that gets them. The number is tied to your account there only if you turn on both alerts and business offers.',
-    hcLabel:'Keep my index on ROR Labs’ server, including my health area index, so I can compare with people like me. This is optional. You’ll see your result either way.', hcLink:'Consumer Health Data Privacy Policy', hcRow:'Index kept on our server (incl. health)', hcOn:'Yes, you agreed', hcOff:'No', hcGrant:'Keep my index on the server', hcWithdraw:'Withdraw consent and delete it', hcGranted:'Your index will be kept on the server.', hcWithdrawn:'Consent withdrawn. Your index was deleted from our server.', hcFail:'Couldn’t reach the server. Please try again.',
+    hcLabel:'Keep my index on ROR Labs’ server, including my health area index and my state, so I can compare with people like me. This is optional. You’ll see your result either way.', hcLink:'Consumer Health Data Privacy Policy', hcRow:'Index kept on our server (incl. health)', hcOn:'Yes, you agreed', hcOff:'No', hcGrant:'Keep my index and state on the server', hcWithdraw:'Withdraw consent and delete it', hcGranted:'Your index will be kept on the server.', hcWithdrawn:'Consent withdrawn. Your index was deleted from our server.', hcFail:'Couldn’t reach the server. Please try again.',
     delTitle:'Delete everything?', delBody:'This removes your answers, connected data and files, index results, list, saved posts and reactions from this browser, and deletes your index, your account, any locked copy you kept and your alert subscription from the server. If you use this account on other devices, it stops working there too. Files in a folder you chose on this computer stay there; delete that folder yourself.', delYes:'Yes, delete everything', delNo:'Cancel', delDone:'Deleted.', delFail:'Couldn’t reach the server, so nothing was deleted. Please try again.', delLocked:'Your data is locked. If you linked your places between devices, unlock first so that list can be deleted from the server too.',
     vTitle:'Lock my data', vLead:'Your Stage 1 answers and Stage 2 data are encrypted on this device. Your passphrase is not sent to the server. If you forget it, your five security answers bring it back, on this device or by email.', vMigrate:'Data you saved earlier isn’t encrypted yet. Create a passphrase to lock it now.',
     vPass:'Passphrase (6+ characters)', vPass2:'Re-enter passphrase', vCreate:'Lock and save', vShort:'Use 6 to 20 characters', vMismatch:'The passphrases don’t match', vSkip:'Save without encryption (not recommended)', vHint:'Any characters work: letters, numbers, symbols, even spaces. Tap the eye icon to show the second box.', vShow:'Show passphrase', vHide:'Hide passphrase',
@@ -348,12 +348,15 @@
       });
   }
   /* consumer health data consent (Washington MHMDA and similar): nothing is kept on the server unless the visitor ticked the box */
-  var hcChoice=null;
+  var hcChoice=null,hcTicked=false;
   function hcOK(){var h=ls('ror-hc');return !!(h&&h.ok);}
-  function hcSet(ok){ls('ror-hc',{ok:!!ok,v:1,t:Date.now()});}
+  function hcSet(ok,ticked){ls('ror-hc',{ok:!!ok,v:ticked||hcState()?2:1,t:Date.now()});}
+  /* v 2: ticked under the wording that names the state (2026-12-26). Who agreed before that, and only sees the box ticked
+     already, keeps a record without the state */
+  function hcState(){var h=ls('ror-hc');return !!(h&&h.ok&&h.v>=2);}
   function sync(r){ /* only the whitelisted payload leaves the device */
     if(!state.s1||!r||!r.stage||!hcOK())return Promise.resolve(false);
-    var p=E.serverPayload(state.token,state.s1,r);
+    var p=E.serverPayload(state.token,state.s1,r);if(!hcState())p.cohort_key.region='';
     return api('/scores',p).then(function(res){state.synced={t:Date.now(),stage:r.stage,cohort:res.cohort||null};ls('ror-synced',state.synced);return true;}).catch(function(){return false;});
   }
 
@@ -581,7 +584,7 @@
     body.appendChild(wrap);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.disabled=one||i===0;bk.hidden=one;bk.onclick=function(){if(!one&&state.i>0){state.i--;renderQ(m);}};m._onBack=function(){if(!one&&state.i>0){state.i--;renderQ(m);return true;}return false;};
-    if(i===7&&!one){if(hcChoice==null)hcChoice=hcOK();var hc=el('label','ob-sw ob-hc');var hcb=document.createElement('input');hcb.type='checkbox';hcb.checked=hcChoice;hcb.onchange=function(){hcChoice=hcb.checked;};hc.appendChild(hcb);var hct=el('span','',T.hcLabel+' ');var hca=document.createElement('a');hca.href='/health-data.html';hca.target='_blank';hca.rel='noopener';hca.textContent=T.hcLink;hct.appendChild(hca);hc.appendChild(hct);body.appendChild(hc);}
+    if(i===7&&!one){if(hcChoice==null)hcChoice=hcOK();var hc=el('label','ob-sw ob-hc');var hcb=document.createElement('input');hcb.type='checkbox';hcb.checked=hcChoice;hcb.onchange=function(){hcChoice=hcTicked=hcb.checked;};hc.appendChild(hcb);var hct=el('span','',T.hcLabel+' ');var hca=document.createElement('a');hca.href='/health-data.html';hca.target='_blank';hca.rel='noopener';hca.textContent=T.hcLink;hct.appendChild(hca);hc.appendChild(hct);body.appendChild(hc);}
     ft.appendChild(bk);ft.appendChild(nx);body.appendChild(ft);refresh();
     if(!body.parentNode)m.appendChild(body);
     function go(){if(!valid(state.i))return;if(one){single=false;if(draft.q1==null&&draft.regionCat!=null)draft.q1=draft.regionCat;finish1(m);return;}if(state.i<7){state.i++;renderQ(m);}else{finish1(m);}}
@@ -591,7 +594,7 @@
     if(!KO){if(s1.us){delete s1.regionCat;delete s1.q1;}else{delete s1.zip;s1.regionCat=s1.q1!=null?s1.q1:2;}}
     state.s1=s1;state.r1=E.stage1(s1);
     if(state.s2){state.r2=E.stage2(s1,state.s2);}
-    if(hcChoice!=null)hcSet(hcChoice);
+    if(hcChoice!=null)hcSet(hcChoice,hcTicked);
     sync(state.r1);
     /* score first: a first-time visitor sees the result straight away and is offered saving (sign-up) on the result screen.
        Someone who already has a vault, or chose to save unencrypted, is saved as before. */
@@ -857,7 +860,7 @@
         var ft=el('div','ob-ft');ft.style.justifyContent='center';
         var hcBtn=el('button','ob-b gh',hcOK()?T.hcWithdraw:T.hcGrant);hcBtn.type='button';hcBtn.onclick=function(){hcBtn.disabled=true;
           if(hcOK()){var gone=state.token&&state.synced?api('/scores/'+state.token,null,'DELETE'):Promise.resolve();gone.then(function(){hcSet(false);hcChoice=false;state.synced=null;ls('ror-synced',null);toast(T.hcWithdrawn);close();},function(){hcBtn.disabled=false;toast(T.hcFail);});}
-          else{hcSet(true);hcChoice=true;sync(cur()).then(function(){toast(T.hcGranted);close();});}};
+          else{hcSet(true,true);hcChoice=true;sync(cur()).then(function(){toast(T.hcGranted);close();});}};
         ft.appendChild(hcBtn);
         if(state.vault&&!state.locked){var lk=el('button','ob-b gh',T.vLockNow);lk.type='button';lk.onclick=function(){vaultLock();toast(T.vLocked);close();};var cp=el('button','ob-b gh',T.vChange);cp.type='button';cp.onclick=openChangePass;ft.appendChild(lk);ft.appendChild(cp);}
         else if(!state.vault&&CRYPTO&&(state.s1||state.s2)){var mk=el('button','ob-b nv',T.vTitle);mk.type='button';mk.onclick=function(){openSetup(null,true);};ft.appendChild(mk);}
@@ -969,5 +972,5 @@
   if(state.needsMigration&&!/(^|[#&])week($|&)/.test(location.hash||'')){setTimeout(function(){openSetup(null,true);},800);}
   if(healthStale()){askHealthSoon(1500);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{sealed:sealed,receipt:openReceipt,keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,backBtn:backBtn,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,recompute:recompute,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
+  window.RORLabs={_:{US_STATES:US_STATES,sealed:sealed,receipt:openReceipt,keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,backBtn:backBtn,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,recompute:recompute,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
 })();

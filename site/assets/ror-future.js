@@ -21,7 +21,7 @@
   /* the engine's tables change at age-group edges. Read through a window as wide as one age group, an edge is
      spread over the ten years around it and the projection no longer jumps on one birthday. */
   var SMOOTH_HALF_YEARS = 5;
-  var BANDS = [['10-19', 15], ['20-29', 25], ['30-39', 35], ['40-49', 45], ['50-59', 55], ['60-69', 65], ['70+', 75]];
+  var BANDS = [['15-24', 20], ['25-34', 30], ['35-44', 40], ['45-54', 50], ['55-64', 60], ['65-74', 70], ['75-84', 80], ['85+', 90]];
 
   function positive(v) { return typeof v === 'number' && isFinite(v) && v > 0; }
   function clip(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }

@@ -76,7 +76,7 @@ const score = (token, region) => ({ token, stage: 1, index_total: 90, index_modu
 test.before(async () => {
   dir = tmp();
   /* a score saved before this change with a Korean 시·도 in its group */
-  fs.writeFileSync(path.join(dir, 'scores.json'), JSON.stringify({ '11111111-1111-4111-8111-111111111111': { stage: 1, index_total: 90, ck: 'KR|40s|서울특별시|office' } }));
+  fs.writeFileSync(path.join(dir, 'scores.json'), JSON.stringify(Object.fromEntries(Array.from({ length: 50 }, (_, i) => ['11111111-1111-4111-8111-1111111111' + String(i).padStart(2, '0'), { stage: 1, index_total: 90, ck: 'KR|40s|서울특별시|office' }]))));
   const env = Object.assign({}, process.env, { PORT: String(PORT), DATA_DIR: dir, PUSH_ADMIN_KEY: 'test-only-key', OPERATOR_EMAIL: '', RESEND_API_KEY: '', JUSO_KEY: '', DATA_GO_KR_KEY: '' });
   child = spawn(process.execPath, [path.join(ROOT, 'api', 'server.js')], { env, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) {
@@ -97,8 +97,8 @@ test('a score is kept with a U.S. state or no region, never a Korean 시·도', 
 });
 
 test('a score saved before with a Korean 시·도 keeps its group without the 시·도', async () => {
-  assert.equal((await call('GET', '/api/cohort?country=KR&age_band=40s&region=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C&occ=office')).data.n, 0);
-  assert.equal((await call('GET', '/api/cohort?country=KR&age_band=40s&region=&occ=office')).data.n, 1);
+  assert.equal((await call('GET', '/api/cohort?country=KR&age_band=40s&region=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C&occ=office')).data.k_anonymous, false);
+  assert.equal((await call('GET', '/api/cohort?country=KR&age_band=40s&region=&occ=office')).data.n, 50);
   await call('POST', '/api/scores', score('66666666-6666-4666-8666-666666666666', 'WA'));   /* the store is written again */
   await new Promise((r) => setTimeout(r, 1500));
   assert.ok(!KR_NAMES.test(fs.readFileSync(path.join(dir, 'scores.json'), 'utf8')));

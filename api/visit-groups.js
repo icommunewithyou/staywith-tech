@@ -6,7 +6,9 @@
    The saved scores (scores.json) can be grouped the same way, but they hold only the 10-year age band. */
 'use strict';
 
-const AGES = ['10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70+'];
+const AGES = ['15-24', '25-34', '35-44', '45-54', '55-64', '65-74', '75-84', '85+'];
+/* the bands of scores saved before 2026-12-26; still read, as the years of age are not known */
+const PAST_AGES = ['10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70+'];
 const MODS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'];
 /* c country, r region (시·도 or state), d district (시·군·구 or county), a age band, g score band, t the type that costs most,
    then each type's band */
@@ -32,7 +34,7 @@ const finite = (x) => typeof x === 'number' && isFinite(x);
 const ageOk = (x) => Number.isInteger(x) && x >= MIN_AGE && x <= MAX_AGE;
 
 /* ten-year bands, the same as the engine's ageBand */
-function bandOfAge(age) { return age < 20 ? '10-19' : age < 30 ? '20-29' : age < 40 ? '30-39' : age < 50 ? '40-49' : age < 60 ? '50-59' : age < 70 ? '60-69' : '70+'; }
+function bandOfAge(age) { return age < 25 ? '15-24' : age < 35 ? '25-34' : age < 45 ? '35-44' : age < 55 ? '45-54' : age < 65 ? '55-64' : age < 75 ? '65-74' : age < 85 ? '75-84' : '85+'; }
 
 function median(pairs) {
   /* pairs: [value, how many], sorted by value */
@@ -74,7 +76,7 @@ function make(deps) {
     if (typeof country !== 'string' || !COUNTRY.test(country)) return null;
     let age = null, band;
     if (raw.age !== undefined) { if (!ageOk(raw.age)) return null; age = raw.age; band = bandOfAge(age); }
-    else { band = raw.age_band; if (AGES.indexOf(band) < 0) return null; }
+    else { band = raw.age_band; if (AGES.indexOf(band) < 0 && PAST_AGES.indexOf(band) < 0) return null; }
     if (typeof region !== 'string') return null;
     if (raw.district !== undefined && typeof raw.district !== 'string') return null;
     if (!finite(idx) || idx <= 0 || idx > MAX_INDEX || !mi || typeof mi !== 'object') return null;
@@ -101,6 +103,8 @@ function make(deps) {
       if (NUMS.indexOf(k) >= 0) g[k] = p[i] === '' || p[i] === undefined ? null : +p[i];
       else g[k] = p[i] === undefined ? NO_REGION : p[i];
     });
+    /* a key stored under a former band is read under today's, from the years of age kept beside it */
+    if (ageOk(g.age)) g.a = bandOfAge(g.age);
     return g;
   }
 
@@ -220,4 +224,4 @@ function usPlaces(counties) {
   return { regions: Array.from(states).sort(), districts };
 }
 
-module.exports = { make, hideSmall, koreaPlaces, usPlaces, AGES, MODS, DIMS, NUMS, NO_REGION, MIN_CELL, bandOfAge };
+module.exports = { make, hideSmall, koreaPlaces, usPlaces, AGES, MODS, DIMS, NUMS, PAST_AGES, NO_REGION, MIN_CELL, bandOfAge };

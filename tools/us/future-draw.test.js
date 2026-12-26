@@ -90,7 +90,7 @@ test('answers without a result yet are not passed off as the visitor\'s own numb
 
 test('other people\'s figures are asked for once, and drawn in when they arrive', async () => {
   const band = (m1) => ({ n: 200, mi: Object.assign({}, ...AREAS.map(k => ({ [k]: 10 })), { M1: m1 }) });
-  const p = page({ s1: { age: 35, country: 'US' }, api: () => Promise.resolve({ bands: { '30-39': band(10), '40-49': band(40) } }) });
+  const p = page({ s1: { age: 40, country: 'US' }, api: () => Promise.resolve({ bands: { '35-44': band(10), '45-54': band(40) } }) });
   await tick();
   p.set(10); p.set(5); p.set(10);
   assert.deepStrictEqual(p.asks, ['/cohort/ages?country=US']);

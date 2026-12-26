@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="/assets/fonts/sora/sora.css">
 <link rel="stylesheet" href="/assets/fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="/assets/fonts/phosphor/phosphor.css">
-<link rel="stylesheet" href="/assets/ror-site.css?v=20261225e">
+<link rel="stylesheet" href="/assets/ror-site.css?v=20261226a">
 </head>
 <body>
 <nav class="nav">
@@ -77,7 +77,7 @@
   </div>
 </header>
 <div class="hero-band"><div class="wrap"><div class="proof">
-        <span>Only if you agree, we receive <b>6</b> things: an anonymous ID, your index and its range, your index for each of the nine areas, your top three risk areas (in broad ranges), a group label (country, age range, type of work), and the model version. Never your answers as you entered them.</span>
+        <span>Only if you agree, we receive <b>6</b> things: an anonymous ID, your index and its range, your index for each of the nine areas, your top three risk areas (in broad ranges), a group label (country, state, age range, type of work), and the model version. Never your answers as you entered them.</span>
       </div><a class="band-link" href="#share" data-share>See a share card <i class="ph ph-arrow-right" aria-hidden="true"></i></a></div></div>
 
 
@@ -109,13 +109,18 @@
         <div class="foot">See an example week</div>
       </div>
       <div class="tile t-pulse">
-        <span class="tag soon">Group trends · coming soon</span>
-        <div class="pulse">
-          <div><span>People like you who made a change</span><b class="num">2,140</b></div>
-          <div><span>How their index changed</span><b class="num" style="color:var(--good)">−4</b></div>
-          <div><span>Where you rank</span><b class="num">top 34%</b></div>
+        <span class="tag">Group trends</span>
+        <div class="grp-sel">
+          <select id="grpStage" aria-label="Life stage"><option value="">All life stages</option></select>
+          <select id="grpRegion" aria-label="State"><option value="">All states</option></select>
+          <select id="grpOcc" aria-label="Job group"><option value="">All jobs</option></select>
         </div>
-        <p>Sample numbers. Once this launches, you’ll only see totals for groups of 50 or more, and what each person enters stays on their device.</p>
+        <div class="pulse" id="grpRows">
+          <div><span>People in this group</span><b class="num">About 2,140</b></div>
+          <div><span>Middle index of the group</span><b class="num">98</b></div>
+          <div><span>Where you rank</span><b class="num">safest 40%</b></div>
+        </div>
+        <p id="grpNote">You can see a group once it has 50 or more people. These are sample numbers.</p>
       </div>
       <div class="tile t-ask">
         <span class="tag">Ask · on device</span>
@@ -171,7 +176,7 @@
         </article>
         <article class="post">
           <div class="who"><div class="av" style="background:#201E1E">R</div><div><b>Your data receipt</b>Example</div></div>
-          <div class="body">Sent from your device: one anonymous ID, 10 index values and their range, your top 3 risk areas (in broad ranges), a group label (country, age range, type of work), and the model version. Never sent: your income, your health answers, your street address, or any of your answers as you entered them.</div>
+          <div class="body">Sent from your device: one anonymous ID, 10 index values and their range, your top 3 risk areas (in broad ranges), a group label (country, state, age range, type of work), and the model version. Never sent: your income, your health answers, your street address, or any of your answers as you entered them.</div>
           <div class="react"><button type="button">See the details</button><button type="button">Delete everything</button></div>
         </article>
       </div>
@@ -367,7 +372,7 @@
         <h3><i style="background:var(--good)"></i>What we tell you</h3>
         <ul>
           <li><b>Your income, assets and health answers are never stored on our servers in a form we can read. They are stored there at all only if you turn on “Keep a locked copy”: a copy locked on your device with your passphrase, which we can’t open.</b></li>
-          <li><b>The server holds your index, your top risk areas, a group label (country, age range, type of work) and an anonymous ID. Not your name. If you create an account, it also holds your ID, encrypted.</b></li>
+          <li><b>The server holds your index, your top risk areas, a group label (country, state, age range, type of work) and an anonymous ID. Not your name. If you create an account, it also holds your ID, encrypted.</b></li>
           <li><b>Group figures are shown only for groups of at least 50 people.</b></li>
           <li><b>The share card is built on your device, from the index alone.</b></li>
           <li><b>Your index is calculated on your device, in your browser. We only fetch the reference values the calculation uses, and nothing about you is sent to get them.</b></li>
@@ -419,9 +424,9 @@
 })();
 </script>
 <nav class="chap" aria-label="Sections"><a href="#today">Index</a><a href="#feed">Stories</a><a href="#share">Share</a><a href="#future">Future</a><a href="#ideas">Ideas</a><a href="#privacy">My data</a></nav>
-<script src="/assets/ror-core.js?v=20261225e" defer data-load="/assets/ror-sealed.js?v=20261225e|/assets/ror-onboard.js?v=20261225e|/assets/ror-future.js?v=20261225e|/assets/ror-ask.js?v=20261225e|/assets/ror-read.js?v=20261225e|/assets/ror-ocr.js?v=20261225e|/assets/ror-files.js?v=20261225e|/assets/ror-mind-words.js?v=20261225e|/assets/ror-mind-parse.js?v=20261225e|/assets/ror-mind-parse2.js?v=20261225e|/assets/ror-mind.js?v=20261225e|/assets/ror-zip.js?v=20261225e|/assets/ror-mind-remind.js?v=20261225e|/assets/ror-mind-week.js?v=20261225e|/assets/ror-mind-cap.js?v=20261225e|/assets/ror-mind-ui.js?v=20261225e|/assets/ror-auto.js?v=20261225e|/assets/ror-drive.js?v=20261225e|/assets/ror-places.js?v=20261225e|/assets/ror-keep.js?v=20261225e|/assets/ror-mind-sync.js?v=20261225e|/assets/ror-account.js?v=20261225e|/assets/ror-link.js?v=20261225e|/assets/ror-offers.js?v=20261225e|/assets/ror-streak.js?v=20261225e|/assets/ror-actions.js?v=20261225e|/assets/ror-week.js?v=20261225e|/assets/ror-law.js?v=20261225e|/assets/ror-care.js?v=20261225e|/assets/ror-risk.js?v=20261225e|/assets/ror-hero.js?v=20261225e|/assets/ror-family.js?v=20261225e|/assets/ror-mine.js?v=20261225e"></script>
-<script src="/assets/ror-suggest.js?v=20261225e" defer></script>
-<script src="/assets/ror-feed.js?v=20261225e" defer></script>
-<script src="/assets/ror-visits.js?v=20261225e" defer></script>
+<script src="/assets/ror-core.js?v=20261226a" defer data-load="/assets/ror-sealed.js?v=20261226a|/assets/ror-onboard.js?v=20261226a|/assets/ror-future.js?v=20261226a|/assets/ror-ask.js?v=20261226a|/assets/ror-read.js?v=20261226a|/assets/ror-ocr.js?v=20261226a|/assets/ror-files.js?v=20261226a|/assets/ror-mind-words.js?v=20261226a|/assets/ror-mind-parse.js?v=20261226a|/assets/ror-mind-parse2.js?v=20261226a|/assets/ror-mind.js?v=20261226a|/assets/ror-zip.js?v=20261226a|/assets/ror-mind-remind.js?v=20261226a|/assets/ror-mind-week.js?v=20261226a|/assets/ror-mind-cap.js?v=20261226a|/assets/ror-mind-ui.js?v=20261226a|/assets/ror-auto.js?v=20261226a|/assets/ror-drive.js?v=20261226a|/assets/ror-places.js?v=20261226a|/assets/ror-keep.js?v=20261226a|/assets/ror-mind-sync.js?v=20261226a|/assets/ror-account.js?v=20261226a|/assets/ror-link.js?v=20261226a|/assets/ror-offers.js?v=20261226a|/assets/ror-streak.js?v=20261226a|/assets/ror-actions.js?v=20261226a|/assets/ror-week.js?v=20261226a|/assets/ror-law.js?v=20261226a|/assets/ror-care.js?v=20261226a|/assets/ror-risk.js?v=20261226a|/assets/ror-hero.js?v=20261226a|/assets/ror-family.js?v=20261226a|/assets/ror-mine.js?v=20261226a|/assets/ror-group.js?v=20261226a"></script>
+<script src="/assets/ror-suggest.js?v=20261226a" defer></script>
+<script src="/assets/ror-feed.js?v=20261226a" defer></script>
+<script src="/assets/ror-visits.js?v=20261226a" defer></script>
 </body>
 </html>

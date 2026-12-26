@@ -41,7 +41,7 @@ test('a result is put in groups; the nine type indices are not kept', () => {
   assert.strictEqual(g.c, 'KR');
   assert.strictEqual(g.r, '서울특별시');
   assert.strictEqual(g.age, 47);
-  assert.strictEqual(g.a, '40-49');
+  assert.strictEqual(g.a, '45-54');
   assert.strictEqual(g.s, 120, 'the index as a whole number');
   assert.strictEqual(g.g, E.gradeOf(120));
   assert.strictEqual(g.t, 'M4', 'the type that costs most');
@@ -61,6 +61,14 @@ test('the score band is read from the rounded score, so a score and its band alw
 
 test('ages are banded the same way as the engine', () => {
   for (let age = 10; age <= 110; age++) assert.strictEqual(GROUPS.bandOfAge(age), E.ageBand(age), String(age));
+  assert.deepStrictEqual([15, 24, 25, 34, 35, 44, 45, 54, 55, 64, 65, 74, 75, 84, 85, 110].map(GROUPS.bandOfAge),
+    ['15-24', '15-24', '25-34', '25-34', '35-44', '35-44', '45-54', '45-54', '55-64', '55-64', '65-74', '65-74', '75-84', '75-84', '85+', '85+']);
+});
+
+test('groups stored under the bands of before 2026-12-26 are still read', () => {
+  const old = G.keyOf(Object.assign({}, G.group(raw(80, { age: 47 })), { a: '40-49' }));
+  assert.strictEqual(G.fromKey(old).a, '45-54', 'from the years of age kept beside it');
+  assert.strictEqual(G.group(raw(80, { age: undefined, age_band: '40-49' })).a, '40-49', 'a saved score has no years of age, so its band stays');
 });
 
 test('strange values are not believed', () => {
@@ -143,7 +151,7 @@ test('a visitor says its groups once a month; the totals keep combinations, neve
   v.note({ group: raw(40, { age: 24 }) }, '1.1.1.3');
   const r = v.groups({ source: 'visitors', from: '2026-12', to: '2026-12' });
   assert.strictEqual(r.n, 3);
-  assert.deepStrictEqual(r.by.a, { '40-49': 2, '20-29': 1 });
+  assert.deepStrictEqual(r.by.a, { '45-54': 2, '15-24': 1 });
   assert.deepStrictEqual(r.months, ['2026-12']);
   assert.strictEqual(v.groups(v.query(q('source=visitors&month=2026-12&ageFrom=20&ageTo=30'))).n, 1);
   assert.strictEqual(v.groups(v.query(q('source=visitors&scoreFrom=120'))).n, 2, 'one end alone asks for that score exactly');
@@ -196,7 +204,7 @@ test('in a 시·군·구 or county, 1 to 4 people are shown only as "under 5", n
   const kr = (district, age, idx) => raw(idx || 80, { region: '서울특별시', district: '서울특별시 ' + district, age });
   let ip = 0;
   const say = (g) => v.note({ group: g }, '10.0.0.' + (++ip));
-  for (let i = 0; i < 6; i++) say(kr('중구', 30 + i));
+  for (let i = 0; i < 6; i++) say(kr('중구', 26 + i));
   say(kr('종로구', 71, 300));
   const all = v.groups({ source: 'visitors' });
   assert.strictEqual(all.minCell, 5);
@@ -213,9 +221,9 @@ test('in a 시·군·구 or county, 1 to 4 people are shown only as "under 5", n
   const six = v.groups(v.query(q('source=visitors&d=' + encodeURIComponent('서울특별시 중구'))));
   assert.strictEqual(six.n, 6);
   assert.ok(six.stats.age, 'six people: their ages may be summed up');
-  assert.strictEqual(six.by.a['30-39'], 6);
+  assert.strictEqual(six.by.a['25-34'], 6);
   assert.ok(Object.values(six.by).every(b => Object.values(b).every(x => x === null || x >= 5)), 'a spread inside it: under 5 when small');
-  const narrow = v.groups(v.query(q('source=visitors&ageFrom=35&d=' + encodeURIComponent('서울특별시 중구'))));
+  const narrow = v.groups(v.query(q('source=visitors&ageFrom=31&d=' + encodeURIComponent('서울특별시 중구'))));
   assert.strictEqual(narrow.n, null, 'one age in 중구: under 5 too');
   assert.strictEqual(v.groups(v.query(q('source=visitors&d=%3F'))).small, undefined, 'the unknown district is no small area');
 });
@@ -225,7 +233,7 @@ test('a hidden count cannot be worked out by taking the others from the total', 
   const kr = (district, age) => raw(80, { region: '서울특별시', district: district && '서울특별시 ' + district, age });
   let ip = 0;
   const say = (g) => v.note({ group: g }, '10.0.0.' + (++ip));
-  for (let i = 0; i < 6; i++) say(kr('중구', 30 + i));
+  for (let i = 0; i < 6; i++) say(kr('중구', 26 + i));
   say(kr('중구', 47));
   say(kr('종로구', 71));
   for (let i = 0; i < 8; i++) say(kr('강남구', 52));
@@ -254,8 +262,8 @@ test('a hidden count cannot be worked out by taking the others from the total', 
   assert.strictEqual(seoul.by.d['서울특별시 강남구'], 8);
   const jung = v.groups(v.query(q('source=visitors&d=' + encodeURIComponent('서울특별시 중구'))));
   assert.strictEqual(jung.n, 7);
-  assert.strictEqual(jung.by.a['40-49'], null, 'one person in their 40s');
-  assert.strictEqual(jung.by.a['30-39'], null, 'hidden too, or 7 less 6 would give the one in their 40s');
+  assert.strictEqual(jung.by.a['45-54'], null, 'one person in their 40s');
+  assert.strictEqual(jung.by.a['25-34'], null, 'hidden too, or 7 less 6 would give the one in their 40s');
   for (const k of Object.keys(jung.by)) safe(jung.by[k], jung.n, '중구 by ' + k);
   for (const k of Object.keys(seoul.by)) if (k !== 'd') assert.ok(Object.values(seoul.by[k]).every(x => x !== null), 'a 시·도 hides nothing else');
   const page = fs.readFileSync(path.join(__dirname, '../../site/assets/visits-admin.js'), 'utf8');

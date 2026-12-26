@@ -78,7 +78,7 @@ test('a browser that has a score says its groups; only the operator reads them',
   assert.strictEqual(said.data.counted, true);
   const refused = await call('POST', '/api/visits', { body: { group: { country: 'US', region: 'NY', district: '36047', age: 47, idx: 100, mi }, app: false }, headers: { Origin: 'https://staywith.tech', 'Sec-GPC': '1' } });
   assert.strictEqual(refused.data.counted, false);
-  const r = await call('GET', '/api/visits/admin/groups?source=visitors&a=40-49&ageFrom=40&ageTo=50&scoreFrom=90&scoreTo=110', { headers: { 'X-Admin-Key': KEY } });
+  const r = await call('GET', '/api/visits/admin/groups?source=visitors&a=45-54&ageFrom=40&ageTo=50&scoreFrom=90&scoreTo=110', { headers: { 'X-Admin-Key': KEY } });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(r.data.n, 1);
   assert.deepStrictEqual(r.data.by.r, { NY: 1 }, 'the state');

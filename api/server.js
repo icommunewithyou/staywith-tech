@@ -2,7 +2,8 @@
    POST /api/compute  : no-store compute. Raw stage-2 inputs arrive, the engine runs in memory, the result goes back,
                         nothing is written to disk or logs (Secure Processing, business plan §4.4).
    POST /api/scores   : Risk Store. Accepts ONLY the whitelisted score payload (§4.5). Any raw field is rejected with 400.
-   GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 returns n only.
+   GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 nothing is given, not even n.
+   GET  /api/cohort/groups : per country, size and index deciles of every life stage × state × job group of 50 or more.
    GET  /api/model    : the engine's calibration tables for on-device scoring, encrypted per response (model.js).
                         Nothing personal is sent to get it; the tables are no longer published as static files.
    DELETE /api/scores/:token : erase a token's record.
@@ -157,6 +158,7 @@ function isAdmin(req) { return opkey.check(req.headers['x-admin-key']); }
 const scores = mapStore(FILE, 'scores'), store = scores.data;
 /* age-group figures for the future projection: groups of 50 or more only, one answer per country per hour */
 const cohortAges = require('./cohort-ages.js').cachedAges(() => Object.values(store));
+const cohortGroups = require('./cohort-groups.js').cachedGroups(() => Object.values(store), (r) => (STATES.has(r) ? r : ''));
 const persist = scores.save;
 
 const ALLOWED = ['token', 'stage', 'index_total', 'index_modules', 'index_band_95', 'factors', 'cohort_key', 'data_completeness', 'source_mode', 'versions'];
@@ -179,8 +181,8 @@ function validateScore(p) {
   if (c.region !== undefined && !regionOk(c.region)) return 'cohort:region';
   return null;
 }
-/* a score's group region is a U.S. state (or D.C.) or nothing: staywith.tech takes no Korean address (2026-12-08) */
-const STATES = new Set(FEED_REGIONS);
+/* a score's group region is a U.S. state, D.C. or a territory, or nothing: staywith.tech takes no Korean address (2026-12-08) */
+const STATES = new Set(FEED_REGIONS.concat(['AS', 'GU', 'MP', 'PR', 'VI']));
 const regionOk = (r) => r === '' || STATES.has(r);
 /* a score kept before that with a Korean 시·도 in its group keeps the group without it (written back once, at start) */
 function dropKoreanRegions() {
@@ -196,7 +198,7 @@ function cohortKey(c) { c = c || {}; return [c.country || '', c.age_band || '', 
 function cohortStats(key) {
   const vals = Object.values(store).filter(r => r.ck === key && typeof r.index_total === 'number').map(r => r.index_total).sort((a, b) => a - b);
   const n = vals.length;
-  if (n < 50) return { n, median: null, k_anonymous: false };
+  if (n < 50) return { n: null, median: null, k_anonymous: false };
   return { n, median: vals[Math.floor(n / 2)], k_anonymous: true };
 }
 
@@ -286,7 +288,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     const del = req.method === 'DELETE' && url.pathname.match(/^\/api\/scores\/([0-9a-f-]{36})$/i);
-    if (del) { const had = !!store[del[1]]; delete store[del[1]]; persist(); if (had) cohortAges.forget(); return json(res, 200, { ok: true, deleted: had }); }
+    if (del) { const had = !!store[del[1]]; delete store[del[1]]; persist(); if (had) { cohortAges.forget(); cohortGroups.forget(); } return json(res, 200, { ok: true, deleted: had }); }
 
     if (req.method === 'GET' && url.pathname === '/api/cohort') {
       const key = cohortKey({ country: url.searchParams.get('country') || '', age_band: url.searchParams.get('age_band') || '', region: url.searchParams.get('region') || '', occ: url.searchParams.get('occ') || '' });
@@ -295,6 +297,7 @@ const server = http.createServer(async (req, res) => {
     /* ---- offers from businesses. The list is the same for everyone and asks for no account, so fetching it says nothing
        about who is asking; the browser of someone who agreed applies each filter itself and shows what fits. ---- */
     if (req.method === 'GET' && url.pathname === '/api/cohort/ages') return json(res, 200, cohortAges(url.searchParams.get('country') || ''));
+    if (req.method === 'GET' && url.pathname === '/api/cohort/groups') return json(res, 200, cohortGroups(url.searchParams.get('country') || ''));
     if (req.method === 'GET' && url.pathname === '/api/offers') return json(res, 200, offers.list());
     /* shown / opened: a bare count, nothing about who */
     if (req.method === 'POST' && url.pathname === '/api/offers/hit') {
