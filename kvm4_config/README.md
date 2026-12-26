@@ -645,3 +645,14 @@
   - 키를 잊었을 때: `rm /root/ror_sites/data_en/operator-key.json && docker restart ror_api_en` → 새 코드가 생긴다.
 - 시험: `node --test tools/us` 1255개 통과. 코드 검토·보안 검토에서 CRITICAL·HIGH 없음.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261217d-20261217-122131.tgz --no-same-owner && rm -f api/opkey.js site_en/operator-key.html site_en/assets/operator-key.js && docker restart ror_api_en`. (키를 이미 정했다면 `data_en/operator-key.json`은 남아도 예전 코드가 읽지 않는다.)
+
+## 배포 기록 (2026-12-26) — 가상 이용자 1,200명 시험에서 나온 결함 수정(20261226g)
+
+- 커밋 `ef68b77`. 올린 파일: `api/hazards.js`·`push.js`·`server.js`, `site_en` 21개(새 파일 `404.html`), `nginx.conf`, 그리고 `Caddyfile`의 정책 줄 바로 아래에 `header { … defer }` 묶음 하나.
+- `Caddyfile`: HSTS(1년), `nosniff`, `Referrer-Policy`, `Permissions-Policy`를 더했다. 서버의 `Caddyfile`은 첫 줄 설명이 저장소와 달라서 통째로 바꾸지 않고 묶음만 넣었다. 바꾸기 전에 `caddy validate`로 확인했다.
+- `nginx.conf`: 없는 주소는 `404.html`, html은 `Cache-Control: no-cache`.
+- 올리기 전: 서버 파일의 내용이 직전 커밋(`cdc8c41`)과 같았다. `api/hazards.js`·`api/push.js`·`assets/ror-feed.js`·`assets/ror-hazards.js` 네 개는 줄바꿈만 윈도우 방식(CRLF)이었고, 이번에 저장소와 같은 LF가 됐다.
+- 다시 시작: `docker restart ror_api_en`(몇 초). nginx와 Caddy는 멈추지 않고 설정만 다시 읽었다.
+- `/api/health`는 이제 저장된 지수의 개수(`records`)를 알려 주지 않는다.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261226g-20261226-135205.tgz --no-same-owner && rm -f site_en/404.html && docker restart ror_api_en && docker exec ror_web_en nginx -s reload && docker exec ror_caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`. (tar가 파일을 새로 만들어 컨테이너가 옛 파일을 계속 보면 `docker restart ror_web_en ror_caddy`.)
+- 시험: `node --test tools/us` 1823개 통과. 서버 연습 1,200명 79/79, 게임 연습 1,200명 이상 없음.
