@@ -1,0 +1,192 @@
+'use strict';
+/* Gut Check as a player meets it: the real page and scripts in a small document, played from the first guess to the score. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const R = require('./real-page.js');
+const C = require('../../site/assets/ror-play-core.js');
+const D = require('../../site/assets/play-data.js');
+
+const SITE = path.join(__dirname, '../../site');
+const file = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
+const SCRIPTS = ['play-data.js', 'ror-play-core.js', 'ror-play-view.js', 'ror-play-log.js', 'ror-play-ui.js'];
+const AT = new Date(2027, 2, 10, 9, 0), KEY = '2027-03-10';
+const numbers = Object.fromEntries(D.numbers.map((n) => [n.id, n])), states = Object.fromEntries(D.states.map((s) => [s.k, s])), counts = Object.fromEntries(D.counts.map((c) => [c.id, c]));
+const larger = (p) => { const [a, b] = p.t === 's' ? [states[p.k].v[p.a], states[p.k].v[p.b]] : [counts[p.a].value, counts[p.b].value]; return a > b ? 0 : 1; };
+
+function page({ kept = null, broken = false, clipboard = null } = {}) {
+  const doc = R.documentOf(file('play.html')), heard = {}, calls = [];
+  let saved = kept, at = AT.getTime();
+  const box = {
+    document: doc, console, navigator: clipboard ? { clipboard: { writeText: (t) => { clipboard.push(t); return Promise.resolve(); } } } : {}, matchMedia: () => ({ matches: false }), scrollTo() {},
+    setTimeout: () => 0, clearTimeout() {}, setInterval: (fn) => { calls.push(fn); return calls.length; }, clearInterval() {},
+    addEventListener: (t, fn) => { (heard[t] = heard[t] || []).push(fn); },
+    localStorage: { getItem() { if (broken) throw new Error('blocked'); return saved; }, setItem(k, v) { if (broken) throw new Error('blocked'); assert.equal(k, 'ror-play'); saved = v; }, removeItem() { if (broken) throw new Error('blocked'); saved = null; } },
+    fetch() { throw new Error('the game sends nothing'); }, clockOf: () => at,
+  };
+  box.window = box.self = box;
+  vm.createContext(box);
+  vm.runInContext('Date.now = clockOf;', box);
+  SCRIPTS.forEach((s) => vm.runInContext(file('assets/' + s), box, { filename: s }));
+  const click = (e) => { assert.ok(e, 'nothing to press'); (e.on.click || []).forEach((fn) => fn({ preventDefault() {} })); };
+  const all = (sel) => doc.querySelectorAll(sel), button = (words) => all('button').find((b) => b.textContent.includes(words));
+  return {
+    doc, all, button, click, text: () => doc.querySelector('main').textContent, note: () => all('.pl-note')[0].textContent, record: () => JSON.parse(saved), raw: () => saved, put: (v) => { saved = v; }, tick: (ms) => { at += ms; calls.forEach((fn) => fn()); },
+    guess: (n) => { all('.pl-field')[0].value = String(n); click(button('Guess')); }, fire: (t, e) => (heard[t] || []).forEach((fn) => fn(e)), said: () => doc.getElementById('playLive').textContent,
+  };
+}
+const today = C.dailySet(D, KEY), ANSWER = Math.round(numbers[today.n].value);
+function playPicks(p, right) {
+  today.p.forEach((q, i) => { p.click(p.all('.pl-opt')[right ? larger(q) : 1 - larger(q)]); p.click(p.button(i === 3 ? 'See your score' : 'Next')); });
+}
+
+test('a perfect day: the number at once, four right picks, ten points, and it is kept', () => {
+  const p = page();
+  assert.ok(p.text().includes(numbers[today.n].ask));
+  assert.ok(!p.text().includes(numbers[today.n].value + '%'));
+  p.guess(ANSWER);
+  assert.match(p.text(), /Got it in one!/);
+  p.click(p.button('Next: four quick picks'));
+  playPicks(p, true);
+  assert.match(p.text(), /Perfect 10/);
+  assert.match(p.text(), /Rookie/);
+  assert.equal(C.pointsOf(p.record().days[KEY]), 10);
+  assert.deepEqual(C.read(p.raw()).days[KEY], p.record().days[KEY]);
+});
+
+test('six wrong guesses end the number; each says which way and how close', () => {
+  const p = page(), wrong = [];
+  for (let g = 0; wrong.length < 6; g += 1) if (g !== ANSWER) wrong.push(g < ANSWER ? g : 100 - g);
+  wrong.forEach((g) => p.guess(g));
+  assert.match(p.text(), new RegExp('It was ' + ANSWER + '%'));
+  assert.equal(p.all('.pl-field').length, 0);
+  assert.equal(p.all('.pl-try-w').length, 6);
+  assert.match(p.text(), /Go higher/);
+  p.click(p.button('Next: four quick picks'));
+  playPicks(p, false);
+  assert.match(p.text(), /0 out of 10/);
+});
+
+test('a guess that is no number, or already ruled out, costs no try', () => {
+  const p = page(), first = ANSWER > 50 ? 1 : 99;
+  p.guess('x'); assert.match(p.note(), /whole number from 0 to 100/);
+  p.guess('101'); assert.match(p.note(), /whole number/);
+  p.guess(first); p.guess(first);
+  assert.match(p.note(), ANSWER > first ? /higher than 1%/ : /lower than 99%/);
+  assert.deepEqual(p.record().days[KEY].n.g, [first]);
+});
+
+test('coming back finds the day where it was left, and a finished day shows its score', () => {
+  const p = page();
+  p.guess(ANSWER);
+  assert.match(page({ kept: p.raw() }).text(), /Tap the bigger one/);
+  p.click(p.button('Next: four quick picks')); playPicks(p, true);
+  const again = page({ kept: p.raw() });
+  assert.match(again.text(), /Perfect 10/);
+  assert.match(again.text(), /Next Gut Check in 15 hr/);
+  again.tick(16 * 3600000);
+  again.click(again.button('Play today’s Gut Check'));
+  assert.match(again.text(), /Gut Check No\. 76/);
+});
+
+test('the result is shared as squares, with no number in it', async () => {
+  const clipboard = [], p = page({ clipboard });
+  p.guess(ANSWER); p.click(p.button('Next: four')); playPicks(p, true);
+  p.click(p.button('Share your result'));
+  await Promise.resolve();
+  assert.equal(clipboard.length, 1);
+  assert.match(clipboard[0], /^Gut Check No\. 75 {2}1\/6\n🟩\nPicks ✅✅✅✅\nhttps:\/\/staywith\.tech\/play\.html$/);
+});
+
+test('Hot Streak keeps the best run, and My record shows every answer', () => {
+  const p = page();
+  p.guess(ANSWER); p.click(p.button('Next: four')); playPicks(p, true);
+  p.click(p.button('Play Hot Streak'));
+  for (let i = 0; i < 40 && !p.button('See how you did'); i += 1) { if (p.button('Next')) p.click(p.button('Next')); p.click(p.all('.pl-opt')[0]); }
+  p.click(p.button('See how you did'));
+  assert.match(p.text(), /in a row|Out on the first one/);
+  const r = p.record(), runs = r.runs[KEY];
+  assert.equal(r.best, runs.length - 1);
+  assert.equal(runs[runs.length - 1].r, 0);
+  p.click(p.doc.getElementById('playLog'));
+  assert.ok(p.text().includes(numbers[today.n].ask));
+  assert.match(p.text(), /1\/1/);
+  assert.match(p.text(), new RegExp('Hot Streak: ' + runs.length + ' pick'));
+  p.click(p.button('Pick dates'));
+  assert.equal(p.all('input').filter((i) => i.getAttribute('type') === 'date').length, 2);
+  p.click(p.button('Back'));
+  assert.match(p.text(), /Perfect 10/);
+});
+
+test('deleting asks first, then leaves nothing', () => {
+  const p = page();
+  p.guess(ANSWER);
+  p.click(p.doc.getElementById('playWipe'));
+  assert.notEqual(p.raw(), null);
+  p.click(p.button('Keep it'));
+  assert.notEqual(p.raw(), null);
+  p.click(p.doc.getElementById('playWipe')); p.click(p.button('Delete it all'));
+  assert.equal(p.raw(), null);
+  assert.match(p.said(), /deleted/);
+});
+
+test('a browser that keeps nothing still lets the day be played, and says so', () => {
+  const p = page({ broken: true });
+  p.guess(ANSWER); p.click(p.button('Next: four')); playPicks(p, true);
+  assert.match(p.text(), /Perfect 10/);
+  assert.match(p.text(), /couldn’t save/);
+});
+
+test('a record of a later version is not written over', () => {
+  const newer = '{"v":2,"days":{}}', p = page({ kept: newer });
+  p.guess(ANSWER);
+  assert.equal(p.raw(), newer);
+});
+
+test('another window’s guess is taken up, not lost', () => {
+  const p = page(), other = page(), first = ANSWER > 50 ? 1 : 99;
+  other.guess(first);
+  p.put(other.raw());
+  p.guess(first === 1 ? 2 : 98);
+  assert.deepEqual(p.record().days[KEY].n.g, [first]);
+  assert.equal(p.all('.pl-try-w').length, 1);
+  p.put(null);
+  p.fire('storage', { key: 'ror-play' });
+  assert.equal(p.all('.pl-try-w').length, 0);
+});
+
+test('an answer to a question no longer in the bank does not break the page', () => {
+  const gone = { n: { i: 'gone-xx', v: 40, g: [50] }, p: [] }, old = { n: { i: 'gone-xx', v: 40, g: [40] }, p: [{ t: 'c', a: 'gone', b: 'gone-too', p: 'a', r: 1 }] };
+  const p = page({ kept: JSON.stringify({ v: 1, best: 0, days: { [KEY]: gone, '2027-03-09': old }, runs: {} }) });
+  assert.ok(p.text().includes(numbers[today.n].ask));
+  p.click(p.doc.getElementById('playLog'));
+  assert.match(p.text(), /no longer ask/);
+});
+
+test('the page loads from this site only, sends nothing, and is within the size the site keeps to', () => {
+  const html = file('play.html'), code = SCRIPTS.map((s) => file('assets/' + s)).join('\n');
+  (html.match(/(?:src|href)="[^"]+"/g) || []).forEach((a) => assert.match(a, /="(\/|https:\/\/staywith\.tech\/play\.html")/));
+  assert.doesNotMatch(code, /fetch\(|XMLHttpRequest|sendBeacon|innerHTML|eval\(|new Function/);
+  const mark = /ror-site\.css\?v=(\w+)/.exec(file('index.html'))[1];
+  (html.match(/\?v=\w+/g) || []).forEach((v) => assert.equal(v, '?v=' + mark));
+  SCRIPTS.concat('ror-play.css').forEach((s) => assert.ok(html.includes('/assets/' + s + '?v='), s));
+  assert.ok(fs.statSync(path.join(SITE, 'assets/play-data.js')).size < 120 * 1024);
+});
+
+test('the site leads to the game, tells what it keeps, and deletes it with everything else', () => {
+  const home = R.read('index.html').doc;
+  assert.equal(home.querySelectorAll('.hero-head a').filter((a) => a.getAttribute('href') === '/play.html').length, 1);
+  assert.equal(home.querySelectorAll('footer a').filter((a) => a.getAttribute('href') === '/play.html').length, 1);
+  assert.match(file('sitemap.xml'), /staywith\.tech\/play\.html/);
+  const app = file('assets/ror-onboard.js');
+  assert.match(app, /\['ror-vault','ror-play',/);
+  assert.match(app, /delBody:'[^']*Gut Check game record/);
+  for (const text of [file('privacy.html'), fs.readFileSync(path.join(__dirname, '../legal/privacy.html'), 'utf8')]) {
+    const item = /<li>Your Gut Check game record[^\n]*<\/li>/.exec(text)[0];
+    for (const said of [C.KEEP_DAYS, C.RUNS_KEPT]) assert.ok(item.includes(said.toLocaleString('en-US')));
+    assert.match(item, /never sent to our server/);
+    assert.match(item, /not encrypted/);
+  }
+});

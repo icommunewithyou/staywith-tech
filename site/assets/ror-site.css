@@ -729,3 +729,11 @@ footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 
 /* links inside the small grey lines of the operator pages */
 .adm-msg a{color:var(--navy);font-weight:700;text-decoration:underline}
+
+/* the way to the daily game (play.html), under the first screen's headline */
+.play-link{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:16px 0 0;padding:0 6px 0 18px;border-radius:var(--radius-pill);background:var(--ink);color:var(--surface);font-size:14px;line-height:1.2;text-decoration:none}
+.play-link b{font-weight:800}
+.play-link span{opacity:.8}
+.play-link i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--wave);color:#fff;font-size:16px}
+.play-link:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media (max-height:500px){.play-link{min-height:36px;margin-top:8px}.play-link span{display:none}}

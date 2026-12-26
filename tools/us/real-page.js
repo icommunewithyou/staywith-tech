@@ -151,4 +151,4 @@ function seal(bundle) {
   const c = crypto.createCipheriv('aes-256-gcm', key, iv), ct = Buffer.concat([c.update(JSON.stringify(bundle), 'utf8'), c.final()]);
   return { v: 'test', t, d: Buffer.concat([iv, ct, c.getAuthTag()]).toString('base64') };
 }
-module.exports = { open, read, seal, MODEL };
+module.exports = { open, read, seal, documentOf, MODEL };
