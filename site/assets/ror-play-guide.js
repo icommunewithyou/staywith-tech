@@ -45,7 +45,7 @@
         para('Even with a perfect ' + C.BEST_DAY + ' every day, ' + top[0] + ' takes ' + num(Math.ceil(top[1] / C.BEST_DAY)) + ' days.')], 'playGuideLevels'),
       part('Streaks and seasons', [para('Solve the number every day to build your streak. Miss it or skip a day and the streak starts over. Your best one stays.'), para('Each calendar year is a season. We show your average guesses next to last year’s, so you can see if your gut is getting better.')]),
       part('Hot Streak', [para('Done for the day? Keep picking until your first miss. It doesn’t change your points or level. We just remember your best run.')]),
-      part('Good to know', [para('Your record stays on this device. We don’t have a copy, so clearing your browser data deletes it.'), para('The numbers come from public sources such as the CDC and the Census Bureau, and each answer names its own. For fun, not for advice.')])
+      part('Good to know', [para('Tap Exit at the top to leave at any time. Today’s game waits right where you left it.'), para('Your record stays on this device. We don’t have a copy, so clearing your browser data deletes it.'), para('The numbers come from public sources such as the CDC and the Census Bureau, and each answer names its own. For fun, not for advice.')])
     ];
   }
 

@@ -200,6 +200,17 @@ test('someone new gets the guide on arriving; someone who has played gets it fro
   assert.equal(page({ kept: '{"v":2,"days":{}}' }).doc.getElementById('playGuide'), null);
 });
 
+test('Exit is in the top bar on every screen, goes home, and the day is kept as it was left', () => {
+  const p = page(), first = ANSWER > 50 ? 1 : 99, exits = () => p.all('.pl-nav a').filter((a) => a.textContent.includes('Exit'));
+  assert.equal(exits().length, 1);
+  assert.equal(exits()[0].getAttribute('href'), '/');
+  assert.match(p.doc.getElementById('playGuide').textContent, /Tap Exit at the top to leave/);
+  p.guess(first);
+  p.click(p.doc.getElementById('playLog'));
+  assert.equal(exits().length, 1);
+  assert.equal(page({ kept: p.raw() }).all('.pl-try-w').length, 1);
+});
+
 test('the guide says what the rules do: clues, points, every level, and where the player stands', () => {
   const p = page(), text = p.doc.getElementById('playGuide').textContent;
   assert.ok(text.includes('Within ' + C.HOT + ' of the number') && text.includes((C.HOT + 1) + ' to ' + C.WARM + ' away') && text.includes('More than ' + C.WARM + ' away'));
