@@ -349,3 +349,12 @@ test('the browser sends its groups only for a score kept on the server, and neve
   assert.strictEqual(page.groupOf({ RORLabs: { _: { state: { s1: null, r1: null } } } }), null, 'no score, nothing to say');
   assert.strictEqual(page.groupOf({}), null);
 });
+
+test('a saved score with a county falls in that county and its state, one with a state in the state only', () => {
+  const r = raw(100), rec = (place) => ({ ck: ['US', '45-54', place, 'office'].join('|'), index_total: r.idx, index_modules: r.mi });
+  const at = (place) => { const g = G.fromScore(rec(place)); return [g.r, g.d]; };
+  assert.deepStrictEqual(at('36047'), ['NY', '36047']);
+  assert.strictEqual(at('NY')[0], 'NY');
+  assert.notStrictEqual(at('NY')[1], '36047');
+  assert.notStrictEqual(at('99999')[0], '99999');
+});

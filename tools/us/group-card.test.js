@@ -30,6 +30,7 @@ test('the place in the group is counted from the nearer end, lower being safer',
 });
 
 /* the page with the server's answer about the groups, or null for a request that fails */
+const COUNTIES = { WA: [['53033', 'King'], ['53053', 'Pierce']], MD: [['24005', 'Baltimore'], ['24510', 'Baltimore']] };
 async function visit(groups, store) {
   const asked = [];
   const p = await P.open({ page: PAGE, at: AT, scripts: SCRIPTS, store: store || {}, fetch: (url) => {
@@ -38,6 +39,7 @@ async function visit(groups, store) {
     return groups ? Promise.resolve({ ok: true, json: () => Promise.resolve({ groups }) }) : Promise.reject(new Error('offline'));
   } });
   await new Promise((r) => setTimeout(r, 60));
+  p.win.RORLabs._.counties = () => Promise.resolve(COUNTIES);
   const el = (id) => p.doc.getElementById(id);
   return Object.assign(p, { asked, el, rows: () => p.text('#grpRows'), note: () => p.text('#grpNote'), choose: (id, v) => { el(id).value = v; el(id).onchange(); } });
 }
@@ -82,6 +84,36 @@ test('choosing a life stage, a state and a job group shows that group, without a
   p.doc.dispatchEvent({ type: 'ror:score', detail: {} });
   assert.equal(p.el('grpStage').value, '25-34', 'a new result does not undo the choice');
   assert.equal(p.asked.length, 1);
+});
+
+test('a state opens its counties: the whole state first, then one county', async () => {
+  const p = await visit({ '|WA|': of(90), '|53033|': of(60, Q.map((v) => v + 9)) }), c = p.el('grpCounty'), wait = () => new Promise((r) => setTimeout(r, 10));
+  assert.ok(c.hidden, 'no county list without a state');
+  p.choose('grpRegion', 'WA'); await wait();
+  assert.ok(!c.hidden && !c.disabled);
+  assert.deepEqual(c.querySelectorAll('option').map((o) => o.textContent), ['All of Washington', 'King', 'Pierce']);
+  assert.match(p.rows(), /About 90/);
+  p.choose('grpCounty', '53033');
+  assert.match(p.rows(), /About 60/);
+  assert.match(p.rows(), /group\s*109/);
+  p.choose('grpCounty', '53053');
+  assert.match(p.note(), WHEN);
+  p.choose('grpRegion', 'MD'); await wait();
+  assert.equal(c.value, '', 'another state starts as a whole');
+  assert.deepEqual(c.querySelectorAll('option').map((o) => o.textContent), ['All of Maryland', 'Baltimore (county)', 'Baltimore (city)']);
+  p.choose('grpRegion', 'CT'); await wait();
+  assert.ok(c.disabled); assert.match(c.textContent, /No county list/);
+  p.choose('grpRegion', '');
+  assert.ok(c.hidden);
+  assert.equal(p.asked.length, 1, 'the server is not told what is looked at');
+});
+
+test('a county list that does not load leaves the state to look at', async () => {
+  const p = await visit({ '|WA|': of(90) });
+  p.win.RORLabs._.counties = () => Promise.reject(new Error('offline'));
+  p.choose('grpRegion', 'WA'); await new Promise((r) => setTimeout(r, 10));
+  assert.match(p.el('grpCounty').textContent, /didn’t load/);
+  assert.match(p.rows(), /About 90/);
 });
 
 test('before anything is chosen a small group keeps the samples, marked as samples', async () => {
@@ -133,7 +165,7 @@ test('text only, and the comparison uses what the server keeps', () => {
 test('the state is kept only for who ticked the box under the wording that names it', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../site/assets/ror-onboard.js'), 'utf8');
   assert.match(src, /hcLabel:'[^']*my health area index and my state/);
-  assert.match(src, /if\(!hcState\(\)\)p\.cohort_key\.region='';/);
+  assert.match(src, /if\(!hcState\(\)\)p\.cohort_key\.region='';else if\(hcCounty\(\)&&countyOf\(state\.s1\)\)/);
   const run = (saved, act) => {
     let kept = saved; const ls = (k, v) => { if (v === undefined) return kept; kept = v; };
     const f = new Function('ls', src.slice(src.indexOf('  function hcOK()'), src.indexOf('  function sync(r)')) + 'return { hcSet, hcState, hcOK };')(ls);
@@ -145,4 +177,18 @@ test('the state is kept only for who ticked the box under the wording that names
   assert.equal(run({ ok: true, v: 1 }, (f) => f.hcSet(true, true)), true, 'ticked again');
   assert.equal(run({ ok: true, v: 2 }, (f) => f.hcSet(true, false)), true);
   assert.equal(run({ ok: true, v: 2 }, (f) => f.hcSet(false)), false, 'withdrawn');
+});
+
+test('the county is kept only for who ticked its own box, and goes with the rest', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../site/assets/ror-onboard.js'), 'utf8');
+  let kept = null; const ls = (k, v) => { if (v === undefined) return kept; kept = v; };
+  const f = new Function('ls', src.slice(src.indexOf('  function hcOK()'), src.indexOf('  function sync(r)')) + 'return { hcSet, hcState, hcOK, hcCounty, countyOf };')(ls);
+  f.hcSet(true, true); assert.equal(f.hcCounty(), false, 'the first box alone keeps the state only');
+  f.hcSet(true, true, false); assert.equal(f.hcCounty(), false);
+  f.hcSet(true, false, true); assert.equal(f.hcCounty(), true);
+  f.hcSet(true, false); assert.equal(f.hcCounty(), true, 'left out: as chosen before');
+  f.hcSet(false, false, true); assert.equal(f.hcCounty(), false, 'no county without the index');
+  f.hcSet(true, true); assert.equal(f.hcCounty(), false, 'agreeing again does not bring it back');
+  assert.equal(f.countyOf({ us: { fips: '53033', name: 'King', st: 'WA' } }).name, 'King');
+  for (const none of [null, {}, { us: { fips: '09001', name: null, st: 'CT' } }, { us: { fips: '09110', name: 'Capitol', st: 'CT' } }, { us: { name: 'King' } }]) assert.equal(f.countyOf(none), null);
 });

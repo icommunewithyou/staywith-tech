@@ -108,11 +108,14 @@ function make(deps) {
     return g;
   }
 
-  /* a saved score record (server.js: index_total, index_modules, ck "country|age band|region|occ") */
+  /* a saved score record (server.js: index_total, index_modules, ck "country|age band|region|occ"); the region is a state,
+     or the code of a county, which names its state */
   function fromScore(rec) {
     if (!rec || typeof rec.ck !== 'string') return null;
     const [country, band, region] = rec.ck.split('|');
-    return group({ country, region: region || '', age_band: band, idx: rec.index_total, mi: rec.index_modules });
+    const list = own(districts, country) ? districts[country] : null, county = own(list, region) && Array.isArray(list[region]) ? list[region] : null;
+    const place = county ? { region: county[1], district: region } : { region: region || '' };
+    return group({ country, ...place, age_band: band, idx: rec.index_total, mi: rec.index_modules });
   }
 
   /* ranges: { age: [from, to], s: [from, to] }, both ends included; one number for both ends asks for it exactly */

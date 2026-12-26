@@ -3,7 +3,7 @@
                         nothing is written to disk or logs (Secure Processing, business plan §4.4).
    POST /api/scores   : Risk Store. Accepts ONLY the whitelisted score payload (§4.5). Any raw field is rejected with 400.
    GET  /api/cohort   : k>=50 aggregate for a cohort key; below 50 nothing is given, not even n.
-   GET  /api/cohort/groups : per country, size and index deciles of every life stage × state × job group of 50 or more.
+   GET  /api/cohort/groups : per country, size and index deciles of every life stage × state or county × job group of 50 or more.
    GET  /api/model    : the engine's calibration tables for on-device scoring, encrypted per response (model.js).
                         Nothing personal is sent to get it; the tables are no longer published as static files.
    DELETE /api/scores/:token : erase a token's record.
@@ -158,7 +158,7 @@ function isAdmin(req) { return opkey.check(req.headers['x-admin-key']); }
 const scores = mapStore(FILE, 'scores'), store = scores.data;
 /* age-group figures for the future projection: groups of 50 or more only, one answer per country per hour */
 const cohortAges = require('./cohort-ages.js').cachedAges(() => Object.values(store));
-const cohortGroups = require('./cohort-groups.js').cachedGroups(() => Object.values(store), (r) => (STATES.has(r) ? r : ''));
+const cohortGroups = require('./cohort-groups.js').cachedGroups(() => Object.values(store), placesOfLabel);
 const persist = scores.save;
 
 const ALLOWED = ['token', 'stage', 'index_total', 'index_modules', 'index_band_95', 'factors', 'cohort_key', 'data_completeness', 'source_mode', 'versions'];
@@ -183,13 +183,18 @@ function validateScore(p) {
 }
 /* a score's group region is a U.S. state, D.C. or a territory, or nothing: staywith.tech takes no Korean address (2026-12-08) */
 const STATES = new Set(FEED_REGIONS.concat(['AS', 'GU', 'MP', 'PR', 'VI']));
-const regionOk = (r) => r === '' || STATES.has(r);
+/* or a known U.S. county code, from who also ticked the box for the county (2026-12-26) */
+const COUNTY = /^\d{5}$/;
+const isCounty = (r) => COUNTY.test(r) && Object.prototype.hasOwnProperty.call(US_COUNTIES, r);
+const regionOk = (r) => r === '' || STATES.has(r) || isCounty(r);
+/* the places a kept label counts in: its state, or its county and the state that is in */
+function placesOfLabel(r) { return STATES.has(r) ? [r] : isCounty(r) ? [US_COUNTIES[r][1], r] : []; }
 /* a score kept before that with a Korean 시·도 in its group keeps the group without it (written back once, at start) */
 function dropKoreanRegions() {
   let changed = false;
   for (const r of Object.values(store)) {
     const p = typeof (r && r.ck) === 'string' ? r.ck.split('|') : null;
-    if (p && p.length === 4 && !regionOk(p[2])) { p[2] = ''; r.ck = p.join('|'); changed = true; }
+    if (p && p.length === 4 && !regionOk(p[2]) && !COUNTY.test(p[2])) { p[2] = ''; r.ck = p.join('|'); changed = true; }
   }
   if (changed) scores.saveNow();
 }

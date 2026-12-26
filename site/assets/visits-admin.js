@@ -35,7 +35,7 @@
       noAge: '저장된 점수에는 나이가 10년 단위(연령대)로만 있어, 나이로는 고를 수 없습니다.',
       bad: '조건을 확인해 주세요. 시작이 끝보다 늦거나 숫자가 아닌 값이 있습니다.',
       over: function (x) { return '한 달에 셀 수 있는 조합 수를 넘어 세지 못한 것: ' + x + '번'; },
-      more: function (x) { return '그 밖의 ' + x + '곳'; }, noDistrict: '저장된 점수에는 시·군·구가 없습니다.',
+      more: function (x) { return '그 밖의 ' + x + '곳'; }, noDistrict: '저장된 점수의 시·군·구는 따로 동의한 사람 것만 있습니다.',
       under: '가림', countSmall: function (total) { return '조건에 맞는 사람 5명 미만 (전체 ' + total + '명 중)'; },
       smallNote: '시·군·구에서는 1~4명인 칸을 숫자 대신 "가림"으로 보여 줍니다. 그 옆의 가장 작은 칸도 함께 가려서, 합계에서 나머지를 빼 가린 수를 알아낼 수 없게 합니다(그래서 "가림"인 칸에 5명 이상이 있을 수도 있어요). 고른 시·군·구가 5명 미만이면 나이·점수의 가장 낮은·가운데·가장 높은 값도 보여 주지 않습니다. 한 사람의 나이나 점수가 드러나지 않게 하려는 것입니다.',
       note: '방문자: 지수 기록을 서버에 보관하는 분의 브라우저가 그 달에 한 번 알린 구간입니다. 추적 거부 브라우저와 아직 점수가 없는 방문자는 들어가지 않습니다. ' +
@@ -75,7 +75,7 @@
       noAge: 'Saved scores hold only the 10-year age band, so they cannot be picked by age.',
       bad: 'Please check the choices: a start is after its end, or a value is not a number.',
       over: function (x) { return 'Not counted because the month’s combinations were full: ' + x; },
-      more: function (x) { return x + ' more'; }, noDistrict: 'Saved scores hold no county.',
+      more: function (x) { return x + ' more'; }, noDistrict: 'Saved scores hold a county only for people who chose to add it.',
       under: 'hidden', countSmall: function (total) { return 'Under 5 people match (of ' + total + ')'; },
       smallNote: 'In a county, a cell of 1 to 4 people shows "hidden" instead of a number. The smallest cell beside it is hidden too, so that the hidden number cannot be found by taking the rest from the total (a "hidden" cell may therefore hold 5 or more). When the county picked has under 5 people, their lowest, middle and highest age and score are not shown either, so that no one person’s age or score can be read.',
       note: 'Visitors: the groups a browser said once that month, if its index is kept on our server. Browsers that ask not to be tracked, and visitors without a score, are not in it. ' +

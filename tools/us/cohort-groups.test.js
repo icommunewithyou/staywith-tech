@@ -10,7 +10,7 @@ const G = require('../../site/assets/ror-group.js');
 const E = require('../../api/engine.js');
 const { AGE_BANDS } = require('../../api/cohort-ages.js');
 
-const now = (r) => (/^[A-Z]{2}$/.test(r) ? r : '');
+const now = (r) => (/^[A-Z]{2}$/.test(r) ? [r] : r === '53033' ? ['WA', r] : []);
 const rec = (band, region, occ, index, country) => ({ index_total: index === undefined ? 100 : index, ck: [country || 'US', band, region, occ].join('|') });
 const many = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 
@@ -41,6 +41,28 @@ test('a state is a group of its own; other countries and broken records do not c
   assert.equal(groups['65-74||'].q[4], 100);
   assert.ok(!JSON.stringify(groups).includes('NY'), 'a small state is not even named');
   for (const c of ['', 'U', 'US|x', undefined]) assert.deepEqual(S.groupStats(list, c, now), { groups: {} });
+});
+
+test('a county counts in its state too; a small county is not even named', () => {
+  const { groups } = S.groupStats(many(50, () => rec('35-44', '53033', 'it')).concat(many(20, () => rec('35-44', 'WA', 'it'))), 'US', now);
+  assert.equal(groups['35-44|WA|it'].n, 70);
+  assert.equal(groups['35-44|53033|it'].n, 50);
+  assert.ok(!JSON.stringify(S.groupStats(many(49, () => rec('35-44', '53033', 'it')).concat(many(20, () => rec('35-44', 'WA', 'it'))), 'US', now)).includes('53033'));
+});
+
+test('a county and its state through the server; an unknown county is refused and a kept one stays', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cohort-county-')), port = 38000 + Math.floor(Math.random() * 900), base = 'http://127.0.0.1:' + port;
+  const id = (i) => '22222222-2222-4222-8222-2222222222' + String(i).padStart(2, '0');
+  fs.writeFileSync(path.join(dir, 'scores.json'), JSON.stringify(Object.fromEntries(many(49, (i) => [id(i), rec('25-34', '53033', 'it')]))));
+  const child = spawn(process.execPath, [path.join(__dirname, '../../api/server.js')], { env: { ...process.env, PORT: String(port), DATA_DIR: dir, PUSH_ADMIN_KEY: 'test-only-key' }, stdio: 'ignore' });
+  t.after(() => child.kill());
+  for (let i = 0; i < 50; i++) { try { await fetch(base + '/api/health'); break; } catch (e) { await new Promise((r) => setTimeout(r, 100)); } }
+  const s1 = { age: 30, sex: 'm', occ: 2, hours: 2, house: 1, income: 5200, health: 1, housing: 0, country: 'US', fx: 1 };
+  const send = (region) => { const p = E.serverPayload(id(77), s1, E.stage1(s1)); p.cohort_key.region = region; return fetch(base + '/api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }); };
+  for (const bad of ['00000', '09001', '5303', 'King']) assert.equal((await send(bad)).status, 400, bad);
+  assert.equal((await send('53033')).status, 200);
+  const { groups } = await (await fetch(base + '/api/cohort/groups?country=US')).json();
+  assert.ok(groups['25-34|53033|it'] && groups['25-34|WA|it'], Object.keys(groups).join());
 });
 
 test('the label holds the state found from the ZIP code, and none without one', () => {

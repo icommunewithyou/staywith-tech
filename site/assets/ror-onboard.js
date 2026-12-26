@@ -93,7 +93,7 @@
     rcLeftRows:function(s){return s.synced?[['가명 토큰','····'+s.token.slice(-4)],['점수·오차 범위 ('+(s.stage2?'1·2단계':'1단계')+')','있음'],['영역 지수','9개'],['위험 구간 (금액 아님)','상위 3개'],['그룹 표시 (나라·나이대·직업군)','있음'],['소득·건강·상세 주소·입력값','없음'],['2단계 입력값','보내지 않음']]:[];},
     rcStayRows:function(s){return [['1단계 답변',s.s1?'있음':'없음'],['2단계 연결·입력값',s.s2?'있음':'없음'],['계산된 점수',s.res?'있음':'없음'],['내 할 일',s.list+'개'],['저장한 글',s.saved+'개'],['공감·댓글',s.reacts+'개'],['내 기준 가중치',s.myw?'있음':'없음']];},
     rcNote:'소득·건강 정보와 상세 주소는 서버에 가지 않아요. 알림이나 장소 연결을 켜면 카운티 코드와 주 이름이 저장돼요. 알림을 켜면 알림 받는 브라우저 정보 옆에 익명 번호가 함께 저장돼요. 이 번호는 알림과 제휴 안내를 모두 켰을 때만 서버에서 계정과 이어져요.',
-    hcLabel:'건강 영역 지수를 포함한 내 지수를 ROR Labs 서버에 보관해서 비슷한 사람들과 비교할 수 있게 할게요. 선택 사항이에요. 체크하지 않아도 결과는 볼 수 있어요.', hcLink:'소비자 건강정보 처리방침', hcRow:'서버에 내 지수 보관(건강 포함)', hcOn:'동의함', hcOff:'동의 안 함', hcGrant:'서버에 지수 보관하기', hcWithdraw:'동의 철회하고 서버에서 지우기', hcGranted:'이제 서버에 지수를 보관해요.', hcWithdrawn:'동의를 철회했어요. 서버의 지수 기록을 지웠어요.', hcFail:'서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.',
+    hcLabel:'건강 영역 지수를 포함한 내 지수를 ROR Labs 서버에 보관해서 비슷한 사람들과 비교할 수 있게 할게요. 선택 사항이에요. 체크하지 않아도 결과는 볼 수 있어요.', hcLink:'소비자 건강정보 처리방침', hcRow:'서버에 내 지수 보관(건강 포함)', hcOn:'동의함', hcOff:'동의 안 함', hcGrant:'서버에 지수 보관하기', hcWithdraw:'동의 철회하고 서버에서 지우기', hcGranted:'이제 서버에 지수를 보관해요.', hcWithdrawn:'동의를 철회했어요. 서버의 지수 기록을 지웠어요.', hcFail:'서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.', hcCounty:function(n){return '내 카운티('+n+')도 함께 보관할게요. 이것도 선택 사항이에요.';}, hcCountyAdd:'카운티도 보관하기', hcCountyDrop:'카운티는 그만 보관하기', hcCountyAdded:'이제 카운티도 보관해요.', hcCountyDropped:'이제 카운티는 보관하지 않아요.',
     delTitle:'전부 삭제할까요?', delBody:'답변, 연결한 정보와 파일, 지수 결과, 할 일, 저장한 글, 공감·댓글을 이 브라우저에서 지워요. 서버에 있는 내 지수 기록, 계정(복구 봉인 포함), 맡겨 둔 잠근 사본, 알림 등록, 장소 목록도 함께 지워요. 이 계정을 다른 기기에서도 쓰고 있다면 그 기기에서도 계정을 쓸 수 없게 돼요. 이 컴퓨터에서 직접 고른 폴더(ROR-vault)의 파일은 남으니 직접 지워 주세요.', delYes:'네, 전부 삭제', delNo:'취소', delDone:'전부 지웠어요.', delFail:'서버에 연결하지 못해 아무것도 지우지 않았어요. 다시 시도해 주세요.', delLocked:'데이터가 잠겨 있어요. 기기 간에 장소를 연결했다면, 잠금을 먼저 풀어야 서버의 장소 목록도 지울 수 있어요.',
     vTitle:'내 정보 잠그기', vLead:'1단계 답변과 2단계 정보를 이 기기에 암호화해 저장해요. 비밀구절은 서버로 보내지 않아요. 잊으면 보안 질문 다섯 개의 답으로 이 기기에서, 또는 이메일로 되찾을 수 있어요.', vMigrate:'이전에 저장한 정보가 아직 암호화되지 않았어요. 비밀구절을 만들면 지금 바로 잠급니다.',
     vPass:'비밀구절 (6자 이상)', vPass2:'한 번 더', vCreate:'잠그고 저장', vShort:'6자 이상 20자 이내로 만들어 주세요', vMismatch:'두 비밀구절이 달라요', vSkip:'암호화 없이 저장 (권장하지 않음)', vHint:'한글, 영문, 숫자, 기호 다 돼요. 띄어쓰기도 괜찮아요. 확인 칸은 눈 모양을 눌러 보이게 할 수 있어요.', vShow:'비밀구절 보기', vHide:'비밀구절 숨기기',
@@ -182,10 +182,10 @@
     addDone:'Added to my list', addDup:'Already on your list', listTitle:'My list', listEmpty:'Nothing here yet.', listNote:'This list is saved only in this browser.', listBtn:'List',
     saveDone:'Saved', saveUndo:'Removed from saved', shareDone:'Link copied', shareTitleEv:'ROR Labs · The research',
     rcTitle:'My privacy (data receipt)', rcAgree:'What you agreed to', rcLeft:'Kept on our server', rcStay:'Only on this device', rcNone:'Nothing yet',
-    rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Index & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area indices','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, state, age range, type of work)','yes'],['Income, health, street address, your entries','never'],['Stage 2 entries','never']]:[];},
+    rcLeftRows:function(s){return s.synced?[['Pseudonymous token','····'+s.token.slice(-4)],['Index & range ('+(s.stage2?'Stages 1 & 2':'Stage 1')+')','yes'],['Nine area indices','yes'],['Risk bands (no dollar amounts)','top 3'],['Group label (country, state'+(s.county?', county':'')+', age range, type of work)','yes'],['Income, health, street address, your entries','never'],['Stage 2 entries','never']]:[];},
     rcStayRows:function(s){return [['Stage 1 answers',s.s1?'yes':'none'],['Stage 2 data',s.s2?'yes':'none'],['Calculated results',s.res?'yes':'none'],['My list',s.list],['Saved posts',s.saved],['Upvotes & comments',s.reacts],['My own weights',s.myw?'yes':'none']];},
     rcNote:'Your income, health details and street address never reach the server. If you turn on alerts or sync places, a county code and state are stored (never a ZIP code or coordinates). With alerts on, your anonymous number is stored next to the browser that gets them. The number is tied to your account there only if you turn on both alerts and business offers.',
-    hcLabel:'Keep my index on ROR Labs’ server, including my health area index and my state, so I can compare with people like me. This is optional. You’ll see your result either way.', hcLink:'Consumer Health Data Privacy Policy', hcRow:'Index kept on our server (incl. health)', hcOn:'Yes, you agreed', hcOff:'No', hcGrant:'Keep my index and state on the server', hcWithdraw:'Withdraw consent and delete it', hcGranted:'Your index will be kept on the server.', hcWithdrawn:'Consent withdrawn. Your index was deleted from our server.', hcFail:'Couldn’t reach the server. Please try again.',
+    hcLabel:'Keep my index on ROR Labs’ server, including my health area index and my state, so I can compare with people like me. This is optional. You’ll see your result either way.', hcLink:'Consumer Health Data Privacy Policy', hcRow:'Index kept on our server (incl. health)', hcOn:'Yes, you agreed', hcOff:'No', hcGrant:'Keep my index and state on the server', hcWithdraw:'Withdraw consent and delete it', hcGranted:'Your index will be kept on the server.', hcWithdrawn:'Consent withdrawn. Your index was deleted from our server.', hcFail:'Couldn’t reach the server. Please try again.', hcCounty:function(n){return 'Keep my county ('+n+') too, so county groups can open. Also optional: leave it off and only your state is kept.';}, hcCountyAdd:'Keep my county too', hcCountyDrop:'Stop keeping my county', hcCountyAdded:'Your county will be kept too.', hcCountyDropped:'Your county is no longer kept.',
     delTitle:'Delete everything?', delBody:'This removes your answers, connected data and files, index results, list, saved posts and reactions from this browser, and deletes your index, your account, any locked copy you kept and your alert subscription from the server. If you use this account on other devices, it stops working there too. Files in a folder you chose on this computer stay there; delete that folder yourself.', delYes:'Yes, delete everything', delNo:'Cancel', delDone:'Deleted.', delFail:'Couldn’t reach the server, so nothing was deleted. Please try again.', delLocked:'Your data is locked. If you linked your places between devices, unlock first so that list can be deleted from the server too.',
     vTitle:'Lock my data', vLead:'Your Stage 1 answers and Stage 2 data are encrypted on this device. Your passphrase is not sent to the server. If you forget it, your five security answers bring it back, on this device or by email.', vMigrate:'Data you saved earlier isn’t encrypted yet. Create a passphrase to lock it now.',
     vPass:'Passphrase (6+ characters)', vPass2:'Re-enter passphrase', vCreate:'Lock and save', vShort:'Use 6 to 20 characters', vMismatch:'The passphrases don’t match', vSkip:'Save without encryption (not recommended)', vHint:'Any characters work: letters, numbers, symbols, even spaces. Tap the eye icon to show the second box.', vShow:'Show passphrase', vHide:'Hide passphrase',
@@ -348,15 +348,21 @@
       });
   }
   /* consumer health data consent (Washington MHMDA and similar): nothing is kept on the server unless the visitor ticked the box */
-  var hcChoice=null,hcTicked=false;
+  var hcChoice=null,hcTicked=false,hcCty=null;
   function hcOK(){var h=ls('ror-hc');return !!(h&&h.ok);}
-  function hcSet(ok,ticked){ls('ror-hc',{ok:!!ok,v:ticked||hcState()?2:1,t:Date.now()});}
+  /* county: true or false as chosen, or left out to keep what was chosen before */
+  function hcSet(ok,ticked,county){var c=!!ok&&(county==null?hcCounty():!!county);ls('ror-hc',{ok:!!ok,v:ticked||c||hcState()?2:1,c:c,t:Date.now()});}
   /* v 2: ticked under the wording that names the state (2026-12-26). Who agreed before that, and only sees the box ticked
      already, keeps a record without the state */
   function hcState(){var h=ls('ror-hc');return !!(h&&h.ok&&h.v>=2);}
+  /* the county has a box of its own (2026-12-26): only who ticked that one has it kept */
+  function hcCounty(){var h=ls('ror-hc');return !!(h&&h.ok&&h.c===true);}
+  /* the county found from the ZIP code, when it has a name. Not in Connecticut: its ZIP codes lead partly to the former counties and
+     partly to the planning regions that replaced them, so neighbors would land in different groups */
+  function countyOf(s1){var u=s1&&s1.us;return u&&/^\d{5}$/.test(u.fips||'')&&u.name&&u.st!=='CT'?u:null;}
   function sync(r){ /* only the whitelisted payload leaves the device */
     if(!state.s1||!r||!r.stage||!hcOK())return Promise.resolve(false);
-    var p=E.serverPayload(state.token,state.s1,r);if(!hcState())p.cohort_key.region='';
+    var p=E.serverPayload(state.token,state.s1,r);if(!hcState())p.cohort_key.region='';else if(hcCounty()&&countyOf(state.s1))p.cohort_key.region=state.s1.us.fips;
     return api('/scores',p).then(function(res){state.synced={t:Date.now(),stage:r.stage,cohort:res.cohort||null};ls('ror-synced',state.synced);return true;}).catch(function(){return false;});
   }
 
@@ -584,17 +590,28 @@
     body.appendChild(wrap);
     var ft=el('div','ob-ft');
     var bk=el('button','ob-b gh',T.back);bk.type='button';bk.disabled=one||i===0;bk.hidden=one;bk.onclick=function(){if(!one&&state.i>0){state.i--;renderQ(m);}};m._onBack=function(){if(!one&&state.i>0){state.i--;renderQ(m);return true;}return false;};
-    if(i===7&&!one){if(hcChoice==null)hcChoice=hcOK();var hc=el('label','ob-sw ob-hc');var hcb=document.createElement('input');hcb.type='checkbox';hcb.checked=hcChoice;hcb.onchange=function(){hcChoice=hcTicked=hcb.checked;};hc.appendChild(hcb);var hct=el('span','',T.hcLabel+' ');var hca=document.createElement('a');hca.href='/health-data.html';hca.target='_blank';hca.rel='noopener';hca.textContent=T.hcLink;hct.appendChild(hca);hc.appendChild(hct);body.appendChild(hc);}
+    if(i===7&&!one)consentBoxes(body);
     ft.appendChild(bk);ft.appendChild(nx);body.appendChild(ft);refresh();
     if(!body.parentNode)m.appendChild(body);
     function go(){if(!valid(state.i))return;if(one){single=false;if(draft.q1==null&&draft.regionCat!=null)draft.q1=draft.regionCat;finish1(m);return;}if(state.i<7){state.i++;renderQ(m);}else{finish1(m);}}
+  }
+  /* under the last question: the box for keeping the index, and once that is ticked, one for the county */
+  function consentBoxes(body){
+    if(hcChoice==null)hcChoice=hcOK();if(hcCty==null)hcCty=hcCounty();
+    function box(on,words,onchange){var l=el('label','ob-sw ob-hc'),b=document.createElement('input'),t=el('span','',words);b.type='checkbox';b.checked=on;b.onchange=function(){onchange(b.checked);};l.appendChild(b);l.appendChild(t);body.appendChild(l);return {row:l,text:t};}
+    var place=countyOf(draft),county=null;
+    function drawCounty(){if(county)county.row.style.display=hcChoice?'':'none';}
+    var a=document.createElement('a');a.href='/health-data.html';a.target='_blank';a.rel='noopener';a.textContent=T.hcLink;
+    box(hcChoice,T.hcLabel+' ',function(v){hcChoice=hcTicked=v;drawCounty();}).text.appendChild(a);
+    if(place)county=box(hcCty,T.hcCounty(place.name+', '+place.st),function(v){hcCty=v;});
+    drawCounty();
   }
   function finish1(m){
     var s1=JSON.parse(JSON.stringify(draft));s1.country=KO?'KR':'US';s1.fx=KO?10000:1;if(!KO)s1.hs=HEALTH_SCALE;
     if(!KO){if(s1.us){delete s1.regionCat;delete s1.q1;}else{delete s1.zip;s1.regionCat=s1.q1!=null?s1.q1:2;}}
     state.s1=s1;state.r1=E.stage1(s1);
     if(state.s2){state.r2=E.stage2(s1,state.s2);}
-    if(hcChoice!=null)hcSet(hcChoice,hcTicked);
+    if(hcChoice!=null)hcSet(hcChoice,hcTicked,hcCty);
     sync(state.r1);
     /* score first: a first-time visitor sees the result straight away and is offered saving (sign-up) on the result screen.
        Someone who already has a vault, or chose to save unencrypted, is saved as before. */
@@ -844,7 +861,7 @@
       function draw(){
         body.textContent='';body.appendChild(el('div','ob-eb',T.rcTitle));
         var pv=window.RORAccount&&window.RORAccount.privacy?window.RORAccount.privacy():null;
-        var s={synced:!!state.synced,token:state.token,stage2:!!state.r2,s1:!!state.s1||state.locked,s2:!!state.s2||state.locked,res:!!(state.r1||state.r2),myw:!!ls('ror-myw'),list:state.list.length,saved:Object.keys(state.saved).length,reacts:Object.keys(state.ups).length+Object.keys(state.cm).reduce(function(a,k){return a+state.cm[k].length;},0)};
+        var s={synced:!!state.synced,token:state.token,stage2:!!state.r2,county:hcCounty(),s1:!!state.s1||state.locked,s2:!!state.s2||state.locked,res:!!(state.r1||state.r2),myw:!!ls('ror-myw'),list:state.list.length,saved:Object.keys(state.saved).length,reacts:Object.keys(state.ups).length+Object.keys(state.cm).reduce(function(a,k){return a+state.cm[k].length;},0)};
         /* 1. what was agreed to */
         var agreed=pv?pv.consents.slice():[];
         agreed.push([T.hcRow,hcOK()?T.hcOn:T.hcOff,hcOK()?'var(--good)':'var(--muted)']);
@@ -859,9 +876,12 @@
         body.appendChild(el('div','ob-note',T.rcNote));
         var ft=el('div','ob-ft');ft.style.justifyContent='center';
         var hcBtn=el('button','ob-b gh',hcOK()?T.hcWithdraw:T.hcGrant);hcBtn.type='button';hcBtn.onclick=function(){hcBtn.disabled=true;
-          if(hcOK()){var gone=state.token&&state.synced?api('/scores/'+state.token,null,'DELETE'):Promise.resolve();gone.then(function(){hcSet(false);hcChoice=false;state.synced=null;ls('ror-synced',null);toast(T.hcWithdrawn);close();},function(){hcBtn.disabled=false;toast(T.hcFail);});}
+          if(hcOK()){var gone=state.token&&state.synced?api('/scores/'+state.token,null,'DELETE'):Promise.resolve();gone.then(function(){hcSet(false);hcChoice=hcCty=false;state.synced=null;ls('ror-synced',null);toast(T.hcWithdrawn);close();},function(){hcBtn.disabled=false;toast(T.hcFail);});}
           else{hcSet(true,true);hcChoice=true;sync(cur()).then(function(){toast(T.hcGranted);close();});}};
         ft.appendChild(hcBtn);
+        /* the county on its own: the record is written again with or without it, and the choice stands only if that worked */
+        if(hcOK()&&cur()&&(hcCounty()||countyOf(state.s1))){var ctBtn=el('button','ob-b gh',hcCounty()?T.hcCountyDrop:T.hcCountyAdd);ctBtn.type='button';ctBtn.onclick=function(){ctBtn.disabled=true;var was=ls('ror-hc'),on=!hcCounty();hcSet(true,false,on);
+          sync(cur()).then(function(ok){if(!ok){ls('ror-hc',was);ctBtn.disabled=false;toast(T.hcFail);return;}hcCty=on;toast(on?T.hcCountyAdded:T.hcCountyDropped);draw();});};ft.appendChild(ctBtn);}
         if(state.vault&&!state.locked){var lk=el('button','ob-b gh',T.vLockNow);lk.type='button';lk.onclick=function(){vaultLock();toast(T.vLocked);close();};var cp=el('button','ob-b gh',T.vChange);cp.type='button';cp.onclick=openChangePass;ft.appendChild(lk);ft.appendChild(cp);}
         else if(!state.vault&&CRYPTO&&(state.s1||state.s2)){var mk=el('button','ob-b nv',T.vTitle);mk.type='button';mk.onclick=function(){openSetup(null,true);};ft.appendChild(mk);}
         var bu=el('button','ob-b gh',T.backup);bu.type='button';bu.onclick=downloadBackup;var rs=el('button','ob-b gh',T.restore);rs.type='button';rs.onclick=restoreBackup;
@@ -972,5 +992,5 @@
   if(state.needsMigration&&!/(^|[#&])week($|&)/.test(location.hash||'')){setTimeout(function(){openSetup(null,true);},800);}
   if(healthStale()){askHealthSoon(1500);}
   if(state.s1&&!state.synced){sync(cur());}
-  window.RORLabs={_:{US_STATES:US_STATES,sealed:sealed,receipt:openReceipt,keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,backBtn:backBtn,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,recompute:recompute,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
+  window.RORLabs={_:{US_STATES:US_STATES,counties:function(){return usData().then(function(D){var st=Object.assign({},zipIndex(D).st);delete st.CT;return st;});},sealed:sealed,receipt:openReceipt,keptS2:keptS2,usData:usData,usRow:usRow,usRowFips:usRowFips,state:state,T:T,el:el,open:open,close:close,backBtn:backBtn,toast:toast,ls:ls,persist:persistSensitive,hydrate:hydrate,computeStage2:computeStage2,recompute:recompute,renderForm:renderForm,mkNum:mkNum,mkSel:mkSel,num:num,esc:esc_,b64:b64,unb64:unb64,setS2:function(v){state.s2=v;s2draft=JSON.parse(JSON.stringify(v));},deriveKey:deriveKey,vaultWrite:vaultWrite,vaultOpen:vaultOpen,vaultLock:vaultLock,updateLockBadge:updateLockBadge,applyToPage:applyToPage,cur:cur,exampleAnswers:exampleAnswers,rankOf:rankOf,incPct:incPct,passField:passField,api:api,backupData:backupData,adoptBackup:adoptBackup},openUnlock:openUnlock,openSetup:openSetup,lock:vaultLock,openOnboard:openOnboard,openStage2:openStage2,openChooser:openChooser,openShare:openShare,openWhy:openWhy,openStories:openStories,openAsk:openAsk,openReceipt:openReceipt,openList:function(){if(window.RORActions)window.RORActions.openList();},state:state,engine:E};
 })();
