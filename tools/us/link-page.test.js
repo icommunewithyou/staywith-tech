@@ -61,7 +61,7 @@ function setup(opts) {
   };
   win.window = win;
   vm.runInNewContext(SOURCE, win);
-  const settle = async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); await new Promise(r => setTimeout(r, 60)); for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+  const settle = async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); await new Promise(r => setTimeout(r, 200)); for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
   const button = (words) => modal.all().find(e => e.tag === 'button' && e.own === words);
   const input = (ph) => modal.all().find(e => e.tag === 'input' && e.placeholder === ph);
   return { win, sent, store, ls, state, toasts, settle, button, input, modal: () => modal, words: () => (modal ? modal.textContent : ''), cards: () => cards };
@@ -284,8 +284,8 @@ test('the operator page shows how many accounts there are and how many devices t
 });
 
 test('the page version and the offline cache name moved on with this change', () => {
-  assert.ok(page.includes('ror-core.js?v=20261226g'));
-  assert.ok(read('sw.js').includes("'staywith-v85'"));
+  assert.ok(page.includes('ror-core.js?v=20261226h'));
+  assert.ok(read('sw.js').includes("'staywith-v86'"));
 });
 
 test('joining: when this device cannot save after the server added it, the words say to remove it from the list and try again', async () => {

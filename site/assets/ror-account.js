@@ -19,6 +19,7 @@
     qTitle:'비밀구절을 잊었을 때를 위한 질문 5개', qHint:'하나만 맞아도 찾을 수 있어요. 답은 기기와 서버에 잠겨 있고 서버는 잠긴 답을 읽을 수 없어요. 이메일로 찾기를 요청하면 확인을 위해 답이 한 번 전송되고 저장되지 않아요. 띄어쓰기와 대소문자는 구분하지 않아요. 아이디는 꼭 기억해 두세요.',
     questions:['태어난 곳(도시)은?','가장 좋아하는 태양계 행성은?','첫 반려동물 이름이나 어릴 적 별명은?','가장 좋아하는 음식은?','처음 다닌 학교 이름은?'],
     ansBad:'질문 5개에 모두 답해 주세요', regFail:'서버에 아이디를 등록하지 못했어요. 기기에는 저장됐고, 다음 접속 때 다시 시도해요.',
+    regWait:{device:'한 기기에서는 하루에 3개까지 서버에 등록할 수 있어요. 이 아이디는 기기에 저장됐고, 내일 다시 열면 등록해요.',burst:'지금 이 인터넷 주소에서 가입이 몰리고 있어요. 이 아이디는 기기에 저장됐고, 10분 뒤에 다시 열면 등록해요.',rate:'오늘 이 인터넷 주소에서 가입이 많았어요. 이 아이디는 기기에 저장됐고, 내일 다시 열면 등록해요.'},
     forgotPass:'비밀구절을 잊었어요',
     rpTitle:'비밀구절 찾기', rpLead:'가입 때 답한 질문 중 하나만 맞히면 돼요. 먼저 이 기기에서 찾고, 안 되면 적어 주신 이메일로 보내 드려요. 이메일 주소는 보내고 나서 남기지 않아요.', rpFind:'이 기기에서 찾기', rpMail:'이메일로 받기',
     rpNoLocal:'이 기기에는 찾을 자료가 없어요. 이메일로 받기를 이용해 주세요.', rpOk:'비밀구절을 찾아 열었어요. 새 비밀구절로 바꿔 주세요.', rpBad:'답이 맞지 않아요', rpSent:'등록한 이메일로 보냈어요', rpRate:'시도가 너무 많아요. 한 시간 뒤 다시 해 주세요.', rpNeedId:'아이디를 먼저 적어 주세요', rpNeedMail:'받을 이메일 주소를 적어 주세요',
@@ -43,6 +44,7 @@
     qTitle:'Five questions in case you forget your passphrase', qHint:'One correct answer is enough. Answers are sealed on your device and the server, and the server can’t read the sealed copy. If you ask for a recovery email, your answers are sent once to check them and are not kept. Spacing and capitalization don’t matter. Be sure to remember your ID.',
     questions:['What city were you born in?','What’s your favorite planet in the solar system?','What was your first pet’s name or childhood nickname?','What’s your favorite food?','What was the first school you attended?'],
     ansBad:'Answer all five questions', regFail:'Couldn’t register your ID on the server. It’s saved on this device, and we’ll try again next time.',
+    regWait:{device:'One device can register 3 IDs a day. This ID is saved on this device, and we’ll register it when you open the site tomorrow.',burst:'Lots of people are signing up from your network right now. This ID is saved on this device. Open the site again in 10 minutes and we’ll register it.',rate:'Too many sign-ups from your network today. This ID is saved on this device, and we’ll register it when you open the site tomorrow.'},
     forgotPass:'Forgot my passphrase',
     rpTitle:'Recover passphrase', rpLead:'One correct answer is enough. We check this device first. If that doesn’t work, we’ll email it to the address you enter here and won’t keep the address.', rpFind:'Find on this device', rpMail:'Send by email',
     rpNoLocal:'Nothing to recover on this device. Use email recovery.', rpOk:'Passphrase recovered and unlocked. Please set a new one.', rpBad:'None of the answers matched', rpSent:'Sent to your email', rpRate:'Too many attempts. Try again in an hour.', rpNeedId:'Enter your ID first', rpNeedMail:'Enter the email address to send it to',
@@ -98,7 +100,14 @@
   /* alerts were turned on after the marketing choice was made (or on another visit): tell the server which browser to alert */
   function syncPush(){var a=account(),ep=pushEndpoint();if(!a||!a.registered||a.mk!==true||!ep||a.mkPush===ep)return;
     I.api('/account/marketing',{id:a.id,token:a.token,on:true,endpoint:ep},'PUT').then(function(){var b=account();if(b){b.mkPush=ep;ls('ror-account',b);}},function(){/* tried again on the next visit */});}
-  function registerNow(idv,rec,tok){var a0=ls('ror-account')||{};var body={id:idv,token:tok,terms:true,marketing:a0.mk===true};if(rec)body.rec=rec;if(a0.mk===true&&pushEndpoint())body.endpoint=pushEndpoint();return I.api('/account/register',body,'POST',true).then(function(r){if(r&&r.error==='taken')throw 'taken';if(r&&r.error)throw new Error(r.error);var acc=ls('ror-account')||{};acc.registered=true;ls('ror-account',acc);return true;});}
+  /* a random mark for counting sign-ups from one browser (server: signups.js). Made at a sign-up, sent only with one, and dropped a day after the last one */
+  var MARK_MS=86400000;
+  function markLives(d){return !!d&&typeof d.id==='string'&&/^[0-9a-f]{32}$/.test(d.id)&&d.at<=Date.now()&&Date.now()-d.at<MARK_MS;}
+  function signupMark(){var d=ls('ror-dev'),id=markLives(d)?d.id:null;if(!id){try{id=Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');}catch(e){return undefined;}}ls('ror-dev',{id:id,at:Date.now()});return id;}
+  if(ls('ror-dev')&&!markLives(ls('ror-dev')))ls('ror-dev',null);
+  /* why the server did not take the ID yet, in words; the ID stays on this device and is sent again on the next visit */
+  function regNote(e){return (e&&T.regWait[e.message])||T.regFail;}
+  function registerNow(idv,rec,tok){var a0=ls('ror-account')||{};var body={id:idv,token:tok,terms:true,dev:signupMark(),marketing:a0.mk===true};if(rec)body.rec=rec;if(a0.mk===true&&pushEndpoint())body.endpoint=pushEndpoint();return I.api('/account/register',body,'POST',true).then(function(r){if(r&&r.error==='taken')throw 'taken';if(r&&r.error)throw new Error(r.error);var acc=ls('ror-account')||{};acc.registered=true;ls('ror-account',acc);return true;});}
 
   /* ---- sign-up: replaces the old passphrase-only setup ---- */
   function setup(cb,migrating,pre){
@@ -123,7 +132,7 @@
         go.disabled=true;err.hidden=true;var tok=newToken(),notes=[];
         I.api('/account/check',{id:idv}).then(function(r){if(r&&r.available===false)throw 'taken';},function(e){if(e==='taken')throw e;/* offline: register later */})
           .then(function(){var salt=crypto.getRandomValues(new Uint8Array(16));return I.deriveKey(a,salt).then(function(k){state.key=k;state.vault={salt:I.b64(salt)};state.locked=false;made=true;return I.vaultWrite();});})
-          .then(function(){try{sessionStorage.setItem('ror-new','1');}catch(e){}var now=Date.now();ls('ror-account',{id:idv,token:tok,at:now,registered:false,tos:now,mk:wantMk});return registerNow(idv,null,tok).catch(function(e){if(e==='taken')throw e;notes.push(T.regFail);});})
+          .then(function(){try{sessionStorage.setItem('ror-new','1');}catch(e){}var now=Date.now();ls('ror-account',{id:idv,token:tok,at:now,registered:false,tos:now,mk:wantMk});return registerNow(idv,null,tok).catch(function(e){if(e==='taken')throw e;notes.push(regNote(e));});})
           .then(function(){if(!kp.box.checked||!window.RORKeep)return;/* the passphrase was made a moment ago on this form */return window.RORKeep.turnOn(a,{trusted:true}).then(null,function(){notes.push(window.RORKeep.words.later);});})
           /* one message stays on screen: what could not be done is said in it, not in one that the next replaces */
           .then(function(){I.updateLockBadge();renderCard();offersRefresh();toast(notes.length?notes.join(' '):T0.vSaved);close();cb&&cb();})
@@ -234,7 +243,7 @@
         go.disabled=true;var tok=newToken();
         sealPass(pass,ans).then(function(rec){ls('ror-recover',rec);ls('ror-account',{id:idv,token:tok,at:Date.now(),registered:false});return registerNow(idv,rec,tok);})
           .then(function(){toast(T0.vSaved);close();cb&&cb();})
-          .catch(function(e){if(e==='taken'){ls('ror-account',null);ls('ror-recover',null);return fail(err,go,T.idTaken);}toast(T.regFail);close();cb&&cb();});};
+          .catch(function(e){if(e==='taken'){ls('ror-account',null);ls('ror-recover',null);return fail(err,go,T.idTaken);}toast(regNote(e));close();cb&&cb();});};
       ft.appendChild(later);ft.appendChild(go);body.appendChild(ft);m.appendChild(body);
     });
   }

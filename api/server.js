@@ -81,8 +81,7 @@ const FEED_FRESH_SET = Number(process.env.FEED_FRESH_MS);
 const FEED_FRESH_MS = process.env.FEED_FRESH_MS !== undefined && process.env.FEED_FRESH_MS !== '' && Number.isFinite(FEED_FRESH_SET) && FEED_FRESH_SET >= 0 ? FEED_FRESH_SET : FEED_FRESH_DEFAULT_MS;
 const feed = require('./feed.js').init(DATA_DIR, { regions: FEED_REGIONS });
 const FEED_STATUS = { rate: 429, full: 429, account: 403, consent: 403, blocked: 403, forbidden: 403, own: 403, none: 404 };
-const SIGNUPS_PER_DAY = 5;
-const signups = require('./suggest.js').counter(24 * 3600000, Date.now);
+const signups = require('./signups.js').create(Date.now);
 const NEW_PUSH_PER_DAY = 30;   /* new push subscriptions from one address a day; refreshing a stored one is not counted */
 const pushSubs = require('./suggest.js').counter(24 * 3600000, Date.now);
 /* the operator hears when reports hide something, at most once an hour; the note carries no text and no ID */
@@ -467,11 +466,12 @@ const server = http.createServer(async (req, res) => {
     }
     /* ---- accounts: ID for the feed + recovery. ID encrypted at rest, no e-mail stored; passphrase only inside the answer-sealed blob ---- */
     if (req.method === 'POST' && url.pathname === '/api/account/check') { const b = await readBody(req); return json(res, 200, account.check(b && b.id)); }
-    if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); /* a new ID (not the same browser asking again) counts toward the day's sign-ups from this address */
+    if (req.method === 'POST' && url.pathname === '/api/account/register') { const b = await readBody(req); /* a new ID (not the same browser asking again) counts toward the sign-ups from this browser and this address (signups.js) */
       const isNew = !!b && account.check(b.id).available === true;
-      if (isNew && signups.count(ip) >= SIGNUPS_PER_DAY) return json(res, 429, { error: 'rate' });
+      const wait = isNew ? signups.refusal(ip, b.dev) : null;
+      if (wait) return json(res, 429, { error: wait });
       const r = account.register(Object.assign({}, b, { pushId: pushIdOf(b) }));
-      if (isNew && !r.error) signups.add(ip);
+      if (isNew && !r.error) signups.add(ip, b.dev);
       return json(res, r.error ? (r.error === 'taken' ? 409 : 400) : 200, r);
     }
     if (req.method === 'PUT' && url.pathname === '/api/account/recovery') { const b = await readBody(req); const r = account.update(b); return json(res, r.error ? (r.error === 'auth' ? 403 : 400) : 200, r); }
