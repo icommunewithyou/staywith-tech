@@ -234,6 +234,13 @@ test('the page loads from this site only, sends nothing, and is within the size 
   assert.ok(fs.statSync(path.join(SITE, 'assets/play-data.js')).size < 120 * 1024);
 });
 
+test('the big number is not cut: its field is taller than its figures, over the site-wide height of text fields', () => {
+  const css = file('assets/ror-play.css'), size = Number(/\.pl-field\{[^}]*font-size:(\d+)px/.exec(css)[1]);
+  const own = /:root \.pl-field-w \.pl-field\{height:(\d+)px;line-height:(\d+)px\}/.exec(css);
+  assert.ok(own, 'needs :root and two classes to win over :root input[type]');
+  assert.ok(Number(own[1]) >= size * 1.15 && Number(own[2]) <= Number(own[1]));
+});
+
 test('the site leads to the game, tells what it keeps, and deletes it with everything else', () => {
   const home = R.read('index.html').doc;
   assert.equal(home.querySelectorAll('.hero-head a').filter((a) => a.getAttribute('href') === '/play.html').length, 1);

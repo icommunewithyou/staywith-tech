@@ -42,6 +42,8 @@ html{scroll-behavior:auto}
 .pl-num{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 0}
 .pl-field-w{display:flex;align-items:baseline;gap:2px;cursor:text}
 .pl-field{width:2.1em;padding:0;border:0;border-bottom:3px solid var(--ink);background:none;color:var(--ink);font-family:Sora,var(--kr);font-weight:800;font-size:54px;line-height:1.35;letter-spacing:-.04em;text-align:center;font-variant-numeric:tabular-nums}
+/* the site sets every text field to 44px (ror-site.css, three parts specific), which cuts the top off these figures */
+:root .pl-field-w .pl-field{height:64px;line-height:61px}
 .pl-unit{font-family:Sora,var(--kr);font-weight:700;font-size:26px;color:var(--muted)}
 .pl-step{flex:none;width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:24px;font-weight:700;line-height:1;cursor:pointer}
 .pl-step:active{transform:scale(.96)}
