@@ -173,6 +173,28 @@ test('a record is never changed in place', () => {
   assert.equal(JSON.stringify(r), was);
 });
 
+test('later days stay when the clock goes back, and today is never the one let go', () => {
+  const next = C.shift(DAY, 1), r = C.withRun(record({ [next]: won(1) }), next, pick(1), 1), days = {};
+  const back = C.withRun(C.withGuess(r, DAY, 'own-us', 40, 50), DAY, pick(0), 0);
+  assert.deepEqual(back.days[next], won(1));
+  assert.equal(back.runs[next].length, 1);
+  assert.equal(back.runs[DAY].length, 1);
+  for (let i = 1; i <= C.KEEP_DAYS; i += 1) days[C.shift(DAY, i)] = won(1);
+  const full = C.withGuess(record(days), DAY, 'own-us', 40, 50);
+  assert.equal(Object.keys(full.days).length, C.KEEP_DAYS);
+  assert.deepEqual(full.days[DAY].n.g, [50]);
+});
+
+test('two copies that went on apart are put together, the fuller day kept', () => {
+  const a = C.withRun(record({ [DAY]: day([50, 45], 40, []), '2027-03-01': won(2) }), DAY, pick(1), 3), b = record({ [DAY]: day([50], 40, []), '2027-03-02': won(1) });
+  for (const m of [C.merge(a, b), C.merge(b, a)]) {
+    assert.deepEqual(Object.keys(m.days).sort(), ['2027-03-01', '2027-03-02', DAY]);
+    assert.deepEqual(m.days[DAY].n.g, [50, 45]);
+    assert.equal(m.best, 3);
+    assert.equal(m.runs[DAY].length, 1);
+  }
+});
+
 test('periods: one month, six, a year, or two dates in either order up to today', () => {
   assert.deepEqual(C.span('1m', '2027-03-31'), { from: '2027-03-01', to: '2027-03-31' });
   assert.deepEqual(C.span('6m', '2027-03-10'), { from: '2026-09-11', to: '2027-03-10' });

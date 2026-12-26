@@ -7,11 +7,12 @@
   var el = V.el, add = V.add, PAGE = 20, OPEN_UP_TO = 10;
   var KINDS = [['1m', '1 month'], ['6m', '6 months'], ['1y', '1 year'], ['own', 'Pick dates']], NO_SPAN = 'Pick a first and a last day.', NOTHING = 'You didn’t play in this period.';
 
-  function row(title, line, good) { return add(el('li', 'pl-recap-row'), [el('i', 'pl-dot ' + (good ? 'is-right' : 'is-wrong'), good ? '✓' : '✕', { role: 'img', 'aria-label': good ? 'Right' : 'Wrong' }), add(el('div', 'pl-recap-t'), [el('b', '', title), el('span', '', line)])]); }
+  /* good: true, false, or null while the number is still open */
+  function row(title, line, good) { return add(el('li', 'pl-recap-row'), [el('i', 'pl-dot ' + (good ? 'is-right' : 'is-wrong'), good === null ? '…' : good ? '✓' : '✕', { role: 'img', 'aria-label': good === null ? 'Not finished' : good ? 'Right' : 'Wrong' }), add(el('div', 'pl-recap-t'), [el('b', '', title), el('span', '', line)])]); }
   /* find: { number(id), pick(p) -> { title, line } }: the words of an answer. A question no longer in the bank keeps its row */
-  function numberRow(n, find) {
-    var s = find.number(n.i), done = C.solved(n);
-    return row(s ? s.ask : 'A question we no longer ask', n.g.map(function (g) { return g + '%'; }).join(', ') + (done ? '' : '. It was ' + n.v + '%'), done);
+  function numberRow(day, find) {
+    var n = day.n, s = find.number(n.i), solved = C.solved(n), open = !C.numberDone(day);   /* an open number must not be given away */
+    return row(s ? s.ask : 'A question we no longer ask', n.g.map(function (g) { return g + '%'; }).join(', ') + (open ? '. Not finished' : solved ? '' : '. It was ' + n.v + '%'), open ? null : solved);
   }
   function pickRow(p, find) { var w = find.pick(p); return row(w.title, w.line, p.r === 1); }
 
@@ -24,7 +25,7 @@
   }
   function dayBlock(d, o) {
     var h = el('h2', 'pl-log-date', (d.key.slice(0, 4) === o.today.slice(0, 4) ? V.dateWords(d.key) : V.fullDate(d.key)) + (d.day ? ' · ' + V.many(C.pointsOf(d.day), 'point') : '')), list = el('ol', 'pl-recap'), runs, more;
-    if (d.day) { list.appendChild(numberRow(d.day.n, o.find)); d.day.p.forEach(function (p) { list.appendChild(pickRow(p, o.find)); }); }
+    if (d.day) { list.appendChild(numberRow(d.day, o.find)); d.day.p.forEach(function (p) { list.appendChild(pickRow(p, o.find)); }); }
     if (d.runs.length) {
       runs = el('ol', 'pl-recap');
       d.runs.forEach(function (p) { runs.appendChild(pickRow(p, o.find)); });

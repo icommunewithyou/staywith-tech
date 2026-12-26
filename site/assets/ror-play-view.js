@@ -96,7 +96,7 @@
     range.addEventListener('input', function () { set(Number(range.value)); });
     field.addEventListener('focus', function () { field.select(); });
     field.addEventListener('input', function () { var n = Number(field.value.trim()); note.textContent = ''; if (/^\d{1,3}$/.test(field.value.trim()) && n <= 100) { value = n; range.value = String(n); } });
-    field.addEventListener('keydown', function (e) { if (e.key === 'Enter') guess(); });
+    field.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; e.preventDefault(); if (!e.repeat) guess(); }   /* or the same press would land on the button that comes next */);
     set(middle());
     add(panel, [add(el('div', 'pl-num'), [minus, add(el('label', 'pl-field-w'), [field, el('span', 'pl-unit', '%')]), plus]), range, note, go]);
     add(node, [el('p', 'pl-area', o.area), h, board, panel]);

@@ -211,9 +211,14 @@
   /* written by a later version of this page: it must not be read as empty and then written over */
   function isNewer(stored) { var raw = parse(stored); return !!raw && typeof raw === 'object' && Number.isInteger(raw.v) && raw.v > 1; }
 
-  /* the days up to the given one: a later day (the clock was ahead once) must not push this one out of the days kept */
-  function upTo(map, key) { var out = {}; Object.keys(map).forEach(function (k) { if (k <= key) out[k] = map[k]; }); return out; }
-  function withDay(record, key, day) { var days = upTo(record.days, key); days[key] = day; return Object.assign({}, record, { days: cleanDays(days) }); }
+  /* later days stay (a trip west, or a clock that was ahead). When there are too many, the oldest goes, never the day just played */
+  function withDay(record, key, day) {
+    var days = Object.assign({}, record.days), keys;
+    days[key] = day;
+    keys = Object.keys(days).sort().filter(function (k) { return k !== key; });
+    keys.slice(0, Math.max(0, keys.length + 1 - KEEP_DAYS)).forEach(function (k) { delete days[k]; });
+    return Object.assign({}, record, { days: days });
+  }
   /* each gives a new record, or the same one when the day takes no such answer any more */
   function withGuess(record, key, id, answer, guess) {
     var day = record.days[key] || { n: { i: id, v: answer, g: [] }, p: [] };
@@ -226,9 +231,16 @@
     return withDay(record, key, { n: day.n, p: day.p.concat([pick]) });
   }
   function withRun(record, key, pick, length) {
-    var runs = upTo(record.runs, key), list = runs[key] || [];
+    var runs = Object.assign({}, record.runs), list = runs[key] || [];
     if (list.length < RUNS_A_DAY) runs[key] = list.concat([pick]);
     return Object.assign({}, record, { best: Math.max(record.best, length), runs: cleanRuns(runs) });
+  }
+
+  /* two copies of one record that went on apart (a save failed while another window wrote): the fuller of each day is kept */
+  function merge(a, b) {
+    function size(d) { return d ? (d.n ? d.n.g.length + d.p.length : d.length) : 0; }
+    function fuller(x, y) { var out = Object.assign({}, x); Object.keys(y).forEach(function (k) { if (size(y[k]) > size(x[k])) out[k] = y[k]; }); return out; }
+    return { v: 1, best: Math.max(a.best, b.best), days: cleanDays(fuller(a.days, b.days)), runs: cleanRuns(fuller(a.runs, b.runs)) };
   }
 
   /* ---------------- what the days add up to */
@@ -310,7 +322,7 @@
     TRIES: TRIES, PICKS: PICKS, BEST_DAY: BEST_DAY, KEEP_DAYS: KEEP_DAYS, RUNS_A_DAY: RUNS_A_DAY, RUNS_KEPT: RUNS_KEPT, LEVELS: LEVELS, HOT: HOT, WARM: WARM,
     dayKey: dayKey, shift: shift, puzzleNo: puzzleNo, msToMidnight: msToMidnight, rng: rng, times: times, fairCounts: fairCounts, fairStates: fairStates,
     dailySet: dailySet, nextPick: nextPick, whole: whole, heat: heat, bounds: bounds, solved: solved, numberDone: numberDone, dayDone: dayDone, pointsOf: pointsOf,
-    emptyRecord: emptyRecord, read: read, isNewer: isNewer, withGuess: withGuess, withPick: withPick, withRun: withRun,
+    emptyRecord: emptyRecord, read: read, isNewer: isNewer, withGuess: withGuess, withPick: withPick, withRun: withRun, merge: merge,
     stats: stats, levelOf: levelOf, seasons: seasons, shareText: shareText, span: span, spanBetween: spanBetween, history: history, tally: tally
   };
 });

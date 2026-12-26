@@ -16,14 +16,15 @@ const AT = new Date(2027, 2, 10, 9, 0), KEY = '2027-03-10';
 const numbers = Object.fromEntries(D.numbers.map((n) => [n.id, n])), states = Object.fromEntries(D.states.map((s) => [s.k, s])), counts = Object.fromEntries(D.counts.map((c) => [c.id, c]));
 const larger = (p) => { const [a, b] = p.t === 's' ? [states[p.k].v[p.a], states[p.k].v[p.b]] : [counts[p.a].value, counts[p.b].value]; return a > b ? 0 : 1; };
 
-function page({ kept = null, broken = false, clipboard = null } = {}) {
+function page({ kept = null, broken = false, full = false, clipboard = null } = {}) {
+  const room = { full };
   const doc = R.documentOf(file('play.html')), heard = {}, calls = [];
   let saved = kept, at = AT.getTime();
   const box = {
     document: doc, console, navigator: clipboard ? { clipboard: { writeText: (t) => { clipboard.push(t); return Promise.resolve(); } } } : {}, matchMedia: () => ({ matches: false }), scrollTo() {},
     setTimeout: () => 0, clearTimeout() {}, setInterval: (fn) => { calls.push(fn); return calls.length; }, clearInterval() {},
     addEventListener: (t, fn) => { (heard[t] = heard[t] || []).push(fn); },
-    localStorage: { getItem() { if (broken) throw new Error('blocked'); return saved; }, setItem(k, v) { if (broken) throw new Error('blocked'); assert.equal(k, 'ror-play'); saved = v; }, removeItem() { if (broken) throw new Error('blocked'); saved = null; } },
+    localStorage: { getItem() { if (broken) throw new Error('blocked'); return saved; }, setItem(k, v) { if (broken || room.full) throw new Error('blocked'); assert.equal(k, 'ror-play'); saved = v; }, removeItem() { if (broken) throw new Error('blocked'); saved = null; } },
     fetch() { throw new Error('the game sends nothing'); }, clockOf: () => at,
   };
   box.window = box.self = box;
@@ -33,7 +34,8 @@ function page({ kept = null, broken = false, clipboard = null } = {}) {
   const click = (e) => { assert.ok(e, 'nothing to press'); (e.on.click || []).forEach((fn) => fn({ preventDefault() {} })); };
   const all = (sel) => doc.querySelectorAll(sel), button = (words) => all('button').find((b) => b.textContent.includes(words));
   return {
-    doc, all, button, click, text: () => doc.querySelector('main').textContent, note: () => all('.pl-note')[0].textContent, record: () => JSON.parse(saved), raw: () => saved, put: (v) => { saved = v; }, tick: (ms) => { at += ms; calls.forEach((fn) => fn()); },
+    doc, all, button, click, text: () => doc.querySelector('main').textContent, note: () => all('.pl-note')[0].textContent, record: () => JSON.parse(saved), raw: () => saved, put: (v) => { saved = v; }, tick: (ms) => { at += ms; calls.forEach((fn) => fn()); }, room,
+    key: (e, name, repeat) => { const ev = { key: name, repeat: !!repeat, stopped: false, preventDefault() { ev.stopped = true; } }; (e.on.keydown || []).forEach((fn) => fn(ev)); return ev; }, seen: () => (doc.on.visibilitychange || []).forEach((fn) => fn()),
     guess: (n) => { all('.pl-field')[0].value = String(n); click(button('Guess')); }, fire: (t, e) => (heard[t] || []).forEach((fn) => fn(e)), said: () => doc.getElementById('playLive').textContent,
   };
 }
@@ -120,6 +122,63 @@ test('Hot Streak keeps the best run, and My record shows every answer', () => {
   assert.match(p.text(), /Perfect 10/);
 });
 
+test('My record does not give away a number that is still open', () => {
+  const p = page(), first = ANSWER > 50 ? 1 : 99;
+  p.guess(first);
+  p.click(p.doc.getElementById('playLog'));
+  assert.match(p.text(), new RegExp(first + '%\\. Not finished'));
+  assert.doesNotMatch(p.text(), /It was/);
+  assert.equal(p.all('.pl-dot')[0].getAttribute('aria-label'), 'Not finished');
+});
+
+test('Enter answers once: it is not passed on to the button that comes next', () => {
+  const p = page();
+  p.all('.pl-field')[0].value = String(ANSWER);
+  assert.equal(p.key(p.all('.pl-field')[0], 'Enter').stopped, true);
+  assert.match(p.text(), /Got it in one!/);
+  assert.equal(p.key(p.doc, 'Enter', true).stopped, true);
+  assert.equal(p.key(p.doc, 'Enter', false).stopped, false);
+  const held = page();
+  held.all('.pl-field')[0].value = '50';
+  held.key(held.all('.pl-field')[0], 'Enter', true);
+  assert.equal(held.raw(), null);
+});
+
+test('a page left open overnight gives today’s game, and a day under way at midnight may be finished', () => {
+  const p = page(), first = ANSWER > 50 ? 1 : 99;
+  p.guess(first);
+  p.tick(20 * 3600000);
+  p.guess(50);
+  assert.deepEqual(Object.keys(p.record().days), [KEY]);
+  assert.deepEqual(p.record().days[KEY].n.g, [first]);
+  assert.match(p.text(), /Gut Check No\. 76/);
+  const back = page();
+  back.tick(20 * 3600000); back.seen();
+  assert.match(back.text(), /Gut Check No\. 76/);
+  const late = page();
+  late.tick(15 * 3600000 - 60000); late.guess(first); late.tick(120000); late.seen(); late.guess(ANSWER);
+  assert.deepEqual(late.record().days[KEY].n.g, [first, ANSWER]);
+});
+
+test('a save that failed is put together with what another window wrote', () => {
+  const p = page({ full: true });
+  p.guess(ANSWER);
+  assert.equal(p.raw(), null);
+  p.put(JSON.stringify({ v: 1, best: 4, days: { '2027-03-09': { n: { i: today.n, v: ANSWER, g: [ANSWER] }, p: [] } }, runs: {} }));
+  p.room.full = false;
+  p.click(p.button('Next: four')); p.click(p.all('.pl-opt')[0]);
+  assert.deepEqual(Object.keys(p.record().days).sort(), ['2027-03-09', KEY]);
+  assert.equal(p.record().best, 4);
+});
+
+test('another window’s Hot Streak does not wipe a guess being typed', () => {
+  const p = page();
+  p.all('.pl-field')[0].value = '33';
+  p.put(JSON.stringify({ v: 1, best: 2, days: {}, runs: {} }));
+  p.fire('storage', { key: 'ror-play' });
+  assert.equal(p.all('.pl-field')[0].value, '33');
+});
+
 test('deleting asks first, then leaves nothing', () => {
   const p = page();
   p.guess(ANSWER);
@@ -181,7 +240,7 @@ test('the site leads to the game, tells what it keeps, and deletes it with every
   assert.equal(home.querySelectorAll('footer a').filter((a) => a.getAttribute('href') === '/play.html').length, 1);
   assert.match(file('sitemap.xml'), /staywith\.tech\/play\.html/);
   const app = file('assets/ror-onboard.js');
-  assert.match(app, /\['ror-vault','ror-play',/);
+  assert.match(app, /\['ror-vault','ror-s1',[^\]]*'ror-play',/);
   assert.match(app, /delBody:'[^']*Gut Check game record/);
   for (const text of [file('privacy.html'), fs.readFileSync(path.join(__dirname, '../legal/privacy.html'), 'utf8')]) {
     const item = /<li>Your Gut Check game record[^\n]*<\/li>/.exec(text)[0];

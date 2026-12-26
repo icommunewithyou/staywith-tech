@@ -7,13 +7,13 @@
   var root = byKey('play'), live = byKey('playLive'), wipeBtn = byKey('playWipe'), logBtn = byKey('playLog'), howBtn = byKey('playHow');
   if (!C || !D || !V || !root) return;
 
-  var KEY = 'ror-play', COUNTDOWN_MS = 30000;
+  var KEY = 'ror-play', COUNTDOWN_MS = 30000, LATE_MS = 1800000;   /* a day under way at midnight may be finished, unless it was left for half an hour */
   var el = V.el, add = V.add, button = V.button, numbers = {}, states = {}, counts = {};
   D.numbers.forEach(function (n) { numbers[n.id] = n; });
   D.states.forEach(function (s) { states[s.k] = s; });
   D.counts.forEach(function (c) { counts[c.id] = c; });
   /* held: a screen that the record of another window must not break into (a run, My record, the question before removing) */
-  var state = { record: C.emptyRecord(), key: '', unsaved: false, unread: false, locked: false, held: false, runWas: 0, timer: 0 };
+  var state = { record: C.emptyRecord(), key: '', unsaved: false, unread: false, locked: false, touched: 0, held: false, runWas: 0, timer: 0 };
 
   function now() { return new Date(Date.now()); }
   function today() { return C.dayKey(now()); }
@@ -22,11 +22,10 @@
      A record of a later version is left alone (locked), and one that could not be read is not taken for an empty one */
   function sync() {
     var text;
-    if (state.unsaved) return;
     try { text = window.localStorage.getItem(KEY); } catch (e) { state.unread = true; return; }
     state.unread = false;
     state.locked = C.isNewer(text);
-    if (!state.locked) state.record = C.read(text);
+    if (!state.locked) state.record = state.unsaved ? C.merge(C.read(text), state.record) : C.read(text);
   }
   function save(next) {
     state.record = next;
@@ -40,6 +39,13 @@
     else if (state.unread || state.unsaved) root.appendChild(el('p', 'pl-fine', 'We couldn’t save to this browser, so today’s game will be gone when you close this page.'));
     window.scrollTo(0, 0);
     if (heading) heading.focus({ preventScroll: true });
+  }
+  /* the day has changed since this screen was drawn and the player was away: today's game, not yesterday's */
+  function newDay() {
+    if (state.held || today() === state.key || (!C.dayDone(dayNow()) && Date.now() - state.touched < LATE_MS)) return false;
+    start();
+    say('It’s a new day. Here’s today’s Gut Check.');
+    return true;
   }
   function dayNow() { return state.record.days[state.key] || null; }
 
@@ -72,9 +78,11 @@
       stat: stat, area: D.areas[stat.area], answer: answer, guesses: day ? day.n.g : [], nextLabel: 'Next: four quick picks', onNext: next, say: say,
       onGuess: function (g) {
         var had = day ? day.n.g.length : 0;
+        if (newDay()) return null;
         sync();
         day = dayNow();
         if ((day ? day.n.g.length : 0) !== had) { start(); return null; }   /* another window guessed meanwhile */
+        state.touched = Date.now();
         save(C.withGuess(state.record, state.key, stat.id, answer, g));
         day = dayNow();
         return { guesses: day.n.g };
@@ -111,9 +119,11 @@
   function dayPick(at) {
     var p = C.dailySet(D, state.key).p[at], last = at === C.PICKS.length - 1;
     pickScreen(top(at + 1), p, function (answer) {
+      if (newDay()) return false;
       sync();
       var day = dayNow();
       if (!day || day.p.length !== at) { start(); return false; }
+      state.touched = Date.now();
       save(C.withPick(state.record, state.key, answer));
       return true;
     }, function () { return last ? 'See your score' : 'Next'; }, next);
@@ -202,12 +212,22 @@
   function start() {
     leave();
     state.key = today();
+    state.touched = Date.now();
     state.held = false;
     sync();
     if (C.dayDone(dayNow())) result(false); else next();
   }
-  /* another window of this page wrote the record: show what is true now, but do not break into a held screen */
-  window.addEventListener('storage', function (e) { if (e.key === KEY && !state.held) start(); });
+  /* another window of this page wrote the record: show what is true now, but only when today's answers changed, and never
+     in the middle of a held screen */
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY || state.held) return;
+    var was = JSON.stringify(dayNow());
+    sync();
+    if (JSON.stringify(dayNow()) !== was) start();
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) newDay(); });
+  /* a key held down answers once: its repeats must not press the button that comes up next */
+  document.addEventListener('keydown', function (e) { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
   [[wipeBtn, askWipe], [logBtn, L && log], [howBtn, how]].forEach(function (b) { if (b[0] && b[1]) { b[0].hidden = false; b[0].addEventListener('click', b[1]); } });
   start();
 })();
