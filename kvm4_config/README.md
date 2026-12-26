@@ -656,3 +656,10 @@
 - `/api/health`는 이제 저장된 지수의 개수(`records`)를 알려 주지 않는다.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261226g-20261226-135205.tgz --no-same-owner && rm -f site_en/404.html && docker restart ror_api_en && docker exec ror_web_en nginx -s reload && docker exec ror_caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`. (tar가 파일을 새로 만들어 컨테이너가 옛 파일을 계속 보면 `docker restart ror_web_en ror_caddy`.)
 - 시험: `node --test tools/us` 1823개 통과. 서버 연습 1,200명 79/79, 게임 연습 1,200명 이상 없음.
+
+## 배포 기록 (2026-12-26) — 가입 제한 변경(20261226h)
+
+- 커밋 `fa80e5d`, 캐시 `staywith-v86`. 바꾼 파일 18개, 새 파일 `api/signups.js`. `docker restart ror_api_en` 하나.
+- 가입 제한: 브라우저마다 하루 3개, 주소마다 10분에 10개, 하루 30개(표시가 없는 요청은 하루 5개). 메모리에만 있어서 다시 시작하면 0부터 센다. 개인정보처리방침 3번에 한 줄을 더했다.
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261226h-20261226-142301.tgz --no-same-owner && docker restart ror_api_en`. (`api/signups.js`는 남아도 쓰이지 않는다.)
+- 시험: `node --test tools/us` 1828개. 전체를 한꺼번에 돌릴 때 `link-page.test.js` 하나가 기다리는 시간이 짧아 실패해서 60ms를 200ms로 늘렸고, 그 파일은 다시 돌려 통과했다.
