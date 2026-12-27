@@ -63,7 +63,7 @@ test('the card shows the picture, the action and safe links, and adds one item t
     assert.equal(img.src, now.img); assert.equal(img.loading, 'lazy'); assert.ok(img.alt.includes(now[l].title) && img.alt.includes(now[l].alt));
     assert.ok(all(b, 'a').length === 4 && all(b, 'a').every(a => /^https:\/\/(doi\.org|www\.metmuseum\.org)\//.test(a.href) && a.rel === 'noopener'));
     assert.ok(text(b).includes(c[l].todo) && text(b).includes(C.WORDS[l].noChange));
-    all(b, 'button')[1].onclick();
+    all(b, 'button').find(x => x.attrs['data-act'] === 'care:' + c.id).onclick();
     assert.deepEqual(JSON.parse(JSON.stringify(p.added)), [{ id: c.id, kind: 'check', title: c[l].todo, area: c.area }]);
     img.onerror(); const see = all(b, 'div').find(d => d.className === 'rc-see'); assert.ok(text(see).includes(C.WORDS[l].fail) && !text(see).includes(now[l].look) && text(b).includes(c[l].todo));
     all(b, 'button')[0].onclick(); assert.equal(all(b, 'img').length, 1, 'the next painting shows after a failed one');
@@ -99,7 +99,7 @@ test('the button shows the other paintings one by one and its link follows', () 
   }
 });
 test('every text on the card is escaped', () => {
-  const bad = '<img src=x onerror=1>', src = code.replace(/(artist|title|year|look|alt|week|other|next|more|fail|rotate|todo|why|limit|safe|head|lead|noChange|books): '(?:[^'\\]|\\.)*'/g, "$1: '" + bad + "'");
+  const bad = '<img src=x onerror=1>', src = code.replace(/(artist|title|year|look|alt|week|other|next|zoom|close|more|fail|rotate|todo|why|limit|safe|head|lead|noChange|books): '(?:[^'\\]|\\.)*'/g, "$1: '" + bad + "'");
   const flat = (n) => n.innerHTML + n.children.map(flat).join('');
   for (const l of LANGS) { const h = flat(load(l, src).care.block('M8')); assert.ok(h.includes('&lt;img') && !h.includes('<img')); }
 });

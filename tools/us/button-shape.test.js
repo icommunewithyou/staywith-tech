@@ -12,7 +12,7 @@ const pages = files(SITE).filter((f) => /\.(html|css|js)$/.test(f) && !/ror-core
 const css = pages.find(([f]) => /ror-site\.css$/.test(f))[1], modal = pages.find(([f]) => /ror-onboard\.js$/.test(f))[1];
 
 const ROUND = /border-radius:\s*(?:9{2,4}px|50%|var\(--radius-(?:pill|card)\))/;
-const BUTTON = /(?:button|\.btn|\.btn \.[ta]|\.ob-b|\.ob-x|\.ob-bk|\.ob-chip|\.rk-go|\.rk-care|\.pick|\.hz-btn|\.side-back|\.feed-tab|\.lang|\.theme|\.chap a)$/;
+const BUTTON = /(?:button|\.btn|\.btn \.[ta]|\.ob-b|\.ob-x|\.ob-bk|\.ob-chip|\.rk-go|\.rk-care|\.rc-x|\.pick|\.hz-btn|\.side-back|\.feed-tab|\.lang|\.theme|\.chap a)$/;
 const SWATCH = /skins button$/;
 /* the rules of a file: [selector, declarations] */
 function rules(text) {

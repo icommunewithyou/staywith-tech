@@ -61,3 +61,31 @@ test('without the card’s file the area screen goes on and shows no button', as
   const p = await visit(SCRIPTS.filter((s) => s !== 'ror-care.js'));
   p.win.RORLabs.openRisk('M1'); assert.equal(go(p), null); assert.ok(sheet(p).querySelector('.rk-top'));
 });
+
+/* the painting, large: over the whole screen, closed by its button, a tap, Escape or the phone's back */
+const large = (p) => p.doc.querySelector('.rc-view');
+const open = async () => { const p = await visit(); p.win.RORLabs.openRisk('M1'); go(p).onclick(); return p; };
+test('pressing the painting shows that same painting large, with its name', async () => {
+  const p = await open(), seen = [];
+  for (let i = 0; i < 4; i++) {
+    const b = sheet(p).querySelector('.rc-zoom'), img = b.querySelector('img');
+    assert.equal(b.localName, 'button'); assert.equal(b.type, 'button'); assert.ok(b.textContent.includes('View larger'));
+    assert.equal(large(p), null); b.onclick();
+    const v = large(p), big = v.querySelector('img'); seen.push(big.src);
+    assert.equal(big.src, img.src); assert.equal(big.alt, img.alt); assert.ok(v.textContent.includes(sheet(p).querySelector('figcaption').textContent));
+    assert.equal(v.getAttribute('role'), 'dialog'); assert.ok(v.getAttribute('aria-label')); assert.equal(sheet(p).inert, true, 'nothing behind it can be reached');
+    v.querySelector('button').onclick({ stopPropagation() {} }); assert.equal(large(p), null); assert.equal(sheet(p).inert, false);
+    assert.equal(title(p), CARE, 'the card is still there'); sheet(p).querySelector('.rc-bar button').onclick();
+  }
+  assert.equal(new Set(seen).size, 4);
+});
+test('a tap on it and the phone’s back close only the large painting', async () => {
+  const p = await open(); sheet(p).querySelector('.rc-zoom').onclick(); large(p).onclick(); assert.equal(large(p), null); assert.equal(title(p), CARE);
+  sheet(p).querySelector('.rc-zoom').onclick(); assert.equal(sheet(p)._onBack(), true); assert.equal(large(p), null); assert.equal(title(p), CARE);
+  assert.equal(sheet(p)._onBack(), true); assert.ok(title(p).startsWith(name(p, 'M1') + ' · '), 'the next one leads to the area');
+});
+test('the large painting and its button stay clear of the notch and the bars', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../site/assets/ror-care.js'), 'utf8');
+  for (const side of ['top', 'right', 'bottom', 'left']) assert.ok(css.includes('env(safe-area-inset-' + side + ',var(--safe-area-inset-' + side + ',0px))'), side);
+  assert.match(css, /\.rc-x\{position:absolute;top:calc\(12px \+ var\(--t\)\);right:calc\(12px \+ var\(--r\)\)/);
+});

@@ -116,6 +116,7 @@
       ] }
   ];
   var MAX_HEIGHT = 340;   /* px; tall paintings stay on one screen */
+  var MAX_SCALE = 1.5;    /* the large view goes no further than this beyond the file's own size, where it would blur */
   var MINUTE = 60000, DAY = 86400000;
   var MET_MORE = 'https://www.metmuseum.org/art/collection/search?showOnly=openAccess&material=Paintings';
   var VIEW_DOI = '10.1136/bmjopen-2020-043549';   /* the review on looking at art and stress, the same for every card */
@@ -125,6 +126,8 @@
       week: 'This week’s painting',
       other: 'Another painting',
       next: 'Show another',
+      zoom: 'View larger',
+      close: 'Close',
       more: 'See more at The Met',
       fail: 'The painting didn’t load. Check your connection and try again.',
       rotate: 'The painting changes every Monday.',
@@ -157,12 +160,34 @@
 
   function link(url, words) { var a = el('a', '', esc(words)); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; }
   function sourceLine(label, url, words) { var p = el('p', 'rc-src', esc(label)); p.appendChild(link(url, words)); return p; }
+  function altOf(t) { return t.title + ', ' + t.artist + '. ' + t.alt; }
+  function nameOf(t) { return t.title + ' · ' + t.artist + ', ' + t.year; }
+  /* the painting over the whole screen. Its button, a tap anywhere, Escape and the phone's back close it, and only it */
+  function openLarge(a, from) {
+    var t = a[L], over = doc.querySelector('.ob-ov'), m = over && over.querySelector('.ob-m'); if (!m) return;
+    var v = el('div', 'rc-view'), x = el('button', 'rc-x', esc(W.close) + ' <b aria-hidden="true">×</b>'), img = el('img'), back = m._onBack, ratio = a.w / a.h;
+    function shut() { v.remove(); doc.removeEventListener('keydown', key, true); m.inert = false; m._onBack = back; if (from.focus) from.focus({ preventScroll: true }); }
+    function key(e) {
+      if (doc.querySelector('.rc-view') !== v) { doc.removeEventListener('keydown', key, true); return; }   /* the window went away with it */
+      if (e.key !== 'Escape' && e.key !== 'Tab') return;
+      e.preventDefault(); e.stopImmediatePropagation();   /* Tab: there is one button here. Escape: the window behind stays */
+      if (e.key === 'Escape') shut(); else x.focus();
+    }
+    v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', t.title); x.type = 'button';
+    img.alt = altOf(t); img.src = a.img; img.width = a.w; img.height = a.h;
+    img.style.width = 'min(100%, ' + Math.round(a.w * MAX_SCALE) + 'px, calc((var(--rc-h) - var(--rc-room) - var(--t) - var(--b)) * ' + ratio.toFixed(4) + '))';
+    x.onclick = function (e) { e.stopPropagation(); shut(); }; v.onclick = shut;
+    v.appendChild(x); v.appendChild(img); v.appendChild(el('p', '', esc(nameOf(t))));
+    over.appendChild(v); m.inert = true; m._onBack = function () { shut(); return true; };
+    doc.addEventListener('keydown', key, true); x.focus();
+  }
   function picture(a, onFail) {
-    var t = a[L], fig = el('figure', 'rc-fig'), img = el('img'), fit = Math.min(1, MAX_HEIGHT / a.h);   /* the size is known before it loads */
-    img.alt = t.title + ', ' + t.artist + '. ' + t.alt; img.width = Math.round(a.w * fit); img.height = Math.round(a.h * fit); img.loading = 'lazy'; img.decoding = 'async';
+    var t = a[L], fig = el('figure', 'rc-fig'), zoom = el('button', 'rc-zoom'), img = el('img'), fit = Math.min(1, MAX_HEIGHT / a.h);   /* the size is known before it loads */
+    img.alt = altOf(t); img.width = Math.round(a.w * fit); img.height = Math.round(a.h * fit); img.loading = 'lazy'; img.decoding = 'async';
     img.onerror = onFail;
-    img.src = a.img; fig.appendChild(img);
-    fig.appendChild(el('figcaption', '', esc(t.title + ' · ' + t.artist + ', ' + t.year)));
+    img.src = a.img; zoom.type = 'button'; zoom.setAttribute('data-act', 'care-zoom'); zoom.onclick = function () { openLarge(a, zoom); };
+    zoom.appendChild(img); zoom.appendChild(el('span', '', esc(W.zoom))); fig.appendChild(zoom);
+    fig.appendChild(el('figcaption', '', esc(nameOf(t))));
     return fig;
   }
   /* the painting and its question; when the picture can't load (offline) a short note takes their place, the action below stays */
@@ -215,7 +240,13 @@
   var css = el('style', '');
   css.textContent = '.rc-block{text-align:left}.rc-card{background:var(--surface-2,#F6F6F6);border-radius:14px;padding:12px;margin-top:8px;display:grid;gap:6px;justify-items:start}' +
     '.rc-gal{width:100%;display:grid;gap:6px}.rc-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}.rc-more{font-size:13px;color:var(--muted,#5C5C66)}' +
-    '.rc-fig{margin:0 0 6px;width:100%}.rc-fig img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px}.rc-see{display:grid;gap:6px;width:100%}.rc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
+    '.rc-fig{margin:0 0 6px;width:100%}.rc-fig img{display:block;max-width:100%;height:auto;border-radius:8px}' +
+    '.rc-zoom{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;border:0;border-radius:8px;background:none;font:inherit;cursor:zoom-in}.rc-zoom span{position:absolute;right:8px;bottom:8px;padding:5px 9px;border-radius:6px;background:rgba(20,20,20,.78);color:#fff;font-size:12px;font-weight:700;line-height:1.3}.rc-zoom:focus-visible{outline:3px solid var(--blue,#3F39FC);outline-offset:2px}' +
+    /* --rc-room: the height kept for the button and the name. A phone on its side has little: the button goes
+       beside the painting. --t, --r, --b, --l: the notch and the bars in the app, where the page goes under them */
+    '.rc-view{--t:env(safe-area-inset-top,var(--safe-area-inset-top,0px));--r:env(safe-area-inset-right,var(--safe-area-inset-right,0px));--b:env(safe-area-inset-bottom,var(--safe-area-inset-bottom,0px));--l:env(safe-area-inset-left,var(--safe-area-inset-left,0px));--rc-h:100vh;--rc-room:150px;position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(64px + var(--t)) calc(12px + var(--r)) calc(16px + var(--b)) calc(12px + var(--l));box-sizing:border-box;background:#141414;color:#fff;cursor:zoom-out;overflow:auto}.rc-view img{display:block;height:auto;max-width:100%}.rc-view p{margin:0;font-size:14px;line-height:1.5;text-align:center}@supports (height:100dvh){.rc-view{--rc-h:100dvh}}@media (max-height:520px){.rc-view{--rc-room:44px;padding:calc(8px + var(--t)) calc(100px + var(--r)) calc(8px + var(--b)) calc(100px + var(--l));gap:6px}.rc-view p{font-size:12px}}' +
+    '.rc-x{position:absolute;top:calc(12px + var(--t));right:calc(12px + var(--r));height:var(--btn-h,40px);padding:0 14px;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.5);border-radius:var(--radius-btn,10px);background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.rc-x b{font-size:18px;font-weight:400}.rc-x:focus-visible{outline:3px solid #fff;outline-offset:2px}' +
+    '.rc-see{display:grid;gap:6px;width:100%}.rc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
     '.rc-fig figcaption{font-size:12px;color:var(--muted,#5C5C66);margin-top:6px;text-align:center}' +
     '.rc-k{font-size:12px;font-weight:700;color:var(--muted,#5C5C66);margin-top:4px}.rc-card p{margin:0}.rc-look{font-size:14px;line-height:1.55}.rc-do{font-size:15px}' +
     '.rc-safe{font-size:13px;line-height:1.5}.rc-card .ob-note{margin-top:4px;width:100%;box-sizing:border-box;background:var(--surface,#fff)}' +
