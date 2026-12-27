@@ -190,6 +190,9 @@
   var css=document.createElement('style');
   css.textContent='.rk-top{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.rk-top div{flex:1 1 120px;background:var(--surface-2,#F6F6F6);border-radius:14px;padding:10px 12px}'+
     '.rk-top .k{font-size:12px;color:var(--muted,#5C5C66)}.rk-top .v{font-size:22px;font-weight:800;letter-spacing:-.03em}'+
+    /* the name of the screen and the way to the calm card beside it, on one line with the exit; below a way back the line is free */
+    '.rk-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-16px 0 8px;padding-right:70px;min-height:var(--btn-h,40px)}.rk-head .ob-eb.lg{margin:0}.ob-bk+.ob-body .rk-head{margin-top:0;padding-right:0}'+
+    '.rk-care{min-height:var(--btn-h,40px);padding:0 14px;border:1px solid var(--navy,#3F39FC);border-radius:var(--radius-btn,10px);background:var(--navy-soft,#DAE0FE);color:var(--navy,#3F39FC);font:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}.rk-care:hover{text-decoration:underline}.rk-care:focus-visible{outline:2px solid var(--navy,#3F39FC);outline-offset:3px}'+
     '.rk-h{font-size:15px;font-weight:800;margin:18px 0 6px}.rk-p{font-size:14px;color:var(--muted,#5C5C66);line-height:1.55}'+
     '.rk-steps{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--line,#E4E4EA)}'+
     '.rk-steps li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line,#E4E4EA)}'+
@@ -284,9 +287,10 @@
     var g=document.querySelector('.ob-grp[data-g="rules"]');if(!g)return;
     g.scrollIntoView({block:'start'});var x=g.querySelector('input,select');if(x)x.focus({preventScroll:true});
   }
-  /* m._trail: the areas looked at before this one, as functions that show them again in the window they are given */
+  /* m._trail: the areas looked at before this one, and the area the calm card was opened from, as functions that show them
+     again in the window they are given */
   function goBack(m){var last=m._trail.pop();if(!last)return false;last(m);return true;}
-  function show(k,m,top){m.innerHTML='';m.appendChild(m._x);build(k,m);settle(m,top);}
+  function show(k,m,top,draw){m.innerHTML='';m.appendChild(m._x);(draw||build)(k,m);settle(m,top);}
   function settle(m,top){var h=m.querySelector('.ob-q');if(h)h.focus({preventScroll:true});m.scrollTop=top||0;}
   function toArea(q,k,m){
     if(q!==k){var top=m.scrollTop;m._trail.push(function(w){show(k,w,top);});}
@@ -300,13 +304,32 @@
   function openArea(k,trail){
     _.open(function(m){m._x=m.querySelector('.ob-x');m._trail=trail;m._onBack=function(){return goBack(m);};build(k,m);});
   }
+  /* the calm card: the area's painting and one calming thing to try (ror-care.js), on a screen of its own */
+  function careButton(k,m){
+    var b=el('button','rk-care',esc(window.RORCare.title));b.type='button';
+    b.onclick=function(){
+      var top=m.scrollTop;
+      m._trail.push(function(w){show(k,w,top);var c=w.querySelector('.rk-care');if(c)c.focus({preventScroll:true});});
+      show(k,m,0,buildCare);
+    };
+    return b;
+  }
+  function buildCare(k,m){
+    _.backBtn(m,function(){goBack(m);});
+    var C=window.RORCare,body=el('div','ob-body'),ft=el('div','ob-ft'),h3=el('h3','ob-q',esc(C.title));
+    body.appendChild(el('div','ob-eb lg',esc((T.mods&&T.mods[k])||k)));h3.setAttribute('tabindex','-1');body.appendChild(h3);
+    body.appendChild(C.block(k));
+    ft.style.justifyContent='center';
+    [[T.back,function(){goBack(m);}],[L.close,function(){_.close();}]].forEach(function(x){var b=el('button','ob-b gh',esc(x[0]));b.type='button';b.onclick=x[1];ft.appendChild(b);});
+    body.appendChild(ft);m.appendChild(body);
+  }
   function build(k,m){
     if(m._trail.length)_.backBtn(m,function(){goBack(m);});
     var r=_.cur(),st=_.state||{},name=(T.mods&&T.mods[k])||k;
     var share=(r.shares&&r.shares[k])||0,pct=Math.round(share*100);
     var score=fx1(r.mi&&r.mi[k]);                       /* the number the user sees: this area's index */
     var body=el('div','ob-body');
-    body.appendChild(el('div','ob-eb lg',esc(L.eb)));
+    var head=el('div','rk-head');head.appendChild(el('div','ob-eb lg',esc(L.eb)));if(window.RORCare)head.appendChild(careButton(k,m));body.appendChild(head);
     var h3=el('h3','ob-q',esc(name)+' · '+pct+'%');h3.setAttribute('tabindex','-1');body.appendChild(h3);
     var top=el('div','rk-top');
     top.innerHTML='<div><div class="k">'+esc(r.stage===2?L.scoreS2:r.stage?L.score:L.sampleScore)+'</div><div class="v">'+score+'</div></div>'+
@@ -354,7 +377,6 @@
     if(k==='M8'&&window.RORMind&&window.RORMind.card)window.RORMind.card(body);   /* my social media records (ror-mind-ui.js) */
 
     var ab=window.RORActions?window.RORActions.areaBlock(k):null;if(ab)body.appendChild(ab);
-    var cb=window.RORCare?window.RORCare.block(k):null;if(cb)body.appendChild(cb);   /* a painting and one calming thing to try (ror-care.js) */
     body.appendChild(el('div','rk-h',esc(L.srcT)));
     var src=el('ul','rk-src');sourcesFor(k,trace,r.trace2&&r.trace2[k],st).forEach(function(t){src.appendChild(el('li','',esc(t)));});body.appendChild(src);
 

@@ -70,9 +70,8 @@ test('the card shows the picture, the action and safe links, and adds one item t
   }
   assert.equal(load(LANGS[0]).care.block('M0'), null);
 });
-test('the area window draws the card right after the official checks, and each page loads the script', () => {
-  const risk = read('assets/ror-risk.js'), a = risk.indexOf('RORActions.areaBlock(k)'), b = risk.indexOf('RORCare.block(k)');
-  assert.ok(a > 0 && b > a && b < risk.indexOf('L.srcT', a));
+test('the card names its screen, and each page loads the script before the area window that opens it', () => {
+  for (const l of LANGS) assert.equal(load(l).care.title, C.WORDS[l].head);
   for (const f of PAGES) assert.match(read(f), /ror-actions\.js\?v=(\w+)\|.*\/assets\/ror-care\.js\?v=\1\|\/assets\/ror-risk\.js\?v=\1/, f);
 });
 test('a new painting comes every Monday and all four come round', () => {

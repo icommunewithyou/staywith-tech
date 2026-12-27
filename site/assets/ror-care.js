@@ -1,4 +1,4 @@
-/* ROR Labs: the calm card in each area's window: a painting to look at, one small thing to try, and the study behind it.
+/* ROR Labs: the calm card of each area, on a screen of its own that a button in the area's window opens (ror-risk.js): a painting to look at, one small thing to try, and the study behind it.
    Each area has four paintings: a new one every Monday, and a button to see the others.
    The idea comes from three books (named on the card). Nothing is copied from them: the words are our own and every painting
    is a public-domain work from The Met's open access collection (CC0), served from this site.
@@ -201,7 +201,7 @@
   function block(area) {
     var c = careFor(area); if (!c) return null;
     var t = c[L], box = el('div', 'rc-block'), card = el('div', 'rc-card');
-    box.appendChild(el('div', 'rk-h', esc(W.head))); box.appendChild(el('p', 'rk-p', esc(W.lead)));
+    box.appendChild(el('p', 'rk-p', esc(W.lead)));
     var art = sourceLine(W.art, '', W.met), artLink = art.children[0];
     card.appendChild(gallery(c, Date.now(), function (a) { artLink.href = metUrl(a.met); }));
     var more = el('p', 'rc-src rc-more', esc(W.rotate + ' ')); more.appendChild(link(MET_MORE, W.more)); card.appendChild(more);
@@ -222,5 +222,5 @@
     '.rc-why{width:100%;font-size:13px;line-height:1.6;color:var(--muted,#5C5C66)}.rc-why summary{cursor:pointer;font-weight:700;padding:10px 0}.rc-why p{margin:0 0 6px}.rc-src a{color:inherit;text-decoration:underline}';
   if (doc.head && doc.head.appendChild) doc.head.appendChild(css);
 
-  root.RORCare = { block: block };
+  root.RORCare = { title: W.head, block: block };
 })(typeof window !== 'undefined' ? window : globalThis);
