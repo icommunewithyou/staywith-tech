@@ -663,3 +663,11 @@
 - 가입 제한: 브라우저마다 하루 3개, 주소마다 10분에 10개, 하루 30개(표시가 없는 요청은 하루 5개). 메모리에만 있어서 다시 시작하면 0부터 센다. 개인정보처리방침 3번에 한 줄을 더했다.
 - 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261226h-20261226-142301.tgz --no-same-owner && docker restart ror_api_en`. (`api/signups.js`는 남아도 쓰이지 않는다.)
 - 시험: `node --test tools/us` 1828개. 전체를 한꺼번에 돌릴 때 `link-page.test.js` 하나가 기다리는 시간이 짧아 실패해서 60ms를 200ms로 늘렸고, 그 파일은 다시 돌려 통과했다.
+
+## 배포 기록 (2026-12-27) — 마음 돌보기 카드를 별도 화면으로(20261227a)
+
+- 커밋 `101c26e`, 캐시 `staywith-v87`. 바꾼 파일 18개는 모두 `site_en`이고 새 파일은 없다. `api`는 그대로라 다시 시작하지 않았다.
+- "Take a calm minute" 카드를 "Risk details" 창에서 빼고, 9개 영역 모두 제목 옆 버튼으로 여는 별도 화면으로 만들었다(rorlabs.ai 20261227c와 같은 구조). "← Back"과 휴대폰의 뒤로 가기는 보던 자리로 돌아간다.
+- 올리기 전: 서버 파일이 직전 커밋(`cba5f70`)과 같은지 해시로 확인했다.
+- 시험: `node --test tools/us` 1834개 통과. 올린 뒤 실제 사이트에서 폭 1280·375·320으로 9개 영역의 버튼, 그림, 뒤로 가기, 닫기를 확인했다(화면 크기만 흉내 낸 것이고 실제 휴대폰은 아님).
+- 되돌리기: `cd /root/ror_sites && tar xzf /root/backup/staywith-pre-20261227a-20261227-045654.tgz --no-same-owner`.
